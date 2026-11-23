@@ -347,6 +347,31 @@ def test_age_of_innovation_bilingual_detailed_qa() -> None:
             "과학 트랙 8레벨에 올라가려면 도시 열쇠가 꼭 필요한가요?",
             "도시 열쇠",
         ),
+        (
+            "ko",
+            4,
+            ["aoi:setup:draft_distribution"],
+            "드래프트 변형 세팅에서는 몇 바퀴 돌며 무엇을 고르나요?",
+            "3바퀴",
+        ),
+        (
+            "en",
+            4,
+            [
+                "aoi:setup:personal_board",
+                "aoi:setup:starting_workshops",
+                "aoi:exc:faction_setup_exceptions",
+            ],
+            "How are initial Workshops placed and how does Forest/Swamp/Monks setup differ?",
+            "Swamp",
+        ),
+        (
+            "ko",
+            4,
+            ["aoi:mech:bridges_neutral_buildings", "aoi:ruling:neutral_building_timing"],
+            "중립 건물을 얻을 때 무료 삽으로 지형 변경해서 바로 지을 수 있나요?",
+            "도구",
+        ),
     ]
 
     for idx, (locale, pc, linked, question, expected_term) in enumerate(scenarios):

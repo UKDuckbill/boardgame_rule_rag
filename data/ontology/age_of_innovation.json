@@ -7,8 +7,8 @@
       "game_id": "age_of_innovation",
       "title": "2~3인 전용 축소 지도면 & 공용 세팅",
       "title_en": "1-3P Map Side & General Setup",
-      "description": "2~3인은 1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6라운드 점수 타일(6→1)과 6라운드 최종 라운드 점수 타일 1장, 12종 자질(Competency) 타일 각 4장씩 더미, 혁신 타일 6장, 궁전 #17(붉은 뒷면)+인원수+1장, 라운드 보너스 타일 인원수+3장을 세팅합니다.",
-      "description_en": "For 2-3 players, place the 1-3P side of the board (3P beginners may use 3-5P). Place 6 Round Score tiles (R6 down to R1), cover R6's Science Bonus with 1 Final Round Score tile, form 12 stacks of 4 Competency tiles, reveal 6 Innovation tiles, set out Palace #17 + players+1 Palaces, and prepare players+3 Round Bonus tiles.",
+      "description": "2~3인은 1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6라운드 점수 타일(6→1)과 6라운드 최종 라운드 점수 타일 1장(6R 건물과 중복 금지), 6종 책 행동 중 3장, 12종 자질 타일 각 4장씩 더미, 혁신 타일 6장, 궁전 #17(붉은 뒷면)+인원수+1장, 라운드 보너스 타일 인원수+3장을 세팅합니다.",
+      "description_en": "For 2-3 players, place the 1-3P board side (3P beginners may use 3-5P). Place 6 Round Score tiles (R6 down to R1), cover R6's Science Bonus with 1 non-matching Final Round Score tile, reveal 3 of 6 Book Action tiles, form 12 Competency stacks (x4), reveal 6 Innovations, set Palace #17 + players+1 Palaces, and prepare players+3 Round Bonus tiles.",
       "player_counts": [2, 3],
       "page_number": 4
     },
@@ -18,10 +18,20 @@
       "game_id": "age_of_innovation",
       "title": "4~5인 풀 지도면 & 공용 세팅",
       "title_en": "3-5P Full Map Side & General Setup",
-      "description": "4~5인에서는 3-5인용 풀 지도면을 사용합니다. 동일한 종족의 6개 라운드 점수 타일을 R1~R5에만 3장 모두 놓을 수 없으며, 작업장 2점 보너스 타일은 R5~R6에 놓을 수 없습니다.",
-      "description_en": "For 4-5 players, use the full 3-5P board side. You cannot place all 3 Round Score tiles of the same Discipline solely in Rounds 1-5, and the Workshop-build score tile cannot be placed in Rounds 5 or 6.",
+      "description": "4~5인에서는 3-5인용 풀 지도면을 사용합니다. 동일한 학문의 라운드 점수 타일 3장을 R1~R5에만 모두 놓을 수 없으며(1장은 R6 포함 필요), 작업장 2점 보너스 타일은 R5~R6에 놓을 수 없습니다. 6라운드 최종 점수 타일은 6라운드 기본 타일과 같은 건물이 아니어야 합니다.",
+      "description_en": "For 4-5 players, use the full 3-5P board side. All 3 Round Score tiles of a single Discipline cannot sit in Rounds 1-5 only, the Workshop-build score tile cannot sit in Rounds 5-6, and the Final Round Score tile cannot share the same building icon as Round 6.",
       "player_counts": [4, 5],
       "page_number": 4
+    },
+    {
+      "node_id": "aoi:setup:draft_distribution",
+      "node_type": "SetupStep",
+      "game_id": "age_of_innovation",
+      "title": "초기 드래프트: 세력·기획 보드 표준 분배 vs 드래프트 변형",
+      "title_en": "Initial Draft: Standard Distribution vs Drafting Variant",
+      "description": "표준(p.5): 기획 보드 카드 7장에 무작위 종족 1장·라운드 보너스 1장을 짝지어 7세트를 만들고, 남은 보너스 3장에 각 1원을 올린 뒤 선의 오른쪽부터 반시계로 1세트씩 선택합니다. 드래프트 변형(p.18): 기획 카드 6장, 종족 인원+1장, 궁전 인원+1장(#17 제외)을 깔고 선부터 시계 방향으로 3바퀴 돌며 기획·종족·궁전을 자유 순서로 1장씩 고른 뒤, 선 오른쪽부터 반시계로 보너스 타일을 선택합니다(고른 궁전은 임시 타일 대신 보드에 즉시 장착).",
+      "description_en": "Standard (p.5): pair all 7 Planning Display cards with 1 random Faction & Round Bonus (put 1 Coin on the 3 remaining Bonus tiles); from Start player's right counterclockwise, each drafts 1 set. Variant Draft (p.18): reveal 6 Planning cards, players+1 Factions & Palaces (no #17); clockwise 3 rounds pick 1 Planning card, Faction, or Palace in any order, then counterclockwise pick 1 Bonus tile and place your Palace directly (no Placeholder).",
+      "page_number": 5
     },
     {
       "node_id": "aoi:setup:two_player_dummy",
@@ -38,10 +48,20 @@
       "node_id": "aoi:setup:personal_board",
       "node_type": "SetupStep",
       "game_id": "age_of_innovation",
-      "title": "개인 기획 보드, 파워 토큰 12개 & 시작 자원",
-      "title_en": "Personal Planning Display, 12 Power Tokens & Starting Science",
-      "description": "모든 건물을 기획 보드 칸에 채우고 궁전 임시 타일을 둡니다. 항해·테라포밍 트랙 마커를 최하단에 두고, 종족/기획 보드에 표시된 학문 아이콘 수만큼 과학 트랙 전진(0레벨 시작+아이콘)을 적용합니다. 파워 토큰 12개는 보드 지시에 따라 1·2그릇(기본 5/7, 숲 4/8, 늪 3/9)에 배분하고 20승점으로 시작합니다.",
-      "description_en": "Fill your Planning Display with all buildings and the Palace Placeholder tile, place Sailing and Terraforming markers at the bottom, advance Science Status markers from Level 0 by any Discipline icons on your Faction/Display, place 12 Power tokens into Bowls I/II as printed (e.g. 5/7 standard, 4/8 Forest, 3/9 Swamp), and start at 20 VP.",
+      "title": "개인 보드 세팅, 시작 자원, 파워 12개 & 과학 초기 전진",
+      "title_en": "Personal Board, Starting Resources, 12 Power Tokens & Science",
+      "description": "개인 기획 보드에 건물 전부와 궁전 임시 타일을 올리고 항해/테라포밍 마커를 최하단에 둡니다. 과학 4트랙을 0에 둔 뒤 종족·기획 보드에 그려진 학문 아이콘 수만큼 전진합니다(Lv.3 도달 시 파워 순환 적용). 파워 12개를 1·2그릇에 지시대로 배치(기본 5/7, Forest 4/8, Swamp 3/9)하고, 종족 타일 및 기획 보드 우상단에 표기된 시작 자원(코인·도구·학자·책)을 받습니다. 학자 7·다리 3은 개인 공급처에 두고(공급처에서 얻어야 사용 가능), 점수 20점과 턴 순서 보드 왼쪽(홀수 라운드) 열에 마커를 놓습니다.",
+      "description_en": "Place all buildings and Palace Placeholder on your Planning Display, Sailing/Terraforming markers at bottom, and Science markers at 0 + Faction/Display Discipline icons. Distribute 12 Power tokens into Bowls I/II as printed (5/7 standard, 4/8 Forest, 3/9 Swamp), gain all starting resources printed at top-right of your Faction & Display (Coins/Tools/Scholars/Books), keep 7 Scholars & 3 Bridges as personal supply, set 20 VP, and place Turn Order markers on the left (odd-round) column.",
+      "page_number": 6
+    },
+    {
+      "node_id": "aoi:setup:starting_workshops",
+      "node_type": "SetupStep",
+      "game_id": "age_of_innovation",
+      "title": "초기 작업장 2채 스네이크 배치",
+      "title_en": "Placement of Initial Workshops (Snake Order)",
+      "description": "개인 세팅 후 선 플레이어부터 턴 순서대로 자신의 고유 지형 빈 칸에 첫 번째 작업장 1채를 놓고, 마지막 플레이어부터 역순으로(반시계) 두 번째 작업장 1채를 놓습니다(따라서 마지막 순서 플레이어가 2채를 연속 배치하고 선 플레이어가 맨 처음·맨 마지막에 배치). 단, 사막(Desert)·수도승(Monks)·오마르(Omar)·발명가(Inventors) 특수 시작 예외가 있으면 순서를 따릅니다.",
+      "description_en": "Beginning with the Start player in turn order, each player places 1 Workshop on a hex of their Native terrain, then in reverse turn order places a 2nd Workshop (the last player places 2 in a row; Start player places first and last). Apply any Desert/Monks/Omar/Inventors setup exceptions immediately after.",
       "page_number": 6
     },
     {
@@ -61,8 +81,8 @@
       "game_id": "age_of_innovation",
       "title": "테라포밍 & 작업장 건설",
       "title_en": "Terraform and Build a Workshop",
-      "description": "사정거리(인접 또는 강 칸 수 <= 항해력) 내 미개발 칸을 내 고유 지형으로 바꾸고(기본 삽 1개당 도구 3개, 트랙 업그레이드로 감소) 작업장(도구 1 + 돈 2)을 지을 수 있습니다. 지형 변경만 하거나 이미 고유 지형인 칸에 작업장만 짓는 것도 가능합니다.",
-      "description_en": "Within Reach (adjacent or river hexes <= Sailing), convert an undeveloped hex to your Native terrain by spending Spades (3 Tools/Spade initially, lowered by Terraforming track) and/or build 1 Workshop for 1 Tool + 2 Coins.",
+      "description": "사정거리(인접 또는 강 칸 수 <= 항해력) 내 미개발 칸을 내 고유 지형으로 바꾸고(기본 삽 1개당 도구 3개, 트랙 업그레이드로 감소) 작업장(도구 1 + 돈 2)을 지을 수 있습니다. 고유 지형까지 삽이 부족하면 중간 지형 단계까지만 바꿀 수 있고(작업장 건설 불가), 건물이 없는 지형 타일은 다른 세력이 다시 테라포밍할 수 있습니다.",
+      "description_en": "Within Reach (adjacent or river hexes <= Sailing), convert an undeveloped hex toward your Native terrain by paying Spades (3 Tools/Spade base, reduced via Terraforming track) and/or build 1 Workshop (1 Tool + 2 Coins). Intermediate partial steps are allowed (without building a Workshop), and any undeveloped terrain tile may be re-terraformed later.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 11
     },
@@ -94,8 +114,8 @@
       "game_id": "age_of_innovation",
       "title": "혁신 타일 개발 (책 자원)",
       "title_en": "Develop an Innovation Tile",
-      "description": "혁신 보드의 열 하단에 표시된 최소 5권의 책(회색 책은 아무 학문)을 지불해 혁신 타일을 가져와 개인 보드 우측 아래 빈 칸부터 배치합니다(게임당 최대 3장). 2·4인 게임에서는 상단 2칸의 비용이 달라지며, 배치 슬롯에 추가 책(+1 또는 +2권) 비용이 표시되어 있을 수 있습니다.",
-      "description_en": "Pay at least 5 Books matching the column cost on the Innovation display (gray Books = any Discipline) to claim an Innovation tile and place it in the bottommost empty slot on the right of your Planning Display (max 3 per game; 2nd/3rd slots may require +1 or +2 extra Books of your choice).",
+      "description": "혁신 보드의 열 하단에 표시된 최소 5권의 책(회색 책은 아무 학문)을 지불해 혁신 타일을 가져와 개인 보드 우측 아래 빈 칸부터 배치합니다(게임당 최대 3장). 2·4인 게임에서는 상단 2칸의 비용이 달라지며, 배치 슬롯에 추가 책(+1 또는 +2권) 비용이 표시되어 있을 수 있습니다(Wasteland 2번째 슬롯 면제).",
+      "description_en": "Pay at least 5 Books matching the column cost on the Innovation display (gray Books = any Discipline; top 2 columns differ in 2P/4P) to claim an Innovation tile and place it in the bottommost empty slot on your Planning Display (max 3 per game; 2nd/3rd slots may cost +1/+2 extra Books, waived for Wasteland's 2nd slot).",
       "canonical_mechanic_id": "cm:tech_tree",
       "page_number": 14
     },
@@ -105,8 +125,8 @@
       "game_id": "age_of_innovation",
       "title": "학자 파견 & 과학 트랙 전진",
       "title_en": "Send a Scholar to the Science Display",
-      "description": "보유한 학자 1명을 과학 보드 각 학문 아래 비어 있는 3 또는 2 칸에 영구 배치해 해당 학문을 3단계/2단계 올리거나, 학자 1명을 일반 공급처로 되돌리고 원하는 학문을 1단계 전진합니다. 학자는 총 7명뿐이므로 신중히 사용해야 하며, 레벨 3·5·7·12 도달 시 파워 순환 보너스를 얻습니다.",
-      "description_en": "Place 1 Scholar permanently on an empty '3' or '2' space beneath a Discipline to advance 3 or 2 Levels, OR return 1 Scholar to the general supply to advance 1 Level in any Discipline. You have only 7 Scholars total; reaching Levels 3, 5, 7, or 12 awards Power cycling.",
+      "description": "보유한 학자 1명을 과학 보드 각 학문 아래 비어 있는 3 또는 2 칸에 영구 배치해 해당 학문을 3단계/2단계 올리거나, 학자 1명을 일반 공급처로 되돌리고 원하는 학문을 1단계 전진합니다. 학자는 개인 공급처에서 먼저 얻어야 사용할 수 있으며(총 7명 제한), 레벨 3·5·7·12 도달 시 파워 순환 보너스를 얻습니다.",
+      "description_en": "Place 1 Scholar permanently on an empty '3' or '2' space beneath a Discipline to advance 3 or 2 Levels, OR return 1 Scholar to the general supply to advance 1 Level in any Discipline. You must gain Scholars from your 7-Scholar supply before spending them; Levels 3, 5, 7, and 12 grant Power cycling.",
       "canonical_mechanic_id": "cm:worker_placement",
       "page_number": 15
     },
@@ -116,10 +136,21 @@
       "game_id": "age_of_innovation",
       "title": "파워/책 행동, 특수 행동, 자유 변환 & 패스",
       "title_en": "Power/Book Actions, Special Actions, Conversions & Pass",
-      "description": "보드 하단의 주황색 팔각형 파워(파워 소모)·책(책 소모) 행동과 궁전/혁신/자질/보너스 타일의 특수 행동은 라운드당 선착순 1회만 사용하며 X-토큰으로 덮습니다. 자기 턴 행동 전후로는 자유 변환(5파워→학자/책, 3파워→도구, 1파워→돈, 학자→도구, 도구/책→돈)이 가능하며, 할 게 없으면 패스합니다.",
-      "description_en": "Orange octagon Power and Book actions along the bottom of the board (plus tile Special actions) can each be claimed once per round by covering them with an X-token. Before or after your action, freely convert resources (5 Power->Scholar/Book, 3 Power->Tool, 1 Power->Coin, 1 Scholar->Tool, 1 Tool/Book->Coin), then Pass when done.",
+      "description": "고정 파워 행동 6종(3파워: 다리/학자1, 4파워: 2도구/7원/1삽, 6파워: 2삽; Illusionists 1파워 할인)과 가변 책 행동 3/6종(1책: 5파워/과학+2, 2책: 6원/무료길드/길드당2점, 3책: 3삽) 및 타일 특수 행동은 X-토큰으로 덮어 라운드당 선착순 1회 실행합니다. 자기 턴 전후 자유 변환(5파워→학자/책, 3파워→도구, 1파워→돈, 학자→도구, 도구/책→돈) 가능하며 할 게 없으면 패스합니다.",
+      "description_en": "Claim one of the 6 fixed Power actions (3P: Bridge/Scholar; 4P: 2 Tools/7 Coins/1 Spade; 6P: 2 Spades; -1P for Illusionists), 3 revealed Book actions (1B: 5P/+2 Science; 2B: 6 Coins/free Guild/2 VP per Guild; 3B: 3 Spades), or personal Special actions once per round covered with an X-token. Convert resources freely before/after your action, or Pass.",
       "canonical_mechanic_id": "cm:variable_player_powers",
       "page_number": 15
+    },
+    {
+      "node_id": "aoi:mech:bridges_neutral_buildings",
+      "node_type": "GameMechanic",
+      "game_id": "age_of_innovation",
+      "title": "다리(Bridge), 중립 건물 & 부속건물(Annex)",
+      "title_en": "Bridges, Neutral Buildings & Annexes",
+      "description": "다리는 미완성 다리 강 칸 양쪽 중 최소 1칸에 내 건물이 있을 때 건설하며 두 칸을 '직접 인접'으로 만듭니다(Reach와 달리 도시 연결·길드 할인 인정!). 혁신/자질로 얻는 중립 건물은 즉시 사정거리 내 빈 칸에 놓아야 하고(미개발 지형은 도구로 산 삽만 허용) 업그레이드 불가며, 놓인 지형 색으로 소유자를 구분합니다. 부속건물(Annex)은 1액션으로 기존 건물 옆에 붙여 파워 +1 및 도시 건물 2채로 계산합니다(Build 미간주).",
+      "description_en": "Bridges connect two riverbanks across unfinished bridge icons (at least 1 hex must hold your building) creating direct Adjacency for Cities and Guild discounts. Neutral buildings must be placed immediately onto an empty hex in Reach (terraforming via Tools only, never free Spades) and cannot upgrade. An Annex action attaches +1 Power and counts as 2 buildings for Cities without triggering a Build.",
+      "canonical_mechanic_id": "cm:area_control",
+      "page_number": 9
     },
     {
       "node_id": "aoi:mech:found_city",
@@ -127,8 +158,8 @@
       "game_id": "age_of_innovation",
       "title": "도시 건설 & 도시 열쇠(Key) 획득",
       "title_en": "Founding a City & City Keys",
-      "description": "기존 도시에 속하지 않고 서로 인접한 내 건물 4채 이상의 파워 합이 7 이상이 되는 순간 즉시 도시 타일 1개를 선택해 도시에 둡니다. 도시 타일의 승점(+라운드 점수 타일에 열쇠 아이콘이 있으면 +5점), 일회성 자원 보너스, 그리고 과학 트랙 8단계 이상 진입에 필수인 도시 열쇠 1개를 획득합니다.",
-      "description_en": "You automatically found a City as soon as >= 4 adjacent buildings (not in an existing City) have total Power >= 7. Choose 1 City tile for immediate VP (+5 VP if the Round Score tile depicts a Key), a one-time resource bonus, and 1 City Key required to enter Levels 8-12.",
+      "description": "기존 도시에 속하지 않고 서로 인접한 내 건물 4채 이상의 파워 합이 7 이상이 되는 순간 즉시 도시 타일 1개를 선택해 도시에 둡니다. 도시 타일의 승점(+라운드 점수 타일에 열쇠 아이콘이 있으면 +5점), 일회성 자원 보너스, 그리고 과학 트랙 8단계 이상 진입에 필수인 도시 열쇠 1개를 획득합니다. 기존 도시와 인접하거나 연결된 건물은 해당 도시에 흡수될 뿐 새 도시를 만들 수 없습니다.",
+      "description_en": "Found a City immediately when >= 4 adjacent non-city buildings reach total Power >= 7. Claim a City tile for VP (+5 VP if the Round Score tile depicts a Key), a bonus, and 1 City Key (required for Science Level 8+). Buildings built adjacent to or connected to an existing City join that City and cannot start another.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 9
     },
@@ -136,10 +167,10 @@
       "node_id": "aoi:mech:phase3_cleanup",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "3단계: 과학 보너스 수령 & X-토큰 제거",
-      "title_en": "Phase III: Science Bonuses & Cleanup (Rounds 1-5)",
-      "description": "모두 패스하면 1~5라운드에서는 다음 라운드 턴 순서대로 현재 라운드 점수 타일 우측 하단의 과학 보너스를 학문 레벨 배수마다 받습니다(예: 필요 레벨 3인데 6레벨이면 2배). 단, 과학 보너스로 얻은 삽은 추가 삽 합산 불가, 저장 불가, 작업장 건설 불가(테라포밍만 가능)입니다. 이후 모든 X-토큰을 치웁니다.",
-      "description_en": "In Rounds 1-5 after all pass, resolve the current Round Score tile's Science Bonus in the new turn order once per multiple of the required Discipline Level. Phase III bonus Spades cannot be combined with extra Spades, cannot be saved, and cannot build Workshops. Afterward, remove all X-tokens.",
+      "title": "3단계(Phase III): 과학 보너스 & 다음 라운드 준비 5단계",
+      "title_en": "Phase III: Science Bonuses & 5-Step Preparation (Rounds 1-5)",
+      "description": "1~5라운드에서 모두 패스하면 순서대로 5가지를 처리합니다: ① 다음 라운드 선 순서대로 현재 라운드 과학 보너스 수령(배수 적용, 보너스 삽은 추가 삽·저장·작업장 건설 모두 불가) ② 모든 X-토큰 제거 ③ 미선택 라운드 보너스 타일 3장에 각 1코인씩 누적 배치 ④ 뒷면이던 내 라운드 보너스 타일을 앞면으로 공개 ⑤ 평가 끝난 라운드 점수 타일을 뒷면으로 뒤집기.",
+      "description_en": "In Rounds 1-5 once all pass, resolve 5 steps in order: (1) award Science Bonus multiples in new Turn Order (Phase III bonus Spades cannot gain extra Spades, save, or build Workshops), (2) clear all X-tokens, (3) place +1 Coin on each of the 3 unclaimed Round Bonus tiles, (4) flip personal Round Bonus tiles face up, (5) flip the evaluated Round Score tile face down.",
       "canonical_mechanic_id": "cm:tech_tree",
       "page_number": 17
     },
@@ -149,10 +180,20 @@
       "game_id": "age_of_innovation",
       "title": "최종 점수 계산 (영역 18/12/6, 과학 8/4/2, 자원 5:1)",
       "title_en": "Final Scoring (Area 18/12/6, Science 8/4/2, Resources 5:1)",
-      "description": "6라운드 액션 종료 후 최종 점수를 더합니다: (1) Reach 내 연결된 가장 큰 건물 그룹 순위 18/12/6점(동점은 해당 순위 합을 인원수로 나눈 내림), (2) 4개 과학 트랙 각 순위 8/4/2점(단, 레벨 0은 2~3인 게임에서도 0점), (3) 남은 자원을 전부 돈으로 바꾼 뒤 5코인당 1점.",
-      "description_en": "After Round 6 Pass phase ends, score: (1) Area Majority for largest Reach-connected building group (18/12/6 VP; ties split floored), (2) each of the 4 Science Disciplines (8/4/2 VP; Level 0 always scores 0 even in 2-3P), and (3) convert all remaining resources to Coins and score 1 VP per 5 Coins.",
+      "description": "6라운드 액션 종료 후 최종 점수를 더합니다: (1) Reach 내 연결된 가장 큰 건물 그룹 순위 18/12/6점(동점은 해당 순위 합을 인원수로 나눈 내림), (2) 4개 과학 트랙 각 순위 8/4/2점(단, 레벨 0은 2~3인 게임에서도 0점), (3) 남은 자원을 전부 돈으로 바꾼 뒤 5코인당 1점. 총점 동점 시 공동 우승합니다.",
+      "description_en": "After Round 6 Pass ends, score: (1) Area Majority for largest Reach-connected group (18/12/6 VP; ties split floored), (2) each of the 4 Science Disciplines (8/4/2 VP; Level 0 always scores 0 even in 2-3P), and (3) convert remaining resources to Coins at 5 Coins = 1 VP. Ties share the victory.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 18
+    },
+    {
+      "node_id": "aoi:exc:faction_setup_exceptions",
+      "node_type": "ExceptionRule",
+      "game_id": "age_of_innovation",
+      "title": "초기 세팅 특수 예외 (사막·숲·늪 / 수도승·오마르·발명가)",
+      "title_en": "Setup Exceptions: Desert/Forest/Swamp & Monks/Omar/Inventors",
+      "description": "기획 보드·종족별 시작 예외: Forest는 파워 4/8배분+전 과학+1, Swamp는 파워 3/9배분+학자 1 시작, Desert는 초기 작업장 배치 완료 후 무료 1삽(작업장 불가) 사용. Monks는 작업장 대신 모두 배치 후 대학 1채+자질 1개를 배치하고, Omar는 작업장 2채 외에 중립 타워(파워 2) 1채를 3번째 건물로 추가 배치하며, Inventors는 초기 작업장·보너스 타일 선택 후 자질 타일 1개를 즉시 고릅니다.",
+      "description_en": "Display/Faction setup exceptions: Forest starts Bowls I/II at 4/8 + +1 in all 4 Disciplines; Swamp starts 3/9 + 1 Scholar; Desert takes 1 free Spade (no Workshop) after initial Placements. Monks skip Workshops and place their University + 1 Competency tile last; Omar places 2 Workshops + a 3rd Neutral Tower (Power 2) before Monks; Inventors choose 1 Competency tile after initial Workshops.",
+      "page_number": 19
     },
     {
       "node_id": "aoi:exc:power_leech_cost",
@@ -161,7 +202,7 @@
       "title": "파워 리치(근접 충전) 승점 지불 및 부분 충전 예외",
       "title_en": "Power Leech VP Cost & Partial Bowl Exception",
       "description": "상대가 내 건물과 인접한 칸에 건설·업그레이드할 때 내 인접 건물 파워 합만큼 충전하거나 거절해야 합니다(1파워만 무료, 나머지는 충전량-1 승점 지불). 예외 2가지: (a) 1·2그릇 토큰이 부족하면 3그릇을 가득 채우는 데 필요한 수량까지만 받고 (실제 충전량-1) 승점 지불, (b) 승점이 0점 미만이 되면 0점까지만 잃고 (실제 잃은 승점+1)만큼만 충전합니다.",
-      "description_en": "When an opponent builds/upgrades adjacent to you, you must take all or none of the sum of your adjacent buildings' Power values, paying (power - 1) VP (1 Power is free). Exceptions: (a) if Bowls I+II lack tokens, fill Bowl III and pay (actual gained - 1) VP; (b) if cost would drop VP below 0, drop to 0 and gain (VP lost + 1) Power.",
+      "description_en": "When an opponent builds/upgrades adjacent to you, take all or none of the sum of adjacent buildings' Power values, paying (power - 1) VP (1 Power free). Exceptions: (a) if Bowls I+II lack tokens, fill Bowl III and pay (actual gained - 1) VP; (b) if cost would drop VP below 0, drop to 0 and gain (VP lost + 1) Power.",
       "page_number": 9
     },
     {
@@ -247,33 +288,43 @@
       "page_number": 9
     },
     {
+      "node_id": "aoi:ruling:neutral_building_timing",
+      "node_type": "Ruling",
+      "game_id": "age_of_innovation",
+      "title": "중립 건물 즉시 배치(도구 삽만 허용) & 기존 도시 합병 불가",
+      "title_en": "Neutral Building Immediate Placement & No City Merging",
+      "description": "중립 건물을 얻으면 그 즉시 사정거리 내 빈 칸에 지어야 하며(미개발 지형이면 무료 삽 액션 없이 도구로 산 삽으로만 개간 가능, 불가능하면 건설 포기로 간주), 향후 업그레이드할 수 없습니다. 또한 기존 도시에 인접한 새 건물은 기존 도시에 편입될 뿐 별도 도시를 새로 만들 수 없습니다.",
+      "description_en": "A gained Neutral building must be placed immediately onto an empty hex in Reach (terraforming via Tools only, never free Spades, or forfeited) and cannot upgrade. Newly connected adjacent buildings merge into an existing City rather than founding a new one.",
+      "page_number": 9
+    },
+    {
       "node_id": "aoi:ruling:pass_must_swap_bonus",
       "node_type": "Ruling",
       "game_id": "age_of_innovation",
-      "title": "패스 시 동일 라운드 보너스 타일 연속 선택 금지",
-      "title_en": "Cannot Keep the Same Round Bonus Tile on Pass",
-      "description": "1~5라운드에 패스할 때는 반드시 중앙에 놓인 3장의 라운드 보너스 타일 중 하나(상대가 방금 반납한 타일 포함)를 새로 가져오고 그 위에 놓인 코인도 함께 수령한 뒤 자기 타일을 반납해야 합니다. 같은 타일을 두 라운드 연속 사용할 수 없습니다.",
-      "description_en": "When Passing in Rounds 1-5, you MUST select one of the 3 face-up Round Bonus tiles next to the board (including coins on it) before returning your old tile face up—you may never keep the same Round Bonus tile two rounds in a row.",
+      "title": "패스 시 동일 라운드 보너스 타일 연속 선택 금지 (홀짝 턴 순서 열)",
+      "title_en": "Cannot Keep Same Bonus Tile on Pass & Odd/Even Turn Order",
+      "description": "1~5라운드에 패스할 때는 반드시 중앙 3장의 보너스 타일 중 하나(상대가 방금 반납한 타일 포함)와 그 위 코인을 모두 가져오고 자기 타일을 반납해야 합니다. 같은 타일을 두 라운드 연속 쓸 수 없으며, 턴 순서 보드 왼쪽 열은 홀수 라운드, 오른쪽 열은 짝수 라운드 순서입니다.",
+      "description_en": "When Passing in Rounds 1-5, you MUST take one of the 3 face-up Round Bonus tiles (+ Coins) before returning yours (no reusing the same tile two rounds in a row). On the Turn Order display, the left column tracks odd rounds and the right column tracks even rounds.",
       "page_number": 16
     },
     {
       "node_id": "aoi:chunk:p4",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.4~6 공용·개인 보드 세팅",
-      "title_en": "Age of Innovation Rulebook p.4-6 General & Personal Setup",
-      "description": "1-3인면 vs 3-5인면 선택, 6라운드 점수 타일 배치 제한, 자질 12스택·혁신 6장·궁전/보너스 타일, 개인 12파워 분배(기본 5/7) 및 20승점 시작 규칙.",
-      "description_en": "1-3P vs 3-5P board sides, Round Score restrictions, 12 Competency stacks, 6 Innovations, Palaces/Bonus tiles, and Personal setup with 12 Power tokens and 20 VP.",
-      "page_number": 4
+      "title": "혁신의 시대 룰북 p.4~6 공용·분배·개인 보드·초기 작업장 세팅",
+      "title_en": "Age of Innovation Rulebook p.4-6 General, Distribution & Initial Setup",
+      "description": "1-3인면 vs 3-5인면 선택, 6라운드 점수 타일 배치 제한, 표준 세력·기획보드 분배(반시계) & 3바퀴 드래프트 변형(p.18), 개인 12파워(5/7)·시작 자원·20승점 및 스네이크 초기 작업장 배치 규칙.",
+      "description_en": "1-3P vs 3-5P board sides, Round Score limits, standard counterclockwise Faction/Display distribution vs 3-round Variant Draft (p.18), 12 Power tokens, starting resources, 20 VP, and snake-order initial Workshops.",
+      "page_number": 5
     },
     {
       "node_id": "aoi:chunk:p9",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.7~9 파워 그릇, 리치 비용 & 도시 건설",
-      "title_en": "Age of Innovation Rulebook p.7-9 Power Cycle, Leech & Cities",
-      "description": "1→2→3그릇 순환, 인접 건설 시 (충전량-1) 승점 비용 및 부분 충전·0점 예외, 4채/파워7(대학 3채·기념비 2채) 도시 성립 및 열쇠 획득.",
-      "description_en": "Power Bowl cycling, (Power - 1) VP leech cost with Bowl III and 0-VP floor exceptions, founding Cities (4 buildings / 7 Power; University 3; Monument 2).",
+      "title": "혁신의 시대 룰북 p.7~9 파워 그릇, 리치, 다리, 도시 & 중립 건물",
+      "title_en": "Age of Innovation Rulebook p.7-9 Power Cycle, Leech, Bridges, Cities & Neutral",
+      "description": "1→2→3그릇 순환, 인접 건설 시 (충전량-1) 승점 비용 및 예외, 다리 인접 규칙, 4채/파워7(대학3·기념비2) 도시 성립, 기존 도시 재사용 금지 및 중립 건물 즉시 배치 규칙.",
+      "description_en": "Power Bowl cycling, (Power - 1) VP leech with Bowl III & 0-VP floor exceptions, Bridge adjacency, Cities (4/3/2 buildings & 7 Power), no reusing existing City buildings, and Neutral building immediate placement.",
       "page_number": 9
     },
     {
@@ -292,8 +343,8 @@
       "game_id": "age_of_innovation",
       "title": "혁신의 시대 룰북 p.11~12 테라포밍 & 작업장 건설",
       "title_en": "Age of Innovation Rulebook p.11-12 Terraform & Build Workshop",
-      "description": "Reach 정의, 삽 비용(기본 도구 3개), 모든 삽을 먼저 소진한 뒤 마지막에만 작업장(도구1+돈2) 건설 가능, 삽 저장 금지.",
-      "description_en": "Reach rules, base 3-Tool Spade cost, resolving all Spades before building 1 Workshop (1 Tool + 2 Coins), and no saving Spades.",
+      "description": "Reach 정의, 삽 비용(기본 도구 3개), 중간 단계 테라포밍 및 재테라포밍, 모든 삽을 먼저 소진한 뒤 마지막에만 작업장(도구1+돈2) 건설 가능, 삽 저장 금지.",
+      "description_en": "Reach rules, base 3-Tool Spade cost, intermediate steps & re-terraforming, resolving all Spades before building 1 Workshop (1 Tool + 2 Coins), and no saving Spades.",
       "page_number": 12
     },
     {
@@ -310,30 +361,33 @@
       "node_id": "aoi:chunk:p16",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.15~16 학자 파견, 팔각형 행동, 패스 & 소각",
-      "title_en": "Age of Innovation Rulebook p.15-16 Scholars, Octagons, Pass & Burn",
-      "description": "학자 7명 배치(3/2점) 또는 공급처 반환 +1, X-토큰 선점 행동, 패스 시 타일 필수 교체, 파워 소각(2그릇 1제거+1이동) 및 자원 변환.",
-      "description_en": "Sending 7 Scholars (3/2 spaces or return for +1), X-token Power/Book/Special actions, mandatory Pass tile swap, Power Sacrifice, and Resource Conversions.",
+      "title": "혁신의 시대 룰북 p.15~16, p.23 학자, 파워/책 행동, 패스 & 소각",
+      "title_en": "Age of Innovation Rulebook p.15-16 & p.23 Scholars, Actions, Pass & Burn",
+      "description": "학자 7명 배치(3/2점) 또는 공급처 반환 +1, 고정 파워 행동 6종·책 행동 6종(p.23)·특수 행동 X-토큰, 패스 시 타일 필수 교체·홀짝 열, 파워 소각 및 자유 변환.",
+      "description_en": "Sending 7 Scholars (3/2 spaces or return for +1), 6 Power & 6 Book actions (p.23), Special X-token actions, mandatory Pass tile swap, Power Sacrifice, and Resource Conversions.",
       "page_number": 16
     },
     {
       "node_id": "aoi:chunk:p17",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.17~19 3단계 정리, 최종 점수 & 2인 전용",
-      "title_en": "Age of Innovation Rulebook p.17-19 Phase III, Final Scoring & 2P Rules",
-      "description": "1~5라운드 과학 보너스(삽은 작업장 불가) 및 6라운드 3단계 생략, 영역 18/12/6·과학 8/4/2(0레벨 0점)·5원당 1점, 2인 가상 세력 열쇠 면제 전진 및 순위 경쟁.",
-      "description_en": "Rounds 1-5 Science Bonus (Phase III Spades cannot build Workshops), skipping Phase III in R6, Area 18/12/6, Science 8/4/2 (L0=0 VP), 5 Coins=1 VP, and 2P Dummy Faction rules.",
+      "title": "혁신의 시대 룰북 p.17~21, p.24 정리 5단계, 최종 점수, 2인 & 부록 예외",
+      "title_en": "Age of Innovation Rulebook p.17-21 & p.24 Phase III, Scoring, 2P & Appendix",
+      "description": "1~5R 과학 보너스·X-토큰 제거·보너스 타일 +1코인 누적(5단계) 및 R6 생략, 영역 18/12/6·과학 8/4/2(Lv.0=0점)·5원=1점, 2P 더미, 부록(Forest/Swamp/Desert·Monks/Omar/Inventors·Annex).",
+      "description_en": "Rounds 1-5 5-step Phase III (+1 Coin on unclaimed Bonus tiles) & skipping R6, Final Scoring (Area 18/12/6, Science 8/4/2, 5 Coins=1 VP), 2P Dummy, and Appendix setup/Annex rules.",
       "page_number": 18
     }
   ],
   "edges": [
     { "source_id": "aoi:setup:map_23p", "target_id": "aoi:chunk:p4", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:setup:map_45p", "target_id": "aoi:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:setup:draft_distribution", "target_id": "aoi:chunk:p4", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:setup:personal_board", "target_id": "aoi:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:setup:starting_workshops", "target_id": "aoi:chunk:p4", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:setup:two_player_dummy", "target_id": "aoi:chunk:p17", "edge_type": "GROUNDED_IN" },
 
     { "source_id": "aoi:mech:power_bowls", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:mech:bridges_neutral_buildings", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:found_city", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:terraform_build", "target_id": "aoi:chunk:p12", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:building_upgrades", "target_id": "aoi:chunk:p13", "edge_type": "GROUNDED_IN" },
@@ -343,6 +397,10 @@
     { "source_id": "aoi:mech:power_book_actions", "target_id": "aoi:chunk:p16", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:phase3_cleanup", "target_id": "aoi:chunk:p17", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:end_scoring", "target_id": "aoi:chunk:p17", "edge_type": "GROUNDED_IN" },
+
+    { "source_id": "aoi:exc:faction_setup_exceptions", "target_id": "aoi:setup:personal_board", "edge_type": "OVERRIDES" },
+    { "source_id": "aoi:exc:faction_setup_exceptions", "target_id": "aoi:setup:starting_workshops", "edge_type": "OVERRIDES" },
+    { "source_id": "aoi:exc:faction_setup_exceptions", "target_id": "aoi:chunk:p17", "edge_type": "GROUNDED_IN" },
 
     { "source_id": "aoi:exc:power_leech_cost", "target_id": "aoi:mech:power_bowls", "edge_type": "OVERRIDES" },
     { "source_id": "aoi:exc:power_leech_cost", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
@@ -371,6 +429,10 @@
 
     { "source_id": "aoi:ruling:university_monument_city", "target_id": "aoi:mech:found_city", "edge_type": "CLARIFIES" },
     { "source_id": "aoi:ruling:university_monument_city", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
+
+    { "source_id": "aoi:ruling:neutral_building_timing", "target_id": "aoi:mech:bridges_neutral_buildings", "edge_type": "CLARIFIES" },
+    { "source_id": "aoi:ruling:neutral_building_timing", "target_id": "aoi:mech:found_city", "edge_type": "CLARIFIES" },
+    { "source_id": "aoi:ruling:neutral_building_timing", "target_id": "aoi:chunk:p9", "edge_type": "GROUNDED_IN" },
 
     { "source_id": "aoi:ruling:pass_must_swap_bonus", "target_id": "aoi:mech:power_book_actions", "edge_type": "CLARIFIES" },
     { "source_id": "aoi:ruling:pass_must_swap_bonus", "target_id": "aoi:chunk:p16", "edge_type": "GROUNDED_IN" },
