@@ -3,7 +3,7 @@ from app.schemas.qa import AnswerPayload
 
 
 class JudgeValidator:
-    """Verifies exception coverage, rulebook citation grounding, and analogy guardrails."""
+    """Verifies exception coverage, citation grounding, and analogy guardrails."""
 
     def __init__(self, similarity_threshold: float = 0.72) -> None:
         self.similarity_threshold = similarity_threshold
@@ -23,17 +23,43 @@ class JudgeValidator:
                     f"forced_analogy: anchor similarity {sim} < {self.similarity_threshold}"
                 )
 
-        # 2. Exception coverage (every applicable OVERRIDES node must be reflected)
-        combined_text = f"{answer.structured.mechanics}\n{answer.structured.delta or ''}"
+        # 2. Exception coverage via grounded node attribution (paraphrase-tolerant)
+        known_nodes = [
+            *context.rule_chunks,
+            *context.clarifying_rulings,
+            *context.override_exceptions,
+            *context.primary_nodes,
+        ]
+        used_ids = set(answer.used_node_ids)
+        if known_nodes and not used_ids:
+            reasons.append("missing_used_node_ids: answer must declare used_node_ids")
         for exc in context.override_exceptions:
-            if exc.title not in combined_text:
-                reasons.append(f"missing_exception: '{exc.title}' not reflected in answer")
+            if exc.node_id not in used_ids:
+                reasons.append(
+                    f"missing_exception: '{exc.node_id}' ({exc.title}) not covered in used_node_ids"
+                )
 
-        # 3. Citation grounding
+        # 3. Citation grounding (non-empty and cross-checked against retrieved context)
         if not answer.citations:
             reasons.append("missing_citation: no rulebook page or official FAQ citation attached")
+        else:
+            known_titles = {node.title for node in known_nodes}
+            known_pages = {node.page_number for node in known_nodes if node.page_number is not None}
+            for cite in answer.citations:
+                if known_titles and cite.label not in known_titles:
+                    reasons.append(
+                        f"ungrounded_citation_label: '{cite.label}' not in retrieved context"
+                    )
+                if (
+                    cite.page_number is not None
+                    and known_pages
+                    and cite.page_number not in known_pages
+                ):
+                    reasons.append(
+                        f"ungrounded_citation_page: p.{cite.page_number} not in retrieved context"
+                    )
 
-        # 4. Structure integrity (Anchor before Mechanics when present)
+        # 4. Structure integrity (Anchor -> Mechanics -> Delta)
         if not answer.structured.mechanics.strip():
             reasons.append("empty_mechanics: mechanics section cannot be empty")
         if answer.structured.anchor is not None:

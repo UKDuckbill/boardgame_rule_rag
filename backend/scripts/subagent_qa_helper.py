@@ -131,7 +131,17 @@ def submit_subagent_answer(
         ),
         rendered_markdown=rendered,
         citations=cite_objs,
-        used_node_ids=[n.node_id for n in ctx.primary_nodes + ctx.override_exceptions],
+        used_node_ids=list(
+            dict.fromkeys(
+                n.node_id
+                for n in (
+                    ctx.primary_nodes
+                    + ctx.override_exceptions
+                    + ctx.clarifying_rulings
+                    + ctx.rule_chunks
+                )
+            )
+        ),
         judge_passed=False,
         judge_reasons=[],
         ai_disclosure=build_ai_disclosure(worker_name="antigravity-subagent"),

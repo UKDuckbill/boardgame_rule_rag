@@ -170,3 +170,87 @@ def test_global_exception_label_and_rulebook_accuracy_fixes() -> None:
     # Game titles resolve dynamically from recipe metadata files
     assert synthesizer.game_titles["splendor"] == "스플렌더"
     assert synthesizer.game_titles["gaia_project"] == "가이아 프로젝트"
+
+
+def test_judge_validates_used_node_ids_paraphrase_and_citation_grounding() -> None:
+    from app.schemas.qa import Citation
+
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    titles = RecipeCatalog(RECIPES_DIR).title_map()
+    synthesizer = LocalGraphRagSynthesizer(repo, game_titles=titles)
+    judge = JudgeValidator()
+
+    q = QueryPayload(
+        query_id="judge-grounding-1",
+        created_at=datetime.now(UTC),
+        game_id="quacks_of_quedlinburg",
+        player_count=3,
+        slide_id="qck_act_1",
+        linked_node_ids=["qck:mech:pot_draw"],
+        question="하얀 칩 8이면 폭발하고 플라스크 못 쓰나요?",
+    )
+    ctx = synthesizer.retrieve(q)
+    base = judge.validate(synthesizer.synthesize(q, ctx), ctx)
+    assert base.judge_passed is True
+
+    # 1. Paraphrased wording passes when OVERRIDES node_id stays attributed in used_node_ids
+    paraphrased_mech = (
+        "완두콩 합이 7을 넘기면 솥이 터지지만 직전 단계라면 플라스크로 되돌릴 수 있습니다."
+    )
+    paraphrased_delta = (
+        "- [예외] 흰 칩 누계 8 이상 도달 시 즉시 종료되며 해당 칩 회수는 불가합니다."
+    )
+    paraphrased = base.model_copy(
+        update={
+            "structured": base.structured.model_copy(
+                update={"mechanics": paraphrased_mech, "delta": paraphrased_delta}
+            ),
+            "rendered_markdown": (
+                f"### 정석 동작\n{paraphrased_mech}\n\n### 차이점\n{paraphrased_delta}"
+            ),
+        }
+    )
+    assert judge.validate(paraphrased, ctx).judge_passed is True
+
+    # 2. Missing OVERRIDES node_id from used_node_ids must fail even if title appears in text
+    missing_node_attr = base.model_copy(
+        update={
+            "used_node_ids": [
+                nid for nid in base.used_node_ids if nid != "qck:exc:explosion_over_seven"
+            ]
+        }
+    )
+    res_missing_exc = judge.validate(missing_node_attr, ctx)
+    assert res_missing_exc.judge_passed is False
+    assert any("missing_exception" in r for r in res_missing_exc.judge_reasons)
+
+    # 3. Hallucinated citation page or unknown label must fail cross-validation
+    fake_page_cite = base.model_copy(
+        update={
+            "citations": [
+                Citation(
+                    source_type="rulebook",
+                    label=base.citations[0].label,
+                    page_number=99,
+                )
+            ]
+        }
+    )
+    res_fake_page = judge.validate(fake_page_cite, ctx)
+    assert res_fake_page.judge_passed is False
+    assert any("ungrounded_citation_page" in r for r in res_fake_page.judge_reasons)
+
+    fake_label_cite = base.model_copy(
+        update={
+            "citations": [
+                Citation(
+                    source_type="rulebook",
+                    label="존재하지 않는 허위 룰북 조항",
+                    page_number=base.citations[0].page_number,
+                )
+            ]
+        }
+    )
+    res_fake_label = judge.validate(fake_label_cite, ctx)
+    assert res_fake_label.judge_passed is False
+    assert any("ungrounded_citation_label" in r for r in res_fake_label.judge_reasons)
