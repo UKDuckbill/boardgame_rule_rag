@@ -109,11 +109,19 @@ test("parseBgStatsExport parses JSON export with play counts", () => {
   assert.equal(merged[0]?.play_count, 8);
 });
 
-test("parseBgStatsExport handles CSV fallback", () => {
+test("parseBgStatsExport handles CSV fallback, invalid JSON, and dynamic catalog warning", () => {
   const csv = "name,bggId,plays\nSplendor,148228,1";
   const res = parseBgStatsExport(csv, CATALOG);
   assert.equal(res.format, "bgstats_csv");
   assert.equal(res.matchedCount, 1);
+
+  const broken = parseBgStatsExport("{broken json payload", CATALOG);
+  assert.equal(broken.format, "bgstats_json");
+  assert.equal(broken.entries.length, 0);
+  assert.ok(broken.warnings.some((w) => w.includes("JSON")));
+
+  const unmatched = parseBggCollectionCsv("objectname,objectid,own,numplays\nFoo,999,1,1", CATALOG);
+  assert.ok(unmatched.warnings[0]?.includes(`${CATALOG.length}종`));
 });
 
 test("bbox-math normalizes drag rectangles, clamps boundaries, and updates recipe immutably", () => {
@@ -138,7 +146,14 @@ test("bbox-math normalizes drag rectangles, clamps boundaries, and updates recip
   assert.equal(nudged.x, 0.8);
   assert.equal(nudged.y, 0.6);
 
-  const clamped = clampBBox({ page_index: -1, x: -0.2, y: 0.95, w: 0.5, h: 0.5, blend_mode: "normal" });
+  const clamped = clampBBox({
+    page_index: -1,
+    x: -0.2,
+    y: 0.95,
+    w: 0.5,
+    h: 0.5,
+    blend_mode: "normal",
+  });
   assert.equal(clamped.page_index, 0);
   assert.equal(clamped.x, 0);
   assert.equal(clamped.h, 0.05);
@@ -203,7 +218,15 @@ test("buildTabletopScene accumulates persistent pieces across steps and generate
           component_id: "c_gems",
           label: "보석",
           source_bbox: { page_index: 1, x: 0.1, y: 0.2, w: 0.1, h: 0.1, blend_mode: "multiply" },
-          placement: { x: 0.27, y: 0.42, scale: 1, highlight: true, zone: "supply", persist: true, count_badge: "색당 4개" },
+          placement: {
+            x: 0.27,
+            y: 0.42,
+            scale: 1,
+            highlight: true,
+            zone: "supply",
+            persist: true,
+            count_badge: "색당 4개",
+          },
           fallback_icon: { shape: "token", color_hex: "#2563EB", short_label: "보석" },
         },
       ],
@@ -263,7 +286,15 @@ test("buildTabletopScene accumulates persistent pieces across steps and generate
           component_id: "c_map",
           label: "맵",
           source_bbox: { page_index: 0, x: 0.1, y: 0.1, w: 0.5, h: 0.5, blend_mode: "normal" },
-          placement: { x: 0.5, y: 0.5, w: 0.56, h: 0.56, scale: 1, highlight: true, layer: "board" },
+          placement: {
+            x: 0.5,
+            y: 0.5,
+            w: 0.56,
+            h: 0.56,
+            scale: 1,
+            highlight: true,
+            layer: "board",
+          },
           fallback_icon: { shape: "board", color_hex: "#1D4ED8", short_label: "맵" },
         },
       ],
@@ -288,7 +319,14 @@ test("buildTabletopScene accumulates persistent pieces across steps and generate
           component_id: "c_pb",
           label: "종족 보드",
           source_bbox: { page_index: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.2, blend_mode: "normal" },
-          placement: { x: 0.5, y: 0.8, scale: 1, highlight: true, zone: "all_players", layer: "board" },
+          placement: {
+            x: 0.5,
+            y: 0.8,
+            scale: 1,
+            highlight: true,
+            zone: "all_players",
+            layer: "board",
+          },
           fallback_icon: { shape: "board", color_hex: "#B45309", short_label: "개인 보드" },
         },
       ],

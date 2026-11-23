@@ -20,6 +20,7 @@ interface QaTurnRecord {
   question: string;
   answer: AnswerPayload;
   feedbackStatus: string | null;
+  feedbackSubmitted: boolean;
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -82,8 +83,10 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
   const [qaTurns, setQaTurns] = useState<QaTurnRecord[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<ChatTurn[]>([]);
+  const [feedbackLoadingId, setFeedbackLoadingId] = useState<string | null>(null);
 
   const cleanupRef = useRef<(() => void) | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     cleanupRef.current?.();
@@ -94,7 +97,13 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
     setQaTurns([]);
     setErrorMsg(null);
     setHistory([]);
+    setFeedbackLoadingId(null);
   }, [game_id]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [isOpen, qaTurns.length, streamingText, isStreaming]);
 
   useEffect(() => {
     return () => {
@@ -141,6 +150,7 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
               question: trimmed,
               answer: completedAnswer,
               feedbackStatus: null,
+              feedbackSubmitted: false,
             },
           ]);
           setHistory((prev) => [
@@ -170,6 +180,11 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
   };
 
   const handleFeedback = async (queryId: string, rating: "up" | "down") => {
+    const existingTurn = qaTurns.find((t) => t.queryId === queryId);
+    if (!existingTurn || existingTurn.feedbackSubmitted || feedbackLoadingId === queryId) {
+      return;
+    }
+    setFeedbackLoadingId(queryId);
     try {
       const res = await submitFeedback(queryId, { rating });
       const msg =
@@ -177,14 +192,22 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
           ? "오답/개선 의견으로 검수 큐(review_queue)에 기록되었습니다."
           : "긍정 피드백이 캐시 승격 후보(cache_candidates)에 기록되었습니다.";
       setQaTurns((prev) =>
-        prev.map((turn) => (turn.queryId === queryId ? { ...turn, feedbackStatus: msg } : turn)),
+        prev.map((turn) =>
+          turn.queryId === queryId
+            ? { ...turn, feedbackStatus: msg, feedbackSubmitted: true }
+            : turn,
+        ),
       );
     } catch {
       setQaTurns((prev) =>
         prev.map((turn) =>
-          turn.queryId === queryId ? { ...turn, feedbackStatus: "피드백 저장에 실패했습니다." } : turn,
+          turn.queryId === queryId
+            ? { ...turn, feedbackStatus: "피드백 저장에 실패했습니다." }
+            : turn,
         ),
       );
+    } finally {
+      setFeedbackLoadingId((prev) => (prev === queryId ? null : prev));
     }
   };
 
@@ -214,7 +237,10 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
         {linked_node_ids.length > 0 ? (
           <div className="mt-1 flex flex-wrap gap-1">
             {linked_node_ids.map((nid) => (
-              <span key={nid} className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+              <span
+                key={nid}
+                className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
+              >
                 {nid}
               </span>
             ))}
@@ -279,7 +305,9 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
 
               {answer.structured.delta ? (
                 <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
-                  <div className="text-xs font-semibold text-amber-300">차이점 및 예외 규칙 (Delta)</div>
+                  <div className="text-xs font-semibold text-amber-300">
+                    차이점 및 예외 규칙 (Delta)
+                  </div>
                   <div className="mt-1.5">
                     <FormattedMarkdown content={answer.structured.delta} />
                   </div>
@@ -309,15 +337,17 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        disabled={turn.feedbackSubmitted || feedbackLoadingId === turn.queryId}
                         onClick={() => void handleFeedback(turn.queryId, "up")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ThumbsUp className="h-3.5 w-3.5" /> 정확함
                       </button>
                       <button
                         type="button"
+                        disabled={turn.feedbackSubmitted || feedbackLoadingId === turn.queryId}
                         onClick={() => void handleFeedback(turn.queryId, "down")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ThumbsDown className="h-3.5 w-3.5" /> 오답 제보
                       </button>
@@ -348,7 +378,9 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 서브에이전트/워커가 온톨로지 근거를 스트리밍 중입니다...
               </div>
-              <FormattedMarkdown content={streamingText || "inbox 큐에서 질의를 확인하고 있습니다..."} />
+              <FormattedMarkdown
+                content={streamingText || "inbox 큐에서 질의를 확인하고 있습니다..."}
+              />
             </div>
           </div>
         ) : null}
@@ -358,6 +390,7 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
             {errorMsg}
           </div>
         ) : null}
+        <div ref={messagesEndRef} aria-hidden="true" />
       </div>
 
       <form

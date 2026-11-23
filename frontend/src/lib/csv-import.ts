@@ -153,7 +153,7 @@ export function parseBggCollectionCsv(csvText: string, catalog: GameSummary[]): 
 
   const entries = Array.from(deduped.values());
   if (entries.length === 0 && unmatchedCount > 0) {
-    warnings.push("현재 지원 카탈로그 6종과 일치하는 게임이 없습니다.");
+    warnings.push(`현재 지원 카탈로그 ${catalog.length}종과 일치하는 게임이 없습니다.`);
   }
 
   return {
@@ -186,7 +186,18 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
   const { byBggId, byName } = buildCatalogLookup(catalog);
 
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    const parsed = JSON.parse(trimmed) as unknown;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed) as unknown;
+    } catch {
+      return {
+        format: "bgstats_json",
+        entries: [],
+        matchedCount: 0,
+        unmatchedCount: 0,
+        warnings: ["BG Stats JSON 파일을 파싱할 수 없습니다. 올바른 JSON 형식인지 확인해 주세요."],
+      };
+    }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {
         format: "bgstats_json",
@@ -202,7 +213,8 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
 
     const playCountsByRefId = new Map<number, number>();
     for (const play of plays) {
-      if (!play || typeof play !== "object" || play.ignored || play.gameRefId === undefined) continue;
+      if (!play || typeof play !== "object" || play.ignored || play.gameRefId === undefined)
+        continue;
       playCountsByRefId.set(play.gameRefId, (playCountsByRefId.get(play.gameRefId) ?? 0) + 1);
     }
 

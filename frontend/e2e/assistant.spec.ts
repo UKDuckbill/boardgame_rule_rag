@@ -48,7 +48,11 @@ test.describe("Boardgame Assistant E2E", () => {
     await page.getByRole("button", { name: /CSV \/ BG Stats 온보딩/ }).click();
     await page.getByRole("button", { name: "샘플 BGG CSV 테스트" }).click();
     await expect(page.getByText(/매칭 3건/)).toBeVisible();
-    await page.getByRole("button", { name: "닫기" }).or(page.locator("[aria-label='온보딩 닫기']")).first().click();
+    await page
+      .getByRole("button", { name: "닫기" })
+      .or(page.locator("[aria-label='온보딩 닫기']"))
+      .first()
+      .click();
 
     // Check tabletop canvas exists and renders non-zero dimensions
     const canvas = page.locator("canvas").first();
@@ -87,6 +91,8 @@ test.describe("Boardgame Assistant E2E", () => {
 
     await page.getByRole("button", { name: "정확함" }).click();
     await expect(page.getByText(/cache_candidates/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "정확함" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "오답 제보" })).toBeDisabled();
   });
 
   test("mobile viewport has no horizontal overflow", async ({ page }, testInfo) => {
