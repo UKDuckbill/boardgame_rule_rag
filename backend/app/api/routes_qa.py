@@ -6,7 +6,7 @@ from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi import Path as ApiPath
 from fastapi.responses import StreamingResponse
 
@@ -31,10 +31,16 @@ def _format_sse(event: str, data: dict) -> str:
 
 @router.post("/ask", response_model=AskQuestionResponse, status_code=status.HTTP_202_ACCEPTED)
 async def ask_question(
+    request: Request,
     body: AskQuestionRequest,
     container: ContainerDep,
 ) -> AskQuestionResponse:
     """Enqueue structured Q&A request atomically into data/queue/inbox/."""
+    client_host = request.client.host if request.client else "unknown"
+    container.limiter.check_or_raise(
+        key=f"qa:{client_host}",
+        limit=container.settings.rate_limit_qa_per_minute,
+    )
     recipe = container.recipes.get(body.game_id)
     if recipe is None:
         raise HTTPException(

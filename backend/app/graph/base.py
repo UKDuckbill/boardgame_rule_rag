@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
 from app.schemas.graph import GameOntologyBundle, GraphNode
-from app.schemas.qa import PlayedGameEntry
+from app.schemas.qa import AnswerPayload, PlayedGameEntry, QueryPayload
 
 
 @dataclass
@@ -79,3 +79,29 @@ class GraphRepository(ABC):
     ) -> None:
         """Optional backend hook to persist feedback telemetry (default no-op)."""
         return None
+
+    def upsert_semantic_cache(
+        self,
+        cache_id: str,
+        query: QueryPayload,
+        answer: AnswerPayload,
+        question_norm: str,
+        numeric_tokens: list[str],
+    ) -> None:
+        """Optional backend hook to persist validated semantic cache entry."""
+        return None
+
+    def load_semantic_cache_records(
+        self,
+        limit: int = 1000,
+    ) -> list[tuple[QueryPayload, AnswerPayload]]:
+        """Optional backend hook to reload persisted semantic cache entries."""
+        return []
+
+    def increment_semantic_cache_hit(self, cache_id: str) -> None:
+        """Optional backend hook to increment hit counter on cache hit."""
+        return None
+
+    def ping(self) -> bool:
+        """Return True if the backing repository store is healthy."""
+        return True

@@ -10,7 +10,7 @@ import type {
   SseChunkEvent,
   SseTimeoutEvent,
 } from "@/types/qa";
-import type { GameRecipe } from "@/types/recipe";
+import type { DevRecipeSaveResponse, GameRecipe } from "@/types/recipe";
 
 export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -167,4 +167,17 @@ export async function fetchRecommendations(
     return [];
   }
   return (await res.json()) as RecommendationItem[];
+}
+
+export async function saveDevRecipe(recipe: GameRecipe): Promise<DevRecipeSaveResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/dev/recipes/${recipe.game_id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(recipe),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`레시피 서버 저장 실패 (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as DevRecipeSaveResponse;
 }

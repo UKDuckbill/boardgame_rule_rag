@@ -204,3 +204,11 @@ class GameRecipe(BaseModel):
             canonical_mechanics=self.canonical_mechanics,
             tagline_ko=self.tagline_ko,
         )
+
+
+class DevRecipeSaveResponse(BaseModel):
+    """Response payload after persisting a calibrated recipe in local dev mode."""
+
+    saved: bool
+    game_id: str
+    recipe_version: str

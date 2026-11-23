@@ -7,8 +7,10 @@ from fastapi.responses import FileResponse
 
 from app.agent.queue import validate_safe_id
 from app.api.dependencies import ContainerDep
+from app.schemas.recipe import DevRecipeSaveResponse, GameRecipe
 
 router = APIRouter(prefix="/api/v1/dev/rulebooks", tags=["dev-only"])
+recipes_router = APIRouter(prefix="/api/v1/dev/recipes", tags=["dev-only"])
 SafeGameId = Annotated[str, ApiPath(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
 
@@ -44,4 +46,30 @@ async def get_local_rulebook_pdf(game_id: SafeGameId, container: ContainerDep) -
         path=pdf_path,
         media_type="application/pdf",
         filename=pdf_path.name,
+    )
+
+
+@recipes_router.put("/{game_id}", response_model=DevRecipeSaveResponse)
+async def save_local_recipe(
+    game_id: SafeGameId,
+    body: GameRecipe,
+    container: ContainerDep,
+) -> DevRecipeSaveResponse:
+    """Dev-only endpoint allowing HITL editor to atomically persist calibrated recipes."""
+    if body.game_id != game_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Path game_id='{game_id}' does not match body game_id='{body.game_id}'",
+        )
+    try:
+        container.recipes.save_recipe(body)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    return DevRecipeSaveResponse(
+        saved=True,
+        game_id=body.game_id,
+        recipe_version=body.recipe_version,
     )

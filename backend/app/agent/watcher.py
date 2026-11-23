@@ -50,7 +50,7 @@ class LocalQaProcessor:
         self.judge = JudgeValidator(similarity_threshold=settings.similarity_analogy_threshold)
         self.base_url = base_url.rstrip("/")
         self.subagent_cmd = subagent_cmd
-        self.semantic_cache = semantic_cache or TwoStageSemanticCache()
+        self.semantic_cache = semantic_cache or TwoStageSemanticCache(graph_repo=graph_repo)
         self._in_flight: set[str] = set()
         self.promoted_cache_path = settings.queue_dir / "promoted_cache.json"
         if semantic_cache is None and self.promoted_cache_path.is_file():

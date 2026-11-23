@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Copy, Crosshair, Download, FileUp } from "lucide-react";
+import { Check, Copy, Crosshair, Download, FileUp, Save } from "lucide-react";
 
+import { saveDevRecipe } from "@/lib/api";
 import { useHitlEditor } from "@/hooks/useHitlEditor";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
 import { normalizedToPixels } from "@/lib/bbox-math";
@@ -23,6 +24,8 @@ export function HitlEditorPanel({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -125,6 +128,20 @@ export function HitlEditorPanel({
     URL.revokeObjectURL(url);
   };
 
+  const handleSaveToServer = async () => {
+    setSaving(true);
+    setSaveStatus(null);
+    try {
+      const parsed = JSON.parse(exportRecipeJsonString()) as GameRecipe;
+      const result = await saveDevRecipe(parsed);
+      setSaveStatus(`저장 완료 (${result.game_id} v${result.recipe_version})`);
+    } catch (err) {
+      setSaveStatus(err instanceof Error ? err.message : "서버 저장 실패");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <section className="mt-6 rounded-2xl border border-amber-500/30 bg-slate-900/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
@@ -171,8 +188,22 @@ export function HitlEditorPanel({
           >
             <Download className="h-3.5 w-3.5" /> {recipe.game_id}.json 내보내기
           </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSaveToServer()}
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-200 disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" /> {saving ? "저장 중..." : "서버 레시피 저장 (Local)"}
+          </button>
         </div>
       </div>
+
+      {saveStatus ? (
+        <div className="mt-2 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-1.5 text-xs text-amber-200">
+          {saveStatus}
+        </div>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-4">

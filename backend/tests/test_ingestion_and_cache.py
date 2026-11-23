@@ -7,12 +7,17 @@ from app.agent.queue import FileQueueAdapter
 from app.agent.retriever import LocalGraphRagSynthesizer
 from app.feedback.promote_cache import run_batch_cache_promotion
 from app.graph.memory_repo import InMemoryGraphRepository
-from app.ingestion.pdf_parser import RulebookPdfParser
+from app.ingestion.pdf_parser import (
+    RulebookPdfParser,
+    _sort_blocks_reading_order,
+    detect_chapter_hint,
+    detect_player_counts,
+)
 from app.ingestion.run_pipeline import run_game_ingestion
 from app.ingestion.spatial_ref import SpatialReflectionEngine
 from app.ingestion.wikidata_etl import build_sparql_query
 from app.schemas.qa import FeedbackPayload, QueryPayload
-from app.schemas.recipe import BlendMode, NormalizedBBox
+from app.schemas.recipe import BlendMode, ChapterId, GameRecipe, NormalizedBBox
 
 RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw_rulebooks"
 ONTOLOGY_DIR = Path(__file__).resolve().parents[2] / "data" / "ontology"
@@ -143,3 +148,36 @@ def test_wikidata_sparql_query_includes_p2339() -> None:
     assert "wdt:P2339" in sparql
     assert "148228" in sparql
     assert "220308" in sparql
+
+
+def test_multicolumn_reading_order_hints_and_draft_scaffolding(tmp_path: Path) -> None:
+    raw_blocks = [
+        (320.0, 60.0, 560.0, 110.0, "Right column step 1", 0, 0),
+        (20.0, 120.0, 260.0, 180.0, "Left column setup body", 1, 0),
+        (20.0, 60.0, 260.0, 110.0, "Left column header", 2, 0),
+    ]
+    ordered = _sort_blocks_reading_order(raw_blocks, page_width=600.0)
+    assert ordered[0][4] == "Left column header"
+    assert ordered[1][4] == "Left column setup body"
+    assert ordered[2][4] == "Right column step 1"
+
+    assert detect_chapter_hint("Game Setup and Token Placement") == ChapterId.SETUP
+    assert detect_chapter_hint("게임 종료 점수 계산") == ChapterId.END_GAME
+    assert detect_player_counts("Setup for 2-4 players") == [2, 3, 4]
+    assert detect_player_counts("3인 전용 예외") == [3]
+
+    splendor_pdf = RAW_DIR / "splendor_en.pdf"
+    if splendor_pdf.exists():
+        draft_dir = tmp_path / "drafts"
+        report = run_game_ingestion(
+            game_id="splendor_draft",
+            pdf_path=splendor_pdf,
+            max_pages=2,
+            draft_dir=draft_dir,
+            title_en="Splendor Draft",
+        )
+        assert report["emitted_drafts"]
+        draft_recipe_path = draft_dir / "splendor_draft.recipe.draft.json"
+        assert draft_recipe_path.is_file()
+        loaded_draft = GameRecipe.model_validate_json(draft_recipe_path.read_text(encoding="utf-8"))
+        assert len(loaded_draft.chapters) == 6

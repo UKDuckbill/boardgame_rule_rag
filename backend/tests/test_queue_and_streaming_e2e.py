@@ -454,3 +454,77 @@ async def test_ask_rejects_unsupported_player_count_and_oversized_arrays(tmp_pat
             assert sse_resp.status_code == 200
             body = (await sse_resp.aread()).decode("utf-8")
             assert "event: timeout" in body
+
+
+@pytest.mark.asyncio
+async def test_dev_recipe_save_rate_limiter_and_health_telemetry(tmp_path: Path) -> None:
+    # 1. Production env must NOT expose /api/v1/dev/recipes/{game_id}
+    prod_settings = _make_isolated_settings(tmp_path / "prod")
+    prod_app = create_app(settings=prod_settings)
+    prod_transport = httpx.ASGITransport(app=prod_app)
+
+    async with httpx.AsyncClient(transport=prod_transport, base_url="http://testserver") as client:
+        sample = prod_app.state.container.recipes.get("splendor")
+        assert sample is not None
+        blocked = await client.put(
+            "/api/v1/dev/recipes/splendor",
+            json=sample.model_dump(mode="json"),
+        )
+        assert blocked.status_code == 404
+
+    # 2. Local env saves atomically, reloads catalog, and enforces rate limiter + /health counts
+    local_settings = _make_isolated_settings(tmp_path / "local").model_copy(
+        update={"app_env": "local", "rate_limit_qa_per_minute": 2}
+    )
+    local_app = create_app(settings=local_settings)
+    local_transport = httpx.ASGITransport(app=local_app)
+
+    async with httpx.AsyncClient(transport=local_transport, base_url="http://testserver") as client:
+        orig = local_app.state.container.recipes.get("splendor")
+        assert orig is not None
+        updated = orig.model_copy(update={"recipe_version": "1.2.3-hitl"})
+
+        mismatch = await client.put(
+            "/api/v1/dev/recipes/orleans",
+            json=updated.model_dump(mode="json"),
+        )
+        assert mismatch.status_code == 400
+
+        saved = await client.put(
+            "/api/v1/dev/recipes/splendor",
+            json=updated.model_dump(mode="json"),
+        )
+        assert saved.status_code == 200
+        assert saved.json()["recipe_version"] == "1.2.3-hitl"
+        reloaded = local_app.state.container.recipes.get("splendor")
+        assert reloaded is not None and reloaded.recipe_version == "1.2.3-hitl"
+
+        for idx in range(2):
+            ok_qa = await client.post(
+                "/api/v1/qa/ask",
+                json={
+                    "game_id": "splendor",
+                    "player_count": 2,
+                    "slide_id": "spl_ov_1",
+                    "question": f"질문 {idx}",
+                },
+            )
+            assert ok_qa.status_code == 202
+
+        limited = await client.post(
+            "/api/v1/qa/ask",
+            json={
+                "game_id": "splendor",
+                "player_count": 2,
+                "slide_id": "spl_ov_1",
+                "question": "초과 질문",
+            },
+        )
+        assert limited.status_code == 429
+        assert "Retry-After" in limited.headers
+
+        health = await client.get("/health")
+        assert health.status_code == 200
+        hdata = health.json()
+        assert hdata["db_ok"] is True
+        assert hdata["queue_counts"]["inbox"] == 2

@@ -12,8 +12,9 @@ from app.graph.base import (
     RecommendationResult,
     RetrievedContext,
 )
+from app.graph.embeddings import EmbeddingProvider, LocalFeatureEmbedder, format_pgvector
 from app.schemas.graph import EdgeType, GameOntologyBundle, GraphNode, NodeType
-from app.schemas.qa import PlayedGameEntry, SkillLevel
+from app.schemas.qa import AnswerPayload, PlayedGameEntry, QueryPayload, SkillLevel
 
 _TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 _SAFE_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
@@ -39,11 +40,17 @@ def _tokenize(text: str) -> set[str]:
 class PostgresGraphRepository(GraphRepository):
     """PostgreSQL + pgvector + Apache AGE GraphRepository implementation."""
 
-    def __init__(self, dsn: str, graph_name: str = "boardgame_graph") -> None:
+    def __init__(
+        self,
+        dsn: str,
+        graph_name: str = "boardgame_graph",
+        embedder: EmbeddingProvider | None = None,
+    ) -> None:
         if not _SAFE_IDENT_RE.fullmatch(graph_name):
             raise ValueError(f"Unsafe Apache AGE graph_name: {graph_name!r}")
         self.dsn = dsn
         self.graph_name = graph_name
+        self.embedder = embedder or LocalFeatureEmbedder()
 
     def _exec_cypher(
         self,
@@ -78,13 +85,15 @@ class PostgresGraphRepository(GraphRepository):
     def load_bundle(self, bundle: GameOntologyBundle) -> None:
         with self._connection() as conn, conn.cursor() as cur:
             for node in bundle.nodes:
+                emb_vec = format_pgvector(self.embedder.embed(f"{node.title} {node.description}"))
                 cur.execute(
                     """
                     INSERT INTO public.ontology_nodes (
                         node_id, node_type, game_id, title, description,
-                        canonical_mechanic_id, player_counts, page_number, source_url, metadata
+                        canonical_mechanic_id, player_counts, page_number,
+                        source_url, metadata, embedding
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
                     ON CONFLICT (node_id) DO UPDATE SET
                         node_type = EXCLUDED.node_type,
                         game_id = EXCLUDED.game_id,
@@ -94,7 +103,8 @@ class PostgresGraphRepository(GraphRepository):
                         player_counts = EXCLUDED.player_counts,
                         page_number = EXCLUDED.page_number,
                         source_url = EXCLUDED.source_url,
-                        metadata = EXCLUDED.metadata;
+                        metadata = EXCLUDED.metadata,
+                        embedding = EXCLUDED.embedding;
                     """,
                     (
                         node.node_id,
@@ -107,6 +117,7 @@ class PostgresGraphRepository(GraphRepository):
                         node.page_number,
                         node.source_url,
                         json.dumps(node.metadata, ensure_ascii=False),
+                        emb_vec,
                     ),
                 )
                 nid = _cypher_escape(node.node_id)
@@ -275,23 +286,29 @@ class PostgresGraphRepository(GraphRepository):
                         for drow in cur.fetchall():
                             _add(primary_nodes, self._row_to_node(drow))
 
-            # Hybrid keyword ranking over game nodes
+            # Hybrid lexical + pgvector cosine ranking over game nodes
+            q_vec = format_pgvector(self.embedder.embed(question))
             cur.execute(
                 """
                 SELECT node_id, node_type, game_id, title, description,
-                       canonical_mechanic_id, player_counts, page_number, source_url, metadata
+                       canonical_mechanic_id, player_counts, page_number, source_url, metadata,
+                       CASE WHEN embedding IS NOT NULL
+                            THEN 1.0 - (embedding <=> %s::vector)
+                            ELSE 0.0
+                       END AS vec_sim
                 FROM public.ontology_nodes
                 WHERE game_id = %s;
                 """,
-                (game_id,),
+                (q_vec, game_id),
             )
             q_tokens = _tokenize(question)
-            scored: list[tuple[int, GraphNode]] = []
+            scored: list[tuple[float, GraphNode]] = []
             for row in cur.fetchall():
-                node = self._row_to_node(row)
+                node = self._row_to_node(row[:10])
+                vec_sim = float(row[10] or 0.0)
                 overlap = len(q_tokens & _tokenize(f"{node.title} {node.description}"))
-                if overlap > 0:
-                    scored.append((overlap, node))
+                if overlap > 0 or vec_sim >= 0.25:
+                    scored.append((overlap * 0.4 + vec_sim, node))
             scored.sort(key=lambda x: x[0], reverse=True)
             for _, node in scored[:5]:
                 if node.node_type == NodeType.EXCEPTION_RULE:
@@ -501,6 +518,105 @@ class PostgresGraphRepository(GraphRepository):
                 """,
                 (query_id, game_id, rating, judge_passed, comment),
             )
+
+    def upsert_semantic_cache(
+        self,
+        cache_id: str,
+        query: QueryPayload,
+        answer: AnswerPayload,
+        question_norm: str,
+        numeric_tokens: list[str],
+    ) -> None:
+        emb_vec = format_pgvector(self.embedder.embed(question_norm))
+        payload_doc = {
+            **answer.model_dump(mode="json"),
+            "_cached_query": query.model_dump(mode="json"),
+        }
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO public.semantic_cache (
+                    cache_id, game_id, player_count, linked_node_ids,
+                    question_norm, numeric_tokens, answer_json, embedding
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
+                ON CONFLICT (cache_id) DO UPDATE SET
+                    linked_node_ids = EXCLUDED.linked_node_ids,
+                    numeric_tokens = EXCLUDED.numeric_tokens,
+                    answer_json = EXCLUDED.answer_json,
+                    embedding = EXCLUDED.embedding;
+                """,
+                (
+                    cache_id,
+                    query.game_id,
+                    query.player_count,
+                    query.linked_node_ids,
+                    question_norm,
+                    numeric_tokens,
+                    json.dumps(payload_doc, ensure_ascii=False),
+                    emb_vec,
+                ),
+            )
+
+    def load_semantic_cache_records(
+        self,
+        limit: int = 1000,
+    ) -> list[tuple[QueryPayload, AnswerPayload]]:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT cache_id, game_id, player_count, linked_node_ids,
+                       question_norm, answer_json
+                FROM public.semantic_cache
+                ORDER BY hit_count DESC, created_at DESC
+                LIMIT %s;
+                """,
+                (limit,),
+            )
+            rows = cur.fetchall()
+
+        records: list[tuple[QueryPayload, AnswerPayload]] = []
+        for row in rows:
+            raw_doc = row[5] if isinstance(row[5], dict) else json.loads(row[5])
+            if not isinstance(raw_doc, dict):
+                continue
+            cached_query_raw = raw_doc.get("_cached_query")
+            clean_ans_doc = {k: v for k, v in raw_doc.items() if k != "_cached_query"}
+            answer = AnswerPayload.model_validate(clean_ans_doc)
+            if isinstance(cached_query_raw, dict):
+                query = QueryPayload.model_validate(cached_query_raw)
+            else:
+                query = QueryPayload(
+                    query_id=answer.query_id,
+                    created_at=answer.ai_disclosure.generated_at,
+                    game_id=row[1],
+                    player_count=row[2],
+                    slide_id="db_cached",
+                    linked_node_ids=list(row[3] or []),
+                    question=str(row[4]),
+                )
+            records.append((query, answer))
+        return records
+
+    def increment_semantic_cache_hit(self, cache_id: str) -> None:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE public.semantic_cache
+                SET hit_count = hit_count + 1
+                WHERE cache_id = %s;
+                """,
+                (cache_id,),
+            )
+
+    def ping(self) -> bool:
+        try:
+            with self._connection() as conn, conn.cursor() as cur:
+                cur.execute("SELECT 1;")
+                row = cur.fetchone()
+                return row is not None and row[0] == 1
+        except Exception:
+            return False
 
     @staticmethod
     def _row_to_node(row: tuple[Any, ...]) -> GraphNode:

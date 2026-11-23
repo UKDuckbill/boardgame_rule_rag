@@ -3,7 +3,9 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.agent.cache import extract_guard_tokens, make_cache_id, normalize_question
 from app.agent.queue import atomic_write_json
+from app.graph.base import GraphRepository
 from app.schemas.qa import AnswerPayload, QueryPayload
 
 
@@ -21,6 +23,7 @@ def run_batch_cache_promotion(
     queue_root: Path,
     promoted_cache_path: Path | None = None,
     min_repeat_count: int = 2,
+    graph_repo: GraphRepository | None = None,
 ) -> PromotionReport:
     """Promote only judge_passed answers with positive feedback or >=2 repeats."""
     outbox_dir = queue_root / "outbox"
@@ -77,6 +80,16 @@ def run_batch_cache_promotion(
                         "answer": answer.model_dump(mode="json"),
                     }
                 )
+                if graph_repo is not None and query is not None:
+                    q_norm = normalize_question(query.question)
+                    numbers, _ = extract_guard_tokens(q_norm)
+                    graph_repo.upsert_semantic_cache(
+                        cache_id=make_cache_id(query, q_norm),
+                        query=query,
+                        answer=answer,
+                        question_norm=q_norm,
+                        numeric_tokens=sorted(numbers),
+                    )
 
     if promoted_cache_path is not None:
         atomic_write_json(

@@ -114,4 +114,71 @@ def test_postgres_repo_cypher_escape_and_graph_name_guard() -> None:
     assert "$$" not in escaped
     assert "$age_cypher$" not in escaped
     assert "\n" not in escaped
-    assert "\\\\slash" in escaped
+    assert "\\\\" + "slash" in escaped
+
+
+def test_postgres_pgvector_embeddings_and_persistent_semantic_cache() -> None:
+    from datetime import UTC, datetime
+
+    from app.agent.cache import TwoStageSemanticCache, make_cache_id, normalize_question
+    from app.agent.judge import JudgeValidator
+    from app.agent.retriever import LocalGraphRagSynthesizer
+    from app.schemas.qa import QueryPayload
+
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    repo = PostgresGraphRepository(dsn)
+    assert repo.ping() is True
+
+    # Ensure pgvector embedding is generated and queried inside retrieve_context
+    ctx_seed = repo.retrieve_context(
+        game_id="splendor",
+        linked_node_ids=["spl:mech:take_gems"],
+        player_count=2,
+        question="서로 다른 보석 3개 가져오는 액션",
+        player_profile=[],
+        similarity_threshold=0.72,
+    )
+    assert ctx_seed.primary_nodes
+
+    query = QueryPayload(
+        query_id="pg-cache-test-1",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_gems",
+        linked_node_ids=["spl:mech:take_gems"],
+        question="2인 보석 3개 가져가는 조건이 뭔가요?",
+    )
+    synth = LocalGraphRagSynthesizer(repo)
+    judge = JudgeValidator()
+    answer = judge.validate(synth.synthesize(query, ctx_seed), ctx_seed)
+    assert answer.judge_passed is True
+
+    cache_id = make_cache_id(query, normalize_question(query.question))
+    try:
+        writer_cache = TwoStageSemanticCache(graph_repo=repo)
+        writer_cache.put(query, answer)
+
+        # Fresh cache instance must hydrate entries from Postgres semantic_cache table
+        reader_cache = TwoStageSemanticCache(graph_repo=repo)
+        hit = reader_cache.lookup(query.model_copy(update={"query_id": "pg-cache-replay"}))
+        assert hit is not None
+        assert hit.query_id == "pg-cache-replay"
+
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT hit_count, embedding IS NOT NULL "
+                "FROM public.semantic_cache WHERE cache_id = %s;",
+                (cache_id,),
+            )
+            row = cur.fetchone()
+            assert row is not None
+            assert int(row[0]) >= 2
+            assert row[1] is True
+    finally:
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM public.semantic_cache WHERE cache_id = %s;", (cache_id,))
+            conn.commit()

@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS public.ontology_nodes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ontology_nodes_game_id ON public.ontology_nodes (game_id);
+CREATE INDEX IF NOT EXISTS idx_ontology_nodes_embedding_hnsw
+    ON public.ontology_nodes USING hnsw (embedding vector_cosine_ops);
 
 CREATE TABLE IF NOT EXISTS public.semantic_cache (
     cache_id TEXT PRIMARY KEY,
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS public.semantic_cache (
 
 CREATE INDEX IF NOT EXISTS idx_semantic_cache_lookup
     ON public.semantic_cache (game_id, player_count);
+CREATE INDEX IF NOT EXISTS idx_semantic_cache_embedding_hnsw
+    ON public.semantic_cache USING hnsw (embedding vector_cosine_ops);
 
 CREATE TABLE IF NOT EXISTS public.qa_feedback_logs (
     query_id TEXT PRIMARY KEY,

@@ -117,3 +117,9 @@ export interface GameRecipe extends GameSummary {
   chapters: ChapterSlide[];
   recipe_version: string;
 }
+
+export interface DevRecipeSaveResponse {
+  saved: boolean;
+  game_id: string;
+  recipe_version: string;
+}

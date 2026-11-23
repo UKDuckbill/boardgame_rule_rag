@@ -1,9 +1,13 @@
+import asyncio
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.broker import QaStreamBroker
 from app.agent.queue import FileQueueAdapter
 from app.api.dependencies import AppContainer, RecipeCatalog
+from app.api.rate_limit import SlidingWindowRateLimiter
+from app.api.routes_dev import recipes_router as dev_recipes_router
 from app.api.routes_dev import router as dev_router
 from app.api.routes_games import router as games_router
 from app.api.routes_internal import router as internal_router
@@ -11,6 +15,16 @@ from app.api.routes_qa import router as qa_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.graph.factory import build_graph_repository
+
+
+def _collect_queue_counts(container: AppContainer) -> dict[str, int]:
+    root = container.settings.queue_dir
+    buckets = ("inbox", "processing", "outbox", "review_queue", "cache_candidates")
+    counts: dict[str, int] = {}
+    for bucket in buckets:
+        folder = root / bucket
+        counts[bucket] = len(list(folder.glob("*.json"))) if folder.exists() else 0
+    return counts
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         graph_repo=build_graph_repository(resolved_settings),
         queue=FileQueueAdapter(resolved_settings.queue_dir),
         broker=QaStreamBroker(),
+        limiter=SlidingWindowRateLimiter(),
     )
 
     application = FastAPI(
@@ -46,13 +61,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(internal_router)
     if resolved_settings.app_env == "local":
         application.include_router(dev_router)
+        application.include_router(dev_recipes_router)
 
     @application.get("/health")
     async def health() -> dict[str, object]:
+        db_ok = await asyncio.to_thread(container.graph_repo.ping)
+        queue_counts = await asyncio.to_thread(_collect_queue_counts, container)
         return {
-            "status": "ok",
+            "status": "ok" if db_ok else "degraded",
             "recipes_loaded": len(container.recipes.list_recipes()),
             "app_env": resolved_settings.app_env,
+            "graph_backend": resolved_settings.graph_backend,
+            "db_ok": db_ok,
+            "queue_counts": queue_counts,
         }
 
     return application

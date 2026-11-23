@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     qa_stream_timeout_seconds: int = 60
     queue_archive_retention_days: int = 7
     similarity_analogy_threshold: float = 0.72
+    rate_limit_qa_per_minute: int = 30
+    rate_limit_recommend_per_minute: int = 60
 
     @property
     def recipes_dir(self) -> Path:
