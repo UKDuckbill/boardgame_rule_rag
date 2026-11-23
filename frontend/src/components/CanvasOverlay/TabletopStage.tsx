@@ -458,6 +458,15 @@ export function TabletopStage({
 
       {viewMode === "tabletop" ? (
         <>
+          {pdfController.pdfError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200"
+            >
+              {pdfController.pdfError}
+            </div>
+          ) : null}
+
           {/* Camera Focus & Zoom Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 text-[11px]">
             <div className="flex flex-wrap items-center gap-1.5">

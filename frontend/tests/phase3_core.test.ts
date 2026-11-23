@@ -364,3 +364,18 @@ test("buildTabletopScene accumulates persistent pieces across steps and generate
   assert.equal(hit?.ref.ref_id, "research");
   assert.ok(computeBoardZoom(focusScene.items[0]) >= 1.5);
 });
+
+test("verify-pdf-worker validates presence and rejects missing worker directory", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { verifyPdfWorkerFile } = await import("../scripts/verify-pdf-worker.mjs");
+
+  const okRes = verifyPdfWorkerFile(process.cwd());
+  assert.equal(okRes.ok, true);
+
+  const emptyTmp = fs.mkdtempSync(path.join(os.tmpdir(), "pdf-worker-missing-"));
+  const badRes = verifyPdfWorkerFile(emptyTmp);
+  assert.equal(badRes.ok, false);
+  fs.rmSync(emptyTmp, { recursive: true, force: true });
+});

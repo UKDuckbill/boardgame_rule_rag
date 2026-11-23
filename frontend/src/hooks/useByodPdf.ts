@@ -17,7 +17,11 @@ export interface UseByodPdfReturn {
   pdfError: string | null;
   numPages: number;
   loadPdfFile: (file: File) => Promise<void>;
-  loadPdfFromUrl: (url: string, displayName: string, options?: LoadFromUrlOptions) => Promise<boolean>;
+  loadPdfFromUrl: (
+    url: string,
+    displayName: string,
+    options?: LoadFromUrlOptions,
+  ) => Promise<boolean>;
   clearPdf: () => void;
   renderPageToCanvas: (pageIndex: number, scale?: number) => Promise<HTMLCanvasElement | null>;
 }
@@ -47,6 +51,15 @@ export function useByodPdf(): UseByodPdfReturn {
 
   const loadBytes = useCallback(
     async (bytes: ArrayBuffer, displayName: string) => {
+      const workerResp = await fetch("/pdf.worker.min.mjs", {
+        method: "HEAD",
+        cache: "no-store",
+      }).catch(() => null);
+      if (!workerResp || !workerResp.ok) {
+        throw new Error(
+          "PDF.js 워커(/pdf.worker.min.mjs)를 불러오지 못했습니다. 도식 모드로 전환합니다.",
+        );
+      }
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       const loaded = await pdfjs.getDocument({ data: bytes }).promise;
@@ -72,7 +85,9 @@ export function useByodPdf(): UseByodPdfReturn {
         await loadBytes(bytes, file.name);
       } catch (err) {
         setPdfError(
-          err instanceof Error ? `PDF 로드 실패: ${err.message}` : "PDF 파일을 열 수 없습니다.",
+          err instanceof Error
+            ? `룰북을 불러오지 못했습니다: ${err.message}`
+            : "룰북을 불러오지 못했습니다.",
         );
       }
     },
@@ -81,19 +96,34 @@ export function useByodPdf(): UseByodPdfReturn {
 
   const loadPdfFromUrl = useCallback(
     async (url: string, displayName: string, options?: LoadFromUrlOptions): Promise<boolean> => {
+      let resp: Response;
       try {
-        const resp = await fetch(url, { cache: "no-store" });
-        if (!resp.ok) {
-          if (!options?.silentIfMissing) {
-            setPdfError(`로컬 룰북 로드 실패 (${resp.status})`);
-          }
-          return false;
+        resp = await fetch(url, { cache: "no-store" });
+      } catch {
+        if (!options?.silentIfMissing) {
+          setPdfError("룰북을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.");
         }
+        return false;
+      }
+
+      if (!resp.ok) {
+        if (!options?.silentIfMissing) {
+          setPdfError(`룰북을 불러오지 못했습니다 (HTTP ${resp.status}).`);
+        }
+        return false;
+      }
+
+      try {
         const bytes = await resp.arrayBuffer();
         setPdfError(null);
         await loadBytes(bytes, displayName);
         return true;
-      } catch {
+      } catch (err) {
+        setPdfError(
+          err instanceof Error
+            ? `룰북을 불러오지 못했습니다: ${err.message}`
+            : "룰북을 불러오지 못했습니다.",
+        );
         return false;
       }
     },
