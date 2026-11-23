@@ -8,7 +8,7 @@
   "supported_player_counts": [2, 3, 4, 5],
   "weight": 4.26,
   "canonical_mechanics": ["cm:variable_player_powers", "cm:area_control", "cm:tech_tree"],
-  "tagline_ko": "지형·종족·궁전 능력을 매 게임 자유롭게 조합해 지식 트랙과 혁신 타일을 개척하는 테라 미스티카 계보 헤비 유로",
+  "tagline_ko": "지형·세력·궁전 능력을 매 게임 자유롭게 조합해 지식 트랙과 혁신 타일을 개척하는 테라 미스티카 계보 헤비 유로",
   "tagline_en": "A Terra Mystica-lineage heavy Euro where asymmetric terrain, faction, and palace combinations drive science tracks, Books, and Innovation tiles.",
   "official_pdf": {
     "publisher": "Feuerland Spiele / Capstone Games",
@@ -25,23 +25,23 @@
       "chapter_id": "overview",
       "title": "1. 게임 개요",
       "title_en": "1. Game Overview",
-      "summary": "6라운드 동안 지형을 테라포밍하고 건물을 업그레이드해 책(지식)·혁신 타일·도시를 건설하며 최다 승점을 획득합니다.",
+      "summary": "6라운드 동안 지형을 변형(테라포밍)하고 건물을 개량해 책(지식)·혁신 타일·도시를 설립하며 최다 승점을 획득합니다.",
       "summary_en": "Over 6 rounds, terraform terrain, upgrade buildings, gather Books and Innovation tiles, and found Cities for the highest VP.",
       "steps": [
         {
           "step_id": "aoi_ov_1",
-          "title": "비대칭 종족·지형·궁전 & 책/혁신 시스템",
+          "title": "비대칭 세력·지형·궁전 & 책/혁신 시스템",
           "title_en": "Asymmetric Factions, Books & Innovation System",
-          "subtitle_dense": "매 게임 지형(기획 보드), 종족, 궁전 능력의 조합을 새로 구성해 6라운드를 진행합니다. 3단 파워 그릇을 순환해 강력한 파워 행동을 실행하고, 새로 추가된 4가지 색의 '책(Books)'으로 책 행동과 고유 혁신 타일을 개발해 영토·과학 순위 점수를 극대화하세요.",
+          "subtitle_dense": "매 게임 지형(설계판), 세력, 궁전 능력의 조합을 새로 구성해 6라운드를 진행합니다. 3단 권능(파워) 그릇을 순환해 강력한 파워 행동을 실행하고, 새로 추가된 4가지 색의 '책(Books)'으로 책 행동과 고유 혁신 타일을 개발해 영토·과학 순위 점수를 극대화하세요.",
           "subtitle_dense_en": "Combine a terrain Planning Display, Faction tile, and Palace ability into a unique asymmetric engine for 6 rounds. Cycle Power across 3 Bowls for octagon actions and spend colored Books on Book actions and powerful Innovation tiles.",
-          "subtitle_concise": "지형+종족+궁전 조합 · 3단 파워 순환 · 책/혁신 타일 개발 (6라운드).",
+          "subtitle_concise": "지형+세력+궁전 조합 · 3단 파워 순환 · 책/혁신 타일 개발 (6라운드).",
           "subtitle_concise_en": "Terrain+Faction+Palace combo · 3-Bowl Power · Books & Innovations (6 rounds).",
           "linked_node_ids": ["aoi:mech:power_bowls", "aoi:mech:book_innovation"],
           "overlay_refs": [
             {
               "ref_id": "aoi_ref_books",
               "component_id": "aoi:comp:books",
-              "label": "4색 책 자원 (48개)",
+              "label": "4색 서적(책) 자원 (48개)",
               "label_en": "Books (48x)",
               "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
               "placement": { "x": 0.36, "y": 0.42, "w": 0.14, "h": 0.10, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "4색 48개", "count_badge_en": "48x Books" },
@@ -74,7 +74,7 @@
       "chapter_id": "setup",
       "title": "2. 게임 세팅",
       "title_en": "2. Game Setup",
-      "summary": "공용 보드 배치 -> 세력·기획 보드 분배/드래프트 -> 2인 더미(해당 시) -> 개인 보드·시작 자원·12파워 -> 스네이크 초기 작업장 배치 순서로 진행합니다.",
+      "summary": "공용 보드 배치 -> 세력·설계판 분배/드래프트 -> 2인 더미(해당 시) -> 개인 보드·시작 자원·12파워 -> 스네이크 초기 작업장 배치 순서로 진행합니다.",
       "summary_en": "Shared boards -> Faction/Display distribution or Draft -> 2P Dummy (if 2P) -> Personal setup & starting resources -> Snake-order initial Workshops.",
       "steps": [
         {
@@ -82,9 +82,9 @@
           "title": "1) 2~3인 지도면 & 공용 보드·턴 순서·타일 세팅",
           "title_en": "1) 1-3P Map, Turn Order & Shared Displays Setup",
           "player_counts": [2, 3],
-          "subtitle_dense": "1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6~1라운드 점수 타일 6장을 놓고 6라운드 우측을 최종 점수 타일 1장으로 가립니다(R5-6 작업장 점수 타일 금지·동일 학문 3장 R1-5 몰림 금지·6R 건물 중복 금지). 턴 순서 보드와 과학 보드를 옆에 두고, 책 행동 3/6장·자질 12더미(각 4장)·무작위 혁신 6장·궁전 #17+인원+1장·보너스 인원+3장·중립 건물을 배치합니다.",
+          "subtitle_dense": "1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6~1라운드 점수 타일 6장을 놓고 6라운드 우측을 최종 점수 타일 1장으로 가립니다(R5-6 작업장 점수 타일 금지·동일 학문 3장 R1-5 몰림 금지·6R 건물 중복 금지). 턴 순서 보드와 과학 보드를 옆에 두고, 책 행동 3/6장·적성 12더미(각 4장)·무작위 혁신 6장·궁전 #17+인원+1장·보너스 인원+3장·중립 건물을 배치합니다.",
           "subtitle_dense_en": "Place the 1-3P map side (3P first games may use 3-5P). Place 6 Round Score tiles (R6->R1) and cover R6's Science Bonus with 1 non-matching Final Round Score tile (Workshop forbidden R5-6; no 3 same Discipline solely R1-5). Place the Turn Order & Science displays, reveal 3 of 6 Book actions, 12 Competency stacks (x4), 6 Innovations, Palace #17 + players+1 Palaces, players+3 Bonus tiles, and Neutral buildings.",
-          "subtitle_concise": "1-3인 지도면 · 턴 순서 보드 · 과학 4트랙 · 혁신/자질 · 궁전 #17+인원+1 · 보너스 인원+3.",
+          "subtitle_concise": "1-3인 지도면 · 턴 순서 보드 · 과학 4트랙 · 혁신/적성 · 궁전 #17+인원+1 · 보너스 인원+3.",
           "subtitle_concise_en": "1-3P map · Turn Order · Science · Innovations/Comp · Palaces · Bonus tiles.",
           "linked_node_ids": ["aoi:setup:map_23p"],
           "overlay_refs": [
@@ -118,10 +118,10 @@
             {
               "ref_id": "aoi_ref_innov_23p",
               "component_id": "aoi:comp:innovation_display",
-              "label": "혁신·자질 보드",
+              "label": "혁신·적성 보드",
               "label_en": "Innovations",
               "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
-              "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신6·자질12", "count_badge_en": "6 Inn / 12 Comp" },
+              "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신6·적성12", "count_badge_en": "6 Inn / 12 Comp" },
               "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장+12종", "quantity_label_en": "6+12" }
             },
             {
@@ -145,11 +145,11 @@
             {
               "ref_id": "aoi_ref_player_23p",
               "component_id": "aoi:comp:planning_display",
-              "label": "개인 기획 보드",
+              "label": "개인 설계판",
               "label_en": "Planning Display",
               "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "종족 조합", "quantity_label_en": "Combo" }
+              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "세력+궁전", "count_badge_en": "Faction+Palace" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "세력 조합", "quantity_label_en": "Combo" }
             }
           ],
           "rulebook_page": 4
@@ -159,9 +159,9 @@
           "title": "1) 4~5인 풀 지도면 & 공용 보드·턴 순서·타일 세팅",
           "title_en": "1) 3-5P Full Map, Turn Order & Shared Displays Setup",
           "player_counts": [4, 5],
-          "subtitle_dense": "4~5인 게임에서는 3-5인용 풀 지도면을 놓습니다. 6~1라운드 점수 타일과 6라운드 최종 점수 타일, 턴 순서 보드와 과학 보드를 두고, 책 행동 3장(6종 중 선택)·자질 12더미(각 4장)·혁신 타일 6장(인원수 확장판 결합)·궁전 #17+인원수+1장·보너스 타일 인원수+3장 및 중립 건물을 배치합니다.",
+          "subtitle_dense": "4~5인 게임에서는 3-5인용 풀 지도면을 놓습니다. 6~1라운드 점수 타일과 6라운드 최종 점수 타일, 턴 순서 보드와 과학 보드를 두고, 책 행동 3장(6종 중 선택)·적성 12더미(각 4장)·혁신 타일 6장(인원수 확장판 결합)·궁전 #17+인원수+1장·보너스 타일 인원수+3장 및 중립 건물을 배치합니다.",
           "subtitle_dense_en": "Place the full 3-5P map side. Set up 6 Round Score tiles + 1 Final Round Score tile, Turn Order & Science displays, 3 of 6 Book actions, 12 Competency stacks (x4), 6 Innovations (using 4P/5P expansion sections), Palace #17 + players+1 Palaces, players+3 Round Bonus tiles, and Neutral buildings.",
-          "subtitle_concise": "3-5인 지도면 · 턴 순서 · 과학 4트랙 · 혁신/자질 · 궁전 #17+인원+1 · 보너스 인원+3.",
+          "subtitle_concise": "3-5인 지도면 · 턴 순서 · 과학 4트랙 · 혁신/적성 · 궁전 #17+인원+1 · 보너스 인원+3.",
           "subtitle_concise_en": "3-5P full map · Turn Order · Science · Innovations/Comp · Palaces · Bonus tiles.",
           "linked_node_ids": ["aoi:setup:map_45p"],
           "overlay_refs": [
@@ -195,7 +195,7 @@
             {
               "ref_id": "aoi_ref_innov_45p",
               "component_id": "aoi:comp:innovation_display",
-              "label": "혁신·자질 보드",
+              "label": "혁신·적성 보드",
               "label_en": "Innovations",
               "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
               "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
@@ -222,49 +222,49 @@
             {
               "ref_id": "aoi_ref_player_45p",
               "component_id": "aoi:comp:planning_display",
-              "label": "개인 기획 보드",
+              "label": "개인 설계판",
               "label_en": "Planning Display",
               "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "종족 조합", "quantity_label_en": "Combo" }
+              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "세력+궁전", "count_badge_en": "Faction+Palace" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "세력 조합", "quantity_label_en": "Combo" }
             }
           ],
           "rulebook_page": 4
         },
         {
           "step_id": "aoi_setup_draft",
-          "title": "2) 초기 드래프트: 세력·기획 보드 표준 분배 vs 드래프트 변형",
+          "title": "2) 초기 드래프트: 세력·설계판 표준 분배 vs 드래프트 변형",
           "title_en": "2) Initial Draft: Standard Distribution vs Drafting Variant",
-          "subtitle_dense": "• [표준(p.5)] 기획 보드 카드 7장에 종족 1장·라운드 보너스 1장을 무작위로 짝지어 7세트를 둡니다. 남는 보너스 타일 3장은 보드 옆에 두고 각 1코인씩 올립니다. 선(Start player)을 정한 뒤 선의 오른쪽 플레이어부터 반시계 방향으로 1세트씩 고르고 해당 기획 보드를 가져갑니다. • [드래프트 변형(p.18)] 기획 카드 6장(1장 제외), 종족 인원+1장, 궁전 인원+1장(#17 제외), 보너스 인원+3장을 깔고 선부터 시계 방향으로 3바퀴 돌며 기획·종족·궁전을 원하는 순서로 1개씩 드래프트한 뒤, 선 오른쪽부터 반시계로 보너스를 고릅니다(고른 궁전은 임시 타일 없이 개인 보드에 바로 장착).",
+          "subtitle_dense": "• [표준(p.5)] 설계판 카드 7장에 세력 1장·라운드 보너스 1장을 무작위로 짝지어 7세트를 둡니다. 남는 보너스 타일 3장은 보드 옆에 두고 각 1코인씩 올립니다. 선(Start player)을 정한 뒤 선의 오른쪽 플레이어부터 반시계 방향으로 1세트씩 고르고 해당 설계판을 가져갑니다. • [드래프트 변형(p.18)] 설계판 카드 6장(1장 제외), 세력 인원+1장, 궁전 인원+1장(#17 제외), 보너스 인원+3장을 깔고 선부터 시계 방향으로 3바퀴 돌며 설계판·세력·궁전을 원하는 순서로 1개씩 드래프트한 뒤, 선 오른쪽부터 반시계로 보너스를 고릅니다(고른 궁전은 임시 타일 없이 개인 보드에 바로 장착).",
           "subtitle_dense_en": "• [Standard (p.5)] Pair 7 Planning Display cards with 1 random Faction & Round Bonus each; place 1 Coin on the 3 remaining Bonus tiles. Pick Start player, then counterclockwise from Start player's right each takes 1 set. • [Drafting Variant (p.18)] Lay out 6 Planning cards, players+1 Factions & Palaces (excluding #17), and players+3 Bonus tiles. Clockwise from Start player for 3 rounds pick 1 Planning card, Faction, or Palace in any order; then counterclockwise from Start's right pick 1 Bonus tile and place your drafted Palace directly on your display.",
-          "subtitle_concise": "표준: 7세트 중 선 오른쪽부터 반시계 선택 · 변형: 시계 3바퀴(지형/종족/궁전) + 반시계 보너스.",
+          "subtitle_concise": "표준: 7세트 중 선 오른쪽부터 반시계 선택 · 변형: 시계 3바퀴(설계판/세력/궁전) + 반시계 보너스.",
           "subtitle_concise_en": "Standard: counterclockwise sets · Variant: 3 clockwise rounds (Terrain/Faction/Palace) + Bonus.",
           "linked_node_ids": ["aoi:setup:draft_distribution"],
           "overlay_refs": [
             {
               "ref_id": "aoi_ref_factions",
               "component_id": "aoi:comp:factions",
-              "label": "종족 타일 (12종)",
+              "label": "세력 타일 (12종)",
               "label_en": "12 Different Factions",
               "source_bbox": { "page_index": 1, "x": 0.588, "y": 0.224, "w": 0.355, "h": 0.186, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "종족 드래프트", "count_badge_en": "Factions" },
-              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "종족 12종", "short_label_en": "Factions", "quantity_label": "N+1장", "quantity_label_en": "P+1" }
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "세력 드래프트", "count_badge_en": "Factions" },
+              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "세력 12종", "short_label_en": "Factions", "quantity_label": "N+1장", "quantity_label_en": "P+1" }
             },
             {
               "ref_id": "aoi_ref_planning_cards",
               "component_id": "aoi:comp:planning_cards",
-              "label": "기획 보드 카드 (7종)",
+              "label": "설계판 카드 (7종)",
               "label_en": "7 Planning Display Cards",
               "source_bbox": { "page_index": 1, "x": 0.749, "y": 0.558, "w": 0.188, "h": 0.068, "blend_mode": "normal" },
               "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "지형 카드", "count_badge_en": "Display Cards" },
-              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "기획 카드", "short_label_en": "Cards", "quantity_label": "6~7장", "quantity_label_en": "6-7" }
+              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "설계판", "short_label_en": "Cards", "quantity_label": "6~7장", "quantity_label_en": "6-7" }
             }
           ],
           "action_arrows": [
             {
               "from_zone": "supply",
               "to_zone": "player_1",
-              "label": "기획+종족+궁전+보너스 드래프트",
+              "label": "설계판+세력+궁전+보너스 드래프트",
               "label_en": "Draft Display + Faction + Palace + Bonus"
             }
           ],
@@ -314,9 +314,9 @@
           "step_id": "aoi_setup_personal",
           "title": "4) 개인 보드 세팅, 시작 자원, 파워 12개 & 과학 초기 전진",
           "title_en": "4) Personal Board, Starting Resources, 12 Power & Science",
-          "subtitle_dense": "기획 보드에 건물 전부와 궁전 임시 타일(드래프트 시 선택한 궁전)을 올리고 항해·테라포밍 마커를 바닥에 둡니다. 과학 4트랙을 0에 둔 뒤 종족 타일·기획 보드에 그려진 학문 아이콘 수만큼 즉시 전진하세요(예: Forest 전 트랙+1, Lv.3 파워 순환 포함). 파워 12개를 1·2그릇 지시대로 채우고(기본 5/7, Forest 4/8, Swamp 3/9), 종족 타일+기획 보드 우상단에 표시된 모든 시작 자원(코인·도구·학자·책)을 받습니다. 학자 7·다리 3은 개인 공급처에 두고 점수 20점, 턴 순서 보드 왼쪽(홀수 라운드) 열에 선부터 순서대로 마커를 놓습니다.",
+          "subtitle_dense": "설계판에 건물 전부와 궁전 임시 타일(드래프트 시 선택한 궁전)을 올리고 운항·지형 변형 마커를 바닥에 둡니다. 과학 4트랙을 0에 둔 뒤 세력 타일·설계판에 그려진 과학 분야(은행·법학·공학·의학) 아이콘 수만큼 즉시 전진하세요(예: Forest 전 트랙+1, Lv.3 파워 순환 포함). 파워 12개를 1·2그릇 지시대로 채우고(기본 5/7, Forest 4/8, Swamp 3/9), 세력 타일+설계판 우상단에 표시된 모든 시작 자원(코인·도구·학자·책)을 받습니다. 학자 7·다리 3은 개인 공급처에 두고 점수 20점, 턴 순서 보드 왼쪽(홀수 라운드) 열에 선부터 순서대로 마커를 놓습니다.",
           "subtitle_dense_en": "Fill your Planning Display with all buildings + Palace Placeholder (or drafted Palace) and put Sailing/Terraforming markers at bottom. Set 4 Science markers to 0 and advance per Faction/Display icons (e.g. Forest +1 all). Put 12 Power tokens into Bowls I/II as printed (5/7 standard, 4/8 Forest, 3/9 Swamp). Gain ALL starting resources shown top-right of your Faction + Display (Coins/Tools/Scholars/Books). Keep 7 Scholars & 3 Bridges as supply, set 20 VP, and place Turn Order markers on the left (odd-round) column.",
-          "subtitle_concise": "건물·궁전임시·12파워(5/7, 숲4/8, 늪3/9)·우상단 시작 자원(종족+보드) 수령 · 20승점.",
+          "subtitle_concise": "건물·궁전임시·12파워(5/7, 숲4/8, 늪3/9)·우상단 시작 자원(세력+설계판) 수령 · 20승점.",
           "subtitle_concise_en": "Buildings, 12 Power (5/7, Forest 4/8, Swamp 3/9), top-right Faction+Display starting resources & 20 VP.",
           "linked_node_ids": ["aoi:setup:personal_board", "aoi:exc:faction_setup_exceptions", "aoi:mech:power_bowls"],
           "overlay_refs": [
@@ -346,7 +346,7 @@
           "step_id": "aoi_setup_workshops",
           "title": "5) 초기 작업장 2채 스네이크 배치 & 특수 시작 예외",
           "title_en": "5) Initial Workshops Snake Placement & Setup Exceptions",
-          "subtitle_dense": "선 플레이어부터 턴 순서대로 자신의 고유 지형 빈 칸에 첫 번째 작업장 1채를 배치하고, 마지막 플레이어부터 역순(반시계)으로 두 번째 작업장 1채를 놓습니다(막 플레이어는 2채 연속 배치, 선 플레이어는 처음·마지막 배치). • 예외: [사막(Desert)] 전원 배치 완료 후 무료 1삽 사용(작업장 불가) / [수도승(Monks)] 작업장 대신 모두 끝난 뒤 대학 1채+자질 1개 배치 / [오마르(Omar)] 작업장 2채 후 Monks 직전에 중립 타워(파워2) 추가 배치 / [발명가(Inventors)] 작업장·보너스 직후 자질 타일 1개 즉시 선택.",
+          "subtitle_dense": "선 플레이어부터 턴 순서대로 자신의 고유 지형 빈 칸에 첫 번째 작업장 1채를 배치하고, 마지막 플레이어부터 역순(반시계)으로 두 번째 작업장 1채를 놓습니다(막 플레이어는 2채 연속 배치, 선 플레이어는 처음·마지막 배치). • 예외: [사막(Desert)] 전원 배치 완료 후 무료 1삽 사용(작업장 불가) / [수도승(Monks)] 작업장 대신 모두 끝난 뒤 대학 1채+적성 타일 1개 배치 / [오마르(Omar)] 작업장 2채 후 Monks 직전에 중립 타워(파워2) 추가 배치 / [발명가(Inventors)] 작업장·보너스 직후 적성 타일 1개 즉시 선택.",
           "subtitle_dense_en": "In turn order from Start player place 1 Workshop on an empty hex of your Native terrain, then in reverse turn order place a 2nd Workshop (last player places 2 consecutively; Start player places first and last). Exceptions: [Desert] gains 1 free Spade (no Workshop) after placements; [Monks] place 1 University + Competency tile last instead of Workshops; [Omar] places a 3rd Neutral Tower (Power 2) before Monks; [Inventors] draft 1 Competency tile after placing initial Workshops.",
           "subtitle_concise": "선→끝(1채) 후 끝→선 역순(2번째) 배치 · Desert 1삽 / Monks 대학 / Omar 타워 예외.",
           "subtitle_concise_en": "Snake-order 2 Workshops (1st->last, last->1st) · Desert/Monks/Omar/Inventors exceptions.",
@@ -394,7 +394,7 @@
           "step_id": "aoi_rf_income",
           "title": "1단계: 수입 획득 & 파워 3단 그릇 순환",
           "title_en": "Phase I: Income & 3-Bowl Power Cycling",
-          "subtitle_dense": "1라운드 포함 매 라운드 시작 시 개인 보드에서 드러난(건물을 빼서 노출된) 손 아이콘 자원과 종족·라운드 보너스·궁전·혁신·자질·과학 9레벨+ 수입을 모두 받습니다(도구·돈·책은 무제한 공급처, 학자는 개인 공급처 우선). 파워를 1 얻을 때마다 1번 그릇 토큰을 2번으로 옮기고, 1번이 완전히 비었을 때만 2→3번 그릇으로 올립니다.",
+          "subtitle_dense": "1라운드 포함 매 라운드 시작 시 개인 보드에서 드러난(건물을 빼서 노출된) 손 아이콘 자원과 세력·라운드 보너스·궁전·혁신·적성·과학 9레벨+ 수입을 모두 받습니다(도구·돈·책은 무제한 공급처, 학자는 개인 공급처 우선). 파워를 1 얻을 때마다 1번 그릇 토큰을 2번으로 옮기고, 1번이 완전히 비었을 때만 2→3번 그릇으로 올립니다.",
           "subtitle_dense_en": "At the start of every round (including Round 1), collect all uncovered open-hand icons on your Planning Display plus tile and Level 9+ Science incomes. Whenever gaining Power, move tokens from Bowl I -> II until Bowl I is empty, then move Bowl II -> III (spend from Bowl III -> I).",
           "subtitle_concise": "노출된 손 아이콘·과학 9+ 수입 수령 → 파워는 1→2→3 그릇 순차 이동.",
           "subtitle_concise_en": "Collect uncovered hand & Lv.9+ incomes -> cycle Power Bowl I->II->III.",
@@ -417,7 +417,7 @@
           "step_id": "aoi_rf_pass_turnorder",
           "title": "2단계 진행 방식 & 패스(보너스 타일 교체 · 홀짝 턴 순서)",
           "title_en": "Phase II Turn Order & Passing (Mandatory Bonus Tile Swap)",
-          "subtitle_dense": "턴 순서 보드 위에서 아래 순으로 1액션씩 교대 실행하며, 자기 턴 행동 전후로는 자유 자원 변환(파워 소각 포함)이 가능합니다. 더 할 행동이 없으면 패스합니다: ① 패스 보너스 점수 계산 → ② 중앙 3장 중 새로운 라운드 보너스 타일 1장(+위 코인 전부)을 가져와 내 앞에 뒤집어 둠(같은 타일 연속 선택 불가!) → ③ 기존 타일 앞면 반납 → ④ 다음 라운드 열(왼쪽=홀수R, 오른쪽=짝수R) 최상단 이동(1번째 패스자=다음 선). 6라운드는 ①만 실행!",
+          "subtitle_dense": "턴 순서 보드 위에서 아래 순으로 1액션씩 교대 실행하며, 자기 턴 행동 전후로는 자유 자원 변환(권능(파워) 소각 포함)이 가능합니다. 더 할 행동이 없으면 패스합니다: ① 패스 보너스 점수 계산 → ② 중앙 3장 중 새로운 라운드 보너스 타일 1장(+위 코인 전부)을 가져와 내 앞에 뒤집어 둠(같은 타일 연속 선택 불가!) → ③ 기존 타일 앞면 반납 → ④ 다음 라운드 열(왼쪽=홀수R, 오른쪽=짝수R) 최상단 이동(1번째 패스자=다음 선). 6라운드는 ①만 실행!",
           "subtitle_dense_en": "In turn order top-to-bottom take 1 action per turn (with optional Resource Conversions before/after) until you Pass. On Pass (R1-5): (1) score Pass icons, (2) take a NEW face-up Round Bonus tile (+ its Coins) face down (cannot keep the same tile!), (3) return your old tile face up, (4) move to the next round column's top open slot (left=odd, right=even). In Round 6, perform step (1) only.",
           "subtitle_concise": "턴당 1액션 교대 → 패스 시 기존 타일 반납·새 타일(+코인) 교체 & 홀짝 턴순서 이동.",
           "subtitle_concise_en": "1 action/turn -> Pass swaps Bonus tile (+Coins) & sets odd/even Turn Order (R6 skips 2-4).",
@@ -449,14 +449,14 @@
       "chapter_id": "core_actions",
       "title": "4. 핵심 액션",
       "title_en": "4. Core Actions",
-      "summary": "테라포밍(중간단계 포함)·건물 업그레이드(인접 길드 할인)·파워 리치·다리/중립건물/부속건물·도시·혁신(+5원)·학자·팔각형 행동을 다룹니다.",
+      "summary": "지형 변형(테라포밍·중간단계 포함)·건물 개량(인접 길드 할인)·권능(파워) 충전·다리/중립건물/별관·도시 설립·혁신(+5원)·학자·팔각형 행동을 다룹니다.",
       "summary_en": "Covers Terraforming, Building Upgrades (adjacent Guild discount), Power Leech, Bridges/Neutral/Annexes, Cities, Innovations (+5 Coin rule), Scholars & Octagon actions.",
       "steps": [
         {
           "step_id": "aoi_act_terraform",
-          "title": "액션 1: 테라포밍 & 작업장 건설 (삽 먼저 전부 소진)",
+          "title": "액션 1: 지형 변형(테라포밍) & 작업장 건설 (삽 먼저 전부 소진)",
           "title_en": "Action 1: Terraform & Build Workshop (Spades First)",
-          "subtitle_dense": "사정거리(직접 인접 또는 강 칸 수 <= 항해력) 내 미개발 칸을 내 고유 지형으로 바꾸려면 단계당 삽 1개(기본 도구 3개, 트랙으로 2·1개까지 할인)를 내고 작업장 1채(도구 1 + 돈 2)를 짓습니다. 삽이 모자라면 고유 지형 방향으로 중간 단계 지형까지만 바꿀 수 있으며(작업장 불가), 건물이 없는 지형 타일은 누구나 다시 개간 가능합니다. 중요: 여러 삽을 얻었으면 모든 삽을 먼저 소진한 뒤에야 작업장 1채를 지을 수 있고, 삽은 저장 불가입니다.",
+          "subtitle_dense": "사정거리(직접 인접 또는 강 칸 수 <= 운항 수치) 내 미개발 칸을 내 고유 지형으로 바꾸려면 단계당 삽 1개(기본 도구 3개, 트랙으로 2·1개까지 할인)를 내고 작업장 1채(도구 1 + 돈 2)를 짓습니다. 삽이 모자라면 고유 지형 방향으로 중간 단계 지형까지만 바꿀 수 있으며(작업장 불가), 건물이 없는 지형 타일은 누구나 다시 개간 가능합니다. 중요: 여러 삽을 얻었으면 모든 삽을 먼저 소진한 뒤에야 작업장 1채를 지을 수 있고, 삽은 저장 불가입니다.",
           "subtitle_dense_en": "Within Reach (adjacent or river hexes <= Sailing), pay Spades (3 Tools base, lowered by track) to terraform an undeveloped hex toward Native terrain, then build 1 Workshop (1 Tool + 2 Coins). You may take partial intermediate steps (without building a Workshop), and undeveloped terrain tiles can be re-terraformed. Always spend ALL Spades before building your 1 Workshop; Spades never carry over.",
           "subtitle_concise": "사정거리 내 삽(기본 도구3)으로 개간 → 모든 삽 사용 후 작업장(도구1+돈2) 건설.",
           "subtitle_concise_en": "Spend all Spades (3 Tools base) within Reach -> build 1 Workshop (1 Tool + 2 Coins).",
@@ -476,7 +476,7 @@
             {
               "from_zone": "player_1",
               "to_zone": "center",
-              "label": "테라포밍 & 작업장",
+              "label": "지형 변형 & 작업장",
               "label_en": "Terraform & Workshop"
             }
           ],
@@ -484,11 +484,11 @@
         },
         {
           "step_id": "aoi_act_upgrade",
-          "title": "액션 2: 건물 업그레이드 & 타인 인접 길드 3원 할인",
+          "title": "액션 2: 건물 개량 & 타인 인접 길드 3원 할인",
           "title_en": "Action 2: Upgrade Buildings & Adjacent Guild Discount",
-          "subtitle_dense": "기존 건물을 보드 오른쪽 빈 칸으로 되돌리고(해당 수입 감소) 새 건물을 왼쪽 칸에서 꺼냅니다: 작업장→길드(도구2+돈6, 상대 건물 인접 시 돈 3원 할인!), 길드→궁전(도구4+돈6+궁전 타일 선택), 길드→학교(도구3+돈5+자질 타일), 학교→대학(도구5+돈8+자질 타일). 중복 자질 타일 획득은 금지이며 자질은 총 3단계 과학/책을 즉시 제공합니다.",
+          "subtitle_dense": "기존 건물을 보드 오른쪽 빈 칸으로 되돌리고(해당 수입 감소) 새 건물을 왼쪽 칸에서 꺼냅니다: 작업장→길드(도구2+돈6, 상대 건물 인접 시 돈 3원 할인!), 길드→궁전(도구4+돈6+궁전 타일 선택), 길드→학교(도구3+돈5+적성 타일), 학교→대학(도구5+돈8+적성 타일). 중복 적성 타일 획득은 금지이며 적성 타일은 총 3단계 과학/책을 즉시 제공합니다.",
           "subtitle_dense_en": "Swap old building back right and take new from left: Workshop->Guild (2 Tools + 6 Coins, or 3 Coins if adjacent to an opponent!), Guild->Palace (4 Tools + 6 Coins + Palace tile), Guild->School (3 Tools + 5 Coins + Competency tile), School->University (5 Tools + 8 Coins + Competency tile). Non-duplicate Competency tiles award 3 total Science steps/Books.",
-          "subtitle_concise": "길드(상대 인접 시 돈3 할인) · 궁전(고유능력) · 학교/대학(중복불가 자질=3과학/책).",
+          "subtitle_concise": "길드(상대 인접 시 돈3 할인) · 궁전(고유능력) · 학교/대학(중복불가 적성=3과학/서적).",
           "subtitle_concise_en": "Guild (3 Coins near opponent) · Palace · School/Uni (Competency = 3 Science/Books).",
           "linked_node_ids": ["aoi:mech:building_upgrades", "aoi:exc:adjacent_guild_discount"],
           "overlay_refs": [
@@ -506,9 +506,9 @@
         },
         {
           "step_id": "aoi_act_leech_city",
-          "title": "상호작용·다리·중립건물·부속건물 & 도시(열쇠) 성립",
+          "title": "상호작용·다리·중립건물·별관 & 도시(열쇠) 성립",
           "title_en": "Power Leech, Bridges, Neutral/Annexes & Founding Cities",
-          "subtitle_dense": "상대가 내 옆에 지으면 인접 내 건물 파워 합을 전량 받거나 거절(1파워 무료, 초과 시 충전량-1 승점 지불; 3그릇/0점 예외). 다리(3파워)는 한쪽에 내 건물이 있어야 놓으며 직접 인접으로 인정됩니다. 중립 건물(타워·기념비 등)은 획득 즉시 사정거리 빈칸에(도구 삽만 사용) 지어야 하며 업그레이드 불가입니다. 부속건물(Annex)은 1액션으로 붙여 파워+1 & 도시 2채 계산. 기존 도시에 속하지 않은 인접 건물 4채(대학 3채/기념비 2채)+파워 7 이상이면 도시 타일(점수+보너스+열쇠 1개) 획득(기존 도시에 붙인 건물은 합병됨).",
+          "subtitle_dense": "상대가 내 옆에 지으면 인접 내 건물 파워 합을 전량 받거나 거절(1파워 무료, 초과 시 충전량-1 승점 지불; 3그릇/0점 예외). 다리(3파워)는 한쪽에 내 건물이 있어야 놓으며 직접 인접으로 인정됩니다. 중립 건물(타워·기념비 등)은 획득 즉시 사정거리 빈칸에(도구 삽만 사용) 지어야 하며 개량 불가입니다. 별관(Annex)은 1액션으로 붙여 파워+1 & 도시 2채 계산. 기존 도시에 속하지 않은 인접 건물 4채(대학 3채/기념비 2채)+파워 7 이상이면 도시 타일(점수+보너스+열쇠 1개) 획득(기존 도시에 붙인 건물은 합병됨).",
           "subtitle_dense_en": "Leech adjacent builds for (Power - 1) VP (1 Power free; Bowl III/0 VP exceptions). Bridges (3 Power) create direct Adjacency if anchored on 1 of your buildings. Neutral buildings must be placed immediately in Reach (Tools for Spades only, never free Spades) and cannot upgrade. Annex action adds +1 Power & counts as 2 buildings for Cities (not a Build). Found a City (>=4 adj non-city buildings, 3 w/ University, 2 w/ Monument, Power>=7) for VP, bonus, and 1 Key (cannot reuse existing City buildings).",
           "subtitle_concise": "리치=(파워-1)점 · 다리=직접인접 · 중립=즉시배치 · 도시=인접4(대학3/기념비2)+파워7→열쇠1.",
           "subtitle_concise_en": "Leech=(Power-1)VP · Bridge=Adjacency · Neutral=immediate · City=4(3 Uni/2 Mon)+7P->Key.",
@@ -533,10 +533,10 @@
             {
               "ref_id": "aoi_ref_neutral_buildings",
               "component_id": "aoi:comp:neutral_buildings",
-              "label": "중립 건물 · 부속건물(Annex) · 도구",
+              "label": "중립 건물 · 별관(Annex) · 도구",
               "label_en": "Neutral Buildings, Annexes & Tools",
               "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.442, "w": 0.405, "h": 0.118, "blend_mode": "normal" },
-              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "중립/부속", "count_badge_en": "Neutral" },
+              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "중립/별관", "count_badge_en": "Neutral" },
               "fallback_icon": { "shape": "meeple", "color_hex": "#64748B", "short_label": "중립 건물", "short_label_en": "Neutral", "quantity_label": "즉시 배치", "quantity_label_en": "Immediate" }
             }
           ],
@@ -545,9 +545,9 @@
         },
         {
           "step_id": "aoi_act_tracks_innov_scholars",
-          "title": "액션 3~5: 항해/테라포밍 · 혁신(+5원 예외) · 학자 파견(열쇠)",
+          "title": "액션 3~5: 운항/지형 변형 · 혁신(+5원 예외) · 학자 파견(열쇠)",
           "title_en": "Actions 3-5: Tracks, Innovations (+5 Coin Rule) & Scholars",
-          "subtitle_dense": "• 항해/테라포밍 트랙 비용 지불 후 1칸 전진 & 승점/책 즉시 수령(Plains는 테라포밍 할인). • 혁신 개발: 열 하단 책 5권+슬롯 추가 책(1·2권) 지불로 최대 3개 개발(Wasteland 2번째 무료, 2·4인 상단 2칸 비용 변동). 주의: 궁전 미건설 시 반드시 +5코인 추가 지불! • 학자 파견(총 7명 공급처 획득 후 사용): 과학 3/2 칸 영구 배치 또는 1명 공급처 반납으로 원하는 학문 +1전진. 단, 8레벨+ 진입엔 별도 도시 열쇠 1개 필수, 12레벨은 각 학문 선착순 1명만 점유!",
+          "subtitle_dense": "• 운항/지형 변형 트랙 비용 지불 후 1칸 전진 & 승점/책 즉시 수령(Plains는 지형 변형 할인). • 혁신 개발: 열 하단 책 5권+슬롯 추가 책(1·2권) 지불로 최대 3개 개발(Wasteland 2번째 무료, 2·4인 상단 2칸 비용 변동). 주의: 궁전 미건설 시 반드시 +5코인 추가 지불! • 학자 파견(총 7명 공급처 획득 후 사용): 과학 3/2 칸 영구 배치 또는 1명 공급처 반납으로 원하는 학문 +1전진. 단, 8레벨+ 진입엔 별도 도시 열쇠 1개 필수, 12레벨은 각 학문 선착순 1명만 점유!",
           "subtitle_dense_en": "• Advance Sailing/Terraforming track + claim VP/Book bonus (Plains discounts Terraforming). • Develop up to 3 Innovations (5+ Books + slot extra Books; top 2 columns shift in 2P/4P; Wasteland waives 2nd slot). MUST pay +5 Coins if Palace is not built yet! • Send Scholars (from 7-Scholar supply) to permanent '3'/'2' spaces OR return 1 Scholar to supply for +1 Level. Separate City Keys required for Level 8+, and only 1 marker per Discipline may enter Level 12.",
           "subtitle_concise": "궁전 미건설 시 혁신 +5원 · 8레벨 열쇠 필수 · 12레벨 선착순 1명 · 학자 7명 제한.",
           "subtitle_concise_en": "Innovation +5 Coins w/o Palace · Key for Lv.8+ · 1 marker at Lv.12 · 7 Scholars max.",
@@ -583,7 +583,7 @@
         },
         {
           "step_id": "aoi_act_power_book_conv",
-          "title": "액션 6~8: 파워·책 행동, 특수 행동 & 자유 변환(파워 소각)",
+          "title": "액션 6~8: 파워·책 행동, 특수 행동 & 자유 변환(권능(파워) 소각)",
           "title_en": "Actions 6-8: Power/Book Actions, Special Actions & Conversions",
           "subtitle_dense": "• 보드 하단 팔각형(라운드 선착순 1회, X-토큰): [고정 파워] 3P→다리 / 3P→학자 / 4P→2도구 / 4P→7원 / 4P→1삽 / 6P→2삽(Illusionists -1파워 할인). [가변 책(6중 3공개)] 1책→5파워 / 1책→과학+2 / 2책→6원 / 2책→무료 길드 / 2책→길드당 2점 / 3책→3삽. • 개인 특수 행동(무료·X-토큰). • 자유 변환(자기 턴 전후 언제든): 2그릇 2개→1 소각+1 이동(소각), 5P→학자/책, 3P→도구, 1P→1원, 학자→도구, 도구/책→1원.",
           "subtitle_dense_en": "• Bottom octagons (1/round, X-token): [Power] 3P->Bridge / 3P->Scholar / 4P->2 Tools / 4P->7 Coins / 4P->1 Spade / 6P->2 Spades (-1P Illusionists); [Books (3 of 6)] 1B->5P / 1B->+2 Science / 2B->6 Coins / 2B->free Guild / 2B->2VP/Guild / 3B->3 Spades. • Personal Special actions (free, X-token). • Free Conversions anytime on turn: Power Burn (2 Bowl II->discard 1, move 1), 5P->Scholar/Book, 3P->Tool, 1P->Coin, Scholar->Tool, Tool/Book->Coin.",
@@ -666,9 +666,9 @@
           "step_id": "aoi_end_scoring",
           "title": "영역 네트워크(18/12/6) · 과학 4트랙(8/4/2) · 잔여 자원(5원=1점)",
           "title_en": "Area Network (18/12/6), 4 Science Tracks (8/4/2) & Resources",
-          "subtitle_dense": "① 사정거리(항해 포함)로 모두 이어진 가장 큰 건물 그룹의 건물 수 순위: 1위 18점 / 2위 12점 / 3위 6점(동점자는 해당 등수 점수 합을 나눠 내림). ② 4개 과학 트랙 각각 순위: 1위 8점 / 2위 4점 / 3위 2점(단, 레벨 0은 2·3인에서도 점수 없음). ③ 남는 도구·학자·책·파워를 모두 돈으로 바꾼 뒤 5원당 1점을 더합니다. 최종 승점 동점 시 공동 우승입니다.",
+          "subtitle_dense": "① 사정거리(운항 포함)로 모두 이어진 가장 큰 건물 그룹의 건물 수 순위: 1위 18점 / 2위 12점 / 3위 6점(동점자는 해당 등수 점수 합을 나눠 내림). ② 4개 과학 트랙 각각 순위: 1위 8점 / 2위 4점 / 3위 2점(단, 레벨 0은 2·3인에서도 점수 없음). ③ 남는 도구·학자·책·파워를 모두 돈으로 바꾼 뒤 5원당 1점을 더합니다. 최종 승점 동점 시 공동 우승입니다.",
           "subtitle_dense_en": "(1) Area Score: rank largest single Reach-connected building group for 18 / 12 / 6 VP (ties divide combined ranks rounded down). (2) Science Score: on each of 4 Disciplines score 8 / 4 / 2 VP (Level 0 scores 0 VP even in 2-3P). (3) Resources: convert all leftover resources to Coins and score 1 VP per 5 Coins. Tied players share the win.",
-          "subtitle_concise": "영역(항해 포함) 18/12/6점 + 과학 4종 각 8/4/2점(0레벨=0점) + 5원=1점 (동점 공동우승).",
+          "subtitle_concise": "영역(운항 포함) 18/12/6점 + 과학 4종 각 8/4/2점(0레벨=0점) + 5원=1점 (동점 공동우승).",
           "subtitle_concise_en": "Area (with Reach) 18/12/6 VP + each Science 8/4/2 VP (Lv.0=0) + 5 Coins=1 VP.",
           "linked_node_ids": ["aoi:mech:end_scoring"],
           "overlay_refs": [

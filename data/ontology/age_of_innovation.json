@@ -7,7 +7,7 @@
       "game_id": "age_of_innovation",
       "title": "2~3인 전용 축소 지도면 & 공용 세팅",
       "title_en": "1-3P Map Side & General Setup",
-      "description": "2~3인은 1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6라운드 점수 타일(6→1)과 6라운드 최종 라운드 점수 타일 1장(6R 건물과 중복 금지), 6종 책 행동 중 3장, 12종 자질 타일 각 4장씩 더미, 혁신 타일 6장, 궁전 #17(붉은 뒷면)+인원수+1장, 라운드 보너스 타일 인원수+3장을 세팅합니다.",
+      "description": "2~3인은 1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6라운드 점수 타일(6→1)과 6라운드 최종 라운드 점수 타일 1장(6R 건물과 중복 금지), 6종 책 행동 중 3장, 12종 적성 타일 각 4장씩 더미, 혁신 타일 6장, 궁전 #17(붉은 뒷면)+인원수+1장, 라운드 보너스 타일 인원수+3장을 세팅합니다.",
       "description_en": "For 2-3 players, place the 1-3P board side (3P beginners may use 3-5P). Place 6 Round Score tiles (R6 down to R1), cover R6's Science Bonus with 1 non-matching Final Round Score tile, reveal 3 of 6 Book Action tiles, form 12 Competency stacks (x4), reveal 6 Innovations, set Palace #17 + players+1 Palaces, and prepare players+3 Round Bonus tiles.",
       "player_counts": [2, 3],
       "page_number": 4
@@ -27,9 +27,9 @@
       "node_id": "aoi:setup:draft_distribution",
       "node_type": "SetupStep",
       "game_id": "age_of_innovation",
-      "title": "초기 드래프트: 세력·기획 보드 표준 분배 vs 드래프트 변형",
+      "title": "초기 드래프트: 세력·설계판 표준 분배 vs 드래프트 변형",
       "title_en": "Initial Draft: Standard Distribution vs Drafting Variant",
-      "description": "표준(p.5): 기획 보드 카드 7장에 무작위 종족 1장·라운드 보너스 1장을 짝지어 7세트를 만들고, 남은 보너스 3장에 각 1원을 올린 뒤 선의 오른쪽부터 반시계로 1세트씩 선택합니다. 드래프트 변형(p.18): 기획 카드 6장, 종족 인원+1장, 궁전 인원+1장(#17 제외)을 깔고 선부터 시계 방향으로 3바퀴 돌며 기획·종족·궁전을 자유 순서로 1장씩 고른 뒤, 선 오른쪽부터 반시계로 보너스 타일을 선택합니다(고른 궁전은 임시 타일 대신 보드에 즉시 장착).",
+      "description": "표준(p.5): 설계판 카드 7장에 무작위 세력 1장·라운드 보너스 1장을 짝지어 7세트를 만들고, 남은 보너스 3장에 각 1원을 올린 뒤 선의 오른쪽부터 반시계로 1세트씩 선택합니다. 드래프트 변형(p.18): 설계판 카드 6장, 세력 인원+1장, 궁전 인원+1장(#17 제외)을 깔고 선부터 시계 방향으로 3바퀴 돌며 설계판·세력·궁전을 자유 순서로 1장씩 고른 뒤, 선 오른쪽부터 반시계로 보너스 타일을 선택합니다(고른 궁전은 임시 타일 대신 보드에 즉시 장착).",
       "description_en": "Standard (p.5): pair all 7 Planning Display cards with 1 random Faction & Round Bonus (put 1 Coin on the 3 remaining Bonus tiles); from Start player's right counterclockwise, each drafts 1 set. Variant Draft (p.18): reveal 6 Planning cards, players+1 Factions & Palaces (no #17); clockwise 3 rounds pick 1 Planning card, Faction, or Palace in any order, then counterclockwise pick 1 Bonus tile and place your Palace directly (no Placeholder).",
       "page_number": 5
     },
@@ -50,7 +50,7 @@
       "game_id": "age_of_innovation",
       "title": "개인 보드 세팅, 시작 자원, 파워 12개 & 과학 초기 전진",
       "title_en": "Personal Board, Starting Resources, 12 Power Tokens & Science",
-      "description": "개인 기획 보드에 건물 전부와 궁전 임시 타일을 올리고 항해/테라포밍 마커를 최하단에 둡니다. 과학 4트랙을 0에 둔 뒤 종족·기획 보드에 그려진 학문 아이콘 수만큼 전진합니다(Lv.3 도달 시 파워 순환 적용). 파워 12개를 1·2그릇에 지시대로 배치(기본 5/7, Forest 4/8, Swamp 3/9)하고, 종족 타일 및 기획 보드 우상단에 표기된 시작 자원(코인·도구·학자·책)을 받습니다. 학자 7·다리 3은 개인 공급처에 두고(공급처에서 얻어야 사용 가능), 점수 20점과 턴 순서 보드 왼쪽(홀수 라운드) 열에 마커를 놓습니다.",
+      "description": "개인 설계판에 건물 전부와 궁전 임시 타일을 올리고 운항/지형 변형 마커를 최하단에 둡니다. 과학 4트랙을 0에 둔 뒤 세력·설계판에 그려진 과학 분야(은행·법학·공학·의학) 아이콘 수만큼 전진합니다(Lv.3 도달 시 파워 순환 적용). 파워 12개를 1·2그릇에 지시대로 배치(기본 5/7, Forest 4/8, Swamp 3/9)하고, 세력 타일 및 설계판 우상단에 표기된 시작 자원(코인·도구·학자·책)을 받습니다. 학자 7·다리 3은 개인 공급처에 두고(공급처에서 얻어야 사용 가능), 점수 20점과 턴 순서 보드 왼쪽(홀수 라운드) 열에 마커를 놓습니다.",
       "description_en": "Place all buildings and Palace Placeholder on your Planning Display, Sailing/Terraforming markers at bottom, and Science markers at 0 + Faction/Display Discipline icons. Distribute 12 Power tokens into Bowls I/II as printed (5/7 standard, 4/8 Forest, 3/9 Swamp), gain all starting resources printed at top-right of your Faction & Display (Coins/Tools/Scholars/Books), keep 7 Scholars & 3 Bridges as personal supply, set 20 VP, and place Turn Order markers on the left (odd-round) column.",
       "page_number": 6
     },
@@ -68,7 +68,7 @@
       "node_id": "aoi:mech:power_bowls",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "3단 파워 그릇 순환 & 수입 단계(Phase I)",
+      "title": "3단 권능(파워) 그릇 순환 & 수입 단계(Phase I)",
       "title_en": "3-Bowl Power Cycle & Phase I Income",
       "description": "매 라운드 1단계(수입)에서 가려지지 않은(드러난) 모든 손 아이콘 자원(도구·돈·학자·책·파워)과 과학 9레벨+ 수입을 받습니다. 파워를 1 얻을 때마다 1번 그릇이 비어야만 2→3번 그릇으로 1칸 이동할 수 있고, 파워 사용 시 3→1번 그릇으로 내려보냅니다.",
       "description_en": "In Phase I (Income), gain all uncovered open-hand resources (Tools, Coins, Scholars, Books, Power) plus any Level 9+ Science Income. Cycling Power always moves Bowl I -> II until Bowl I is empty before moving Bowl II -> III; spending Power cycles tokens from Bowl III -> I.",
@@ -79,9 +79,9 @@
       "node_id": "aoi:mech:terraform_build",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "테라포밍 & 작업장 건설",
+      "title": "지형 변형(테라포밍) & 작업장 건설",
       "title_en": "Terraform and Build a Workshop",
-      "description": "사정거리(인접 또는 강 칸 수 <= 항해력) 내 미개발 칸을 내 고유 지형으로 바꾸고(기본 삽 1개당 도구 3개, 트랙 업그레이드로 감소) 작업장(도구 1 + 돈 2)을 지을 수 있습니다. 고유 지형까지 삽이 부족하면 중간 지형 단계까지만 바꿀 수 있고(작업장 건설 불가), 건물이 없는 지형 타일은 다른 세력이 다시 테라포밍할 수 있습니다.",
+      "description": "사정거리(인접 또는 강 칸 수 <= 운항 수치) 내 미개발 칸을 내 고유 지형으로 바꾸고(기본 삽 1개당 도구 3개, 트랙 개량으로 감소) 작업장(도구 1 + 돈 2)을 지을 수 있습니다. 고유 지형까지 삽이 부족하면 중간 지형 단계까지만 바꿀 수 있고(작업장 건설 불가), 건물이 없는 지형 타일은 다른 세력이 다시 지형 변형할 수 있습니다.",
       "description_en": "Within Reach (adjacent or river hexes <= Sailing), convert an undeveloped hex toward your Native terrain by paying Spades (3 Tools/Spade base, reduced via Terraforming track) and/or build 1 Workshop (1 Tool + 2 Coins). Intermediate partial steps are allowed (without building a Workshop), and any undeveloped terrain tile may be re-terraformed later.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 11
@@ -90,9 +90,9 @@
       "node_id": "aoi:mech:building_upgrades",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "건물 4종 업그레이드 & 자질 타일",
+      "title": "건물 4종 개량 & 적성 타일",
       "title_en": "Building Upgrades & Competency Tiles",
-      "description": "턴당 1단계씩 업그레이드하며 기존 건물은 보드의 가장 오른쪽 빈 칸으로 되돌려 수입이 줄고 새 건물은 가장 왼쪽 칸에서 꺼냅니다. 작업장→길드(도구2+돈6), 길드→궁전(도구4+돈6, 궁전 타일 선택), 길드→학교(도구3+돈5+자질 타일), 학교→대학(도구5+돈8+자질 타일). 자질 타일은 중복 불가이며 총 3단계 분량의 과학/책을 즉시 줍니다.",
+      "description": "턴당 1단계씩 개량하며 기존 건물은 보드의 가장 오른쪽 빈 칸으로 되돌려 수입이 줄고 새 건물은 가장 왼쪽 칸에서 꺼냅니다. 작업장→길드(도구2+돈6), 길드→궁전(도구4+돈6, 궁전 타일 선택), 길드→학교(도구3+돈5+적성 타일), 학교→대학(도구5+돈8+적성 타일). 적성 타일은 중복 불가이며 총 3단계 분량의 과학/책을 즉시 줍니다.",
       "description_en": "Upgrade 1 building 1 step per action, swapping the old building back to its rightmost empty Planning Display slot: Workshop->Guild (2 Tools + 6 Coins), Guild->Palace (4 Tools + 6 Coins + Palace tile), Guild->School (3 Tools + 5 Coins + Competency tile), School->University (5 Tools + 8 Coins + Competency tile). Non-duplicate Competency tiles grant 3 total Science steps/Books.",
       "canonical_mechanic_id": "cm:engine_building",
       "page_number": 13
@@ -101,9 +101,9 @@
       "node_id": "aoi:mech:sailing_terraforming",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "항해 & 테라포밍 트랙 향상",
+      "title": "운항 & 지형 변형(테라포밍) 트랙 향상",
       "title_en": "Increase Sailing & Upgrade Terraforming",
-      "description": "개인 보드의 항해(강 건너 Reach 확장) 또는 테라포밍(삽당 도구 비용 3→2→1 절감) 트랙 비용(학자·돈·도구)을 지불해 1칸 올리고, 도착 칸에 적힌 승점 또는 원하는 색 책 보너스를 즉시 받습니다.",
+      "description": "개인 보드의 운항(강 건너 사정거리 확장) 또는 지형 변형(삽당 도구 비용 3→2→1 절감) 트랙 비용(학자·돈·도구)을 지불해 1칸 올리고, 도착 칸에 적힌 승점 또는 원하는 색 책 보너스를 즉시 받습니다.",
       "description_en": "Pay the depicted cost (Coins, Scholars, and/or Tools) to advance your Sailing track (increasing river Reach) or Terraforming track (reducing Tools per Spade), and immediately claim the VP or choice of Books printed on the new space.",
       "canonical_mechanic_id": "cm:tech_tree",
       "page_number": 14
@@ -112,7 +112,7 @@
       "node_id": "aoi:mech:book_innovation",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "혁신 타일 개발 (책 자원)",
+      "title": "혁신 타일 개발 (서적(책) 자원)",
       "title_en": "Develop an Innovation Tile",
       "description": "혁신 보드의 열 하단에 표시된 최소 5권의 책(회색 책은 아무 학문)을 지불해 혁신 타일을 가져와 개인 보드 우측 아래 빈 칸부터 배치합니다(게임당 최대 3장). 2·4인 게임에서는 상단 2칸의 비용이 달라지며, 배치 슬롯에 추가 책(+1 또는 +2권) 비용이 표시되어 있을 수 있습니다(Wasteland 2번째 슬롯 면제).",
       "description_en": "Pay at least 5 Books matching the column cost on the Innovation display (gray Books = any Discipline; top 2 columns differ in 2P/4P) to claim an Innovation tile and place it in the bottommost empty slot on your Planning Display (max 3 per game; 2nd/3rd slots may cost +1/+2 extra Books, waived for Wasteland's 2nd slot).",
@@ -145,9 +145,9 @@
       "node_id": "aoi:mech:bridges_neutral_buildings",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "다리(Bridge), 중립 건물 & 부속건물(Annex)",
+      "title": "다리(Bridge), 중립 건물 & 별관(Annex)",
       "title_en": "Bridges, Neutral Buildings & Annexes",
-      "description": "다리는 미완성 다리 강 칸 양쪽 중 최소 1칸에 내 건물이 있을 때 건설하며 두 칸을 '직접 인접'으로 만듭니다(Reach와 달리 도시 연결·길드 할인 인정!). 혁신/자질로 얻는 중립 건물은 즉시 사정거리 내 빈 칸에 놓아야 하고(미개발 지형은 도구로 산 삽만 허용) 업그레이드 불가며, 놓인 지형 색으로 소유자를 구분합니다. 부속건물(Annex)은 1액션으로 기존 건물 옆에 붙여 파워 +1 및 도시 건물 2채로 계산합니다(Build 미간주).",
+      "description": "다리는 미완성 다리 강 칸 양쪽 중 최소 1칸에 내 건물이 있을 때 건설하며 두 칸을 '직접 인접'으로 만듭니다(Reach와 달리 도시 연결·길드 할인 인정!). 혁신/적성으로 얻는 중립 건물은 즉시 사정거리 내 빈 칸에 놓아야 하고(미개발 지형은 도구로 산 삽만 허용) 개량 불가며, 놓인 지형 색으로 소유자를 구분합니다. 별관(Annex)은 1액션으로 기존 건물 옆에 붙여 파워 +1 및 도시 건물 2채로 계산합니다(Build 미간주).",
       "description_en": "Bridges connect two riverbanks across unfinished bridge icons (at least 1 hex must hold your building) creating direct Adjacency for Cities and Guild discounts. Neutral buildings must be placed immediately onto an empty hex in Reach (terraforming via Tools only, never free Spades) and cannot upgrade. An Annex action attaches +1 Power and counts as 2 buildings for Cities without triggering a Build.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 9
@@ -156,7 +156,7 @@
       "node_id": "aoi:mech:found_city",
       "node_type": "GameMechanic",
       "game_id": "age_of_innovation",
-      "title": "도시 건설 & 도시 열쇠(Key) 획득",
+      "title": "도시 설립 & 도시 열쇠(Key) 획득",
       "title_en": "Founding a City & City Keys",
       "description": "기존 도시에 속하지 않고 서로 인접한 내 건물 4채 이상의 파워 합이 7 이상이 되는 순간 즉시 도시 타일 1개를 선택해 도시에 둡니다. 도시 타일의 승점(+라운드 점수 타일에 열쇠 아이콘이 있으면 +5점), 일회성 자원 보너스, 그리고 과학 트랙 8단계 이상 진입에 필수인 도시 열쇠 1개를 획득합니다. 기존 도시와 인접하거나 연결된 건물은 해당 도시에 흡수될 뿐 새 도시를 만들 수 없습니다.",
       "description_en": "Found a City immediately when >= 4 adjacent non-city buildings reach total Power >= 7. Claim a City tile for VP (+5 VP if the Round Score tile depicts a Key), a bonus, and 1 City Key (required for Science Level 8+). Buildings built adjacent to or connected to an existing City join that City and cannot start another.",
@@ -191,7 +191,7 @@
       "game_id": "age_of_innovation",
       "title": "초기 세팅 특수 예외 (사막·숲·늪 / 수도승·오마르·발명가)",
       "title_en": "Setup Exceptions: Desert/Forest/Swamp & Monks/Omar/Inventors",
-      "description": "기획 보드·종족별 시작 예외: Forest는 파워 4/8배분+전 과학+1, Swamp는 파워 3/9배분+학자 1 시작, Desert는 초기 작업장 배치 완료 후 무료 1삽(작업장 불가) 사용. Monks는 작업장 대신 모두 배치 후 대학 1채+자질 1개를 배치하고, Omar는 작업장 2채 외에 중립 타워(파워 2) 1채를 3번째 건물로 추가 배치하며, Inventors는 초기 작업장·보너스 타일 선택 후 자질 타일 1개를 즉시 고릅니다.",
+      "description": "설계판·세력별 시작 예외: Forest는 파워 4/8배분+전 과학+1, Swamp는 파워 3/9배분+학자 1 시작, Desert는 초기 작업장 배치 완료 후 무료 1삽(작업장 불가) 사용. Monks는 작업장 대신 모두 배치 후 대학 1채+적성 타일 1개를 배치하고, Omar는 작업장 2채 외에 중립 타워(파워 2) 1채를 3번째 건물로 추가 배치하며, Inventors는 초기 작업장·보너스 타일 선택 후 적성 타일 1개를 즉시 고릅니다.",
       "description_en": "Display/Faction setup exceptions: Forest starts Bowls I/II at 4/8 + +1 in all 4 Disciplines; Swamp starts 3/9 + 1 Scholar; Desert takes 1 free Spade (no Workshop) after initial Placements. Monks skip Workshops and place their University + 1 Competency tile last; Omar places 2 Workshops + a 3rd Neutral Tower (Power 2) before Monks; Inventors choose 1 Competency tile after initial Workshops.",
       "page_number": 19
     },
@@ -199,9 +199,9 @@
       "node_id": "aoi:exc:power_leech_cost",
       "node_type": "ExceptionRule",
       "game_id": "age_of_innovation",
-      "title": "파워 리치(근접 충전) 승점 지불 및 부분 충전 예외",
+      "title": "권능(파워) 충전(근접 충전) 승점 지불 및 부분 충전 예외",
       "title_en": "Power Leech VP Cost & Partial Bowl Exception",
-      "description": "상대가 내 건물과 인접한 칸에 건설·업그레이드할 때 내 인접 건물 파워 합만큼 충전하거나 거절해야 합니다(1파워만 무료, 나머지는 충전량-1 승점 지불). 예외 2가지: (a) 1·2그릇 토큰이 부족하면 3그릇을 가득 채우는 데 필요한 수량까지만 받고 (실제 충전량-1) 승점 지불, (b) 승점이 0점 미만이 되면 0점까지만 잃고 (실제 잃은 승점+1)만큼만 충전합니다.",
+      "description": "상대가 내 건물과 인접한 칸에 건설·개량할 때 내 인접 건물 파워 합만큼 충전하거나 거절해야 합니다(1파워만 무료, 나머지는 충전량-1 승점 지불). 예외 2가지: (a) 1·2그릇 토큰이 부족하면 3그릇을 가득 채우는 데 필요한 수량까지만 받고 (실제 충전량-1) 승점 지불, (b) 승점이 0점 미만이 되면 0점까지만 잃고 (실제 잃은 승점+1)만큼만 충전합니다.",
       "description_en": "When an opponent builds/upgrades adjacent to you, take all or none of the sum of adjacent buildings' Power values, paying (power - 1) VP (1 Power free). Exceptions: (a) if Bowls I+II lack tokens, fill Bowl III and pay (actual gained - 1) VP; (b) if cost would drop VP below 0, drop to 0 and gain (VP lost + 1) Power.",
       "page_number": 9
     },
@@ -209,9 +209,9 @@
       "node_id": "aoi:exc:adjacent_guild_discount",
       "node_type": "ExceptionRule",
       "game_id": "age_of_innovation",
-      "title": "작업장→길드 업그레이드 시 타인 인접 3원 할인 예외",
+      "title": "작업장→길드 개량 시 타인 인접 3원 할인 예외",
       "title_en": "Guild Upgrade Half-Coin Discount Near Opponent Buildings",
-      "description": "작업장을 길드로 업그레이드할 때 기본 비용은 도구 2 + 돈 6이지만, 업그레이드 대상 작업장 칸에 다른 세력(상대)의 건물이 최소 1개 인접해 있다면 돈 비용이 6원에서 3원으로 절반 할인됩니다(자기 건물 인접은 할인 불가).",
+      "description": "작업장을 길드로 개량할 때 기본 비용은 도구 2 + 돈 6이지만, 개량 대상 작업장 칸에 다른 세력(상대)의 건물이 최소 1개 인접해 있다면 돈 비용이 6원에서 3원으로 절반 할인됩니다(자기 건물 인접은 할인 불가).",
       "description_en": "Upgrading a Workshop to a Guild normally costs 2 Tools + 6 Coins, EXCEPT if at least 1 opponent building is adjacent to that Workshop—the Coin cost drops from 6 to 3 (your own buildings never grant this discount).",
       "page_number": 13
     },
@@ -251,7 +251,7 @@
       "game_id": "age_of_innovation",
       "title": "2인 게임 가상 세력(더미) 열쇠 면제 전진 & 최종 순위 경쟁 예외",
       "title_en": "2-Player Non-Player Faction Scoring & Key Exemption",
-      "description": "2인 게임의 가상 세력은 1~5라운드 동안 라운드 점수 타일 우측에 그려진 학문 아이콘 수만큼 해당 과학 트랙을 전진합니다(이때 8레벨 이상 진입에 도시 열쇠가 필요 없습니다!). 6라운드 시작 시 비공개 영역 점수 타일을 공개해 최종 영역/과학 순위에 가상 세력을 포함해 18/12/6 및 8/4/2 순위를 가릅니다(더미 자체 점수는 계산하지 않으나 1·2위를 차지해 인간 플레이어 점수를 낮춥니다).",
+      "description": "2인 게임의 가상 세력은 1~5라운드 동안 라운드 점수 타일 우측에 그려진 과학 분야(은행·법학·공학·의학) 아이콘 수만큼 해당 과학 트랙을 전진합니다(이때 8레벨 이상 진입에 도시 열쇠가 필요 없습니다!). 6라운드 시작 시 비공개 영역 점수 타일을 공개해 최종 영역/과학 순위에 가상 세력을 포함해 18/12/6 및 8/4/2 순위를 가릅니다(더미 자체 점수는 계산하지 않으나 1·2위를 차지해 인간 플레이어 점수를 낮춥니다).",
       "description_en": "In a 2-player game, the non-player Faction advances on Disciplines by the Science Bonus icons shown on Rounds 1-5 Round Score tiles WITHOUT needing City Keys for Level 8+. Reveal its Area Score tile at Round 6 start and include it in final Area and Science rankings (it scores no points itself, but pushes human players to lower rank payouts).",
       "player_counts": [2],
       "page_number": 19
@@ -260,7 +260,7 @@
       "node_id": "aoi:ruling:bowl3_burn_power",
       "node_type": "Ruling",
       "game_id": "age_of_innovation",
-      "title": "파워 소각(2→3그릇 강제 이동)은 턴 중 언제든 자유 가능",
+      "title": "권능(파워) 소각(2→3그릇 강제 이동)은 턴 중 언제든 자유 가능",
       "title_en": "Power Sacrifice (Burn Bowl II Token) Anytime on Your Turn",
       "description": "자기 턴 행동 전/후 자유 변환으로 2번 그릇에 파워 토큰이 2개 이상 있을 때, 1개를 공급처로 영구 제거(소각)하고 다른 1개를 3번 그릇으로 옮길 수 있습니다. 1번 그릇이 비지 않아도 2번 그릇에서 바로 올릴 수 있는 유일한 방법입니다.",
       "description_en": "Before or after your action during your turn, whenever Bowl II contains at least 2 Power tokens, you may permanently return 1 token to the supply to move 1 token from Bowl II to Bowl III—even if Bowl I is still not empty.",
@@ -273,7 +273,7 @@
       "game_id": "age_of_innovation",
       "title": "모든 삽을 먼저 사용한 뒤 마지막에만 작업장 건설 (삽 저장 불가)",
       "title_en": "Resolve All Spades Before Building Workshop & Never Save Spades",
-      "description": "한 행동에서 여러 개의 삽을 얻었다면(예: 2삽 파워 액션), 반드시 모든 삽으로 사정거리 내 지형들을 먼저 테라포밍한 뒤에만 작업장 1채를 지을 수 있습니다. 지은 작업장으로 사정거리를 늘려 남은 삽을 쓰거나 삽을 다음 턴으로 저장할 수 없습니다.",
+      "description": "한 행동에서 여러 개의 삽을 얻었다면(예: 2삽 파워 액션), 반드시 모든 삽으로 사정거리 내 지형들을 먼저 지형 변형한 뒤에만 작업장 1채를 지을 수 있습니다. 지은 작업장으로 사정거리를 늘려 남은 삽을 쓰거나 삽을 다음 턴으로 저장할 수 없습니다.",
       "description_en": "If you gain multiple Spades in one action, you MUST resolve all Spades on hexes already within Reach before building your 1 Workshop; you cannot build first to extend Reach for remaining Spades, nor save unspent Spades.",
       "page_number": 12
     },
@@ -283,7 +283,7 @@
       "game_id": "age_of_innovation",
       "title": "대학(3채)·기념비(2채) 도시 예외 및 인접 vs 사정거리 구분",
       "title_en": "University (3 Buildings) & Monument (2 Buildings) City Exceptions",
-      "description": "도시는 기본적으로 인접 건물 4채 + 파워 합 7 이상이 필요하지만, 대학이 포함된 도시는 3채, 중립 기념비(Monument)가 포함된 도시는 2채(파워 합 >= 7 유지)로도 즉시 성립합니다. 주의: 도시는 다리·육각변 '직접 인접'만 인정하며, 강 항해 '사정거리(Reach)'로는 도시를 묶을 수 없습니다(최종 영역 점수는 사정거리 포함).",
+      "description": "도시는 기본적으로 인접 건물 4채 + 파워 합 7 이상이 필요하지만, 대학이 포함된 도시는 3채, 중립 기념비(Monument)가 포함된 도시는 2채(파워 합 >= 7 유지)로도 즉시 성립합니다. 주의: 도시는 다리·육각변 '직접 인접'만 인정하며, 강 운항 '사정거리(Reach)'로는 도시를 묶을 수 없습니다(최종 영역 점수는 사정거리 포함).",
       "description_en": "Cities normally need 4 adjacent buildings (total Power >= 7), EXCEPT Cities containing a University only need 3 buildings, and Cities containing a Monument only need 2. Note: Cities require direct adjacency (hex edge or Bridge), NOT sailing Reach (whereas End-Game Area Scoring DOES count sailing Reach).",
       "page_number": 9
     },
@@ -293,7 +293,7 @@
       "game_id": "age_of_innovation",
       "title": "중립 건물 즉시 배치(도구 삽만 허용) & 기존 도시 합병 불가",
       "title_en": "Neutral Building Immediate Placement & No City Merging",
-      "description": "중립 건물을 얻으면 그 즉시 사정거리 내 빈 칸에 지어야 하며(미개발 지형이면 무료 삽 액션 없이 도구로 산 삽으로만 개간 가능, 불가능하면 건설 포기로 간주), 향후 업그레이드할 수 없습니다. 또한 기존 도시에 인접한 새 건물은 기존 도시에 편입될 뿐 별도 도시를 새로 만들 수 없습니다.",
+      "description": "중립 건물을 얻으면 그 즉시 사정거리 내 빈 칸에 지어야 하며(미개발 지형이면 무료 삽 액션 없이 도구로 산 삽으로만 개간 가능, 불가능하면 건설 포기로 간주), 향후 개량할 수 없습니다. 또한 기존 도시에 인접한 새 건물은 기존 도시에 편입될 뿐 별도 도시를 새로 만들 수 없습니다.",
       "description_en": "A gained Neutral building must be placed immediately onto an empty hex in Reach (terraforming via Tools only, never free Spades, or forfeited) and cannot upgrade. Newly connected adjacent buildings merge into an existing City rather than founding a new one.",
       "page_number": 9
     },
@@ -313,7 +313,7 @@
       "game_id": "age_of_innovation",
       "title": "혁신의 시대 룰북 p.4~6 공용·분배·개인 보드·초기 작업장 세팅",
       "title_en": "Age of Innovation Rulebook p.4-6 General, Distribution & Initial Setup",
-      "description": "1-3인면 vs 3-5인면 선택, 6라운드 점수 타일 배치 제한, 표준 세력·기획보드 분배(반시계) & 3바퀴 드래프트 변형(p.18), 개인 12파워(5/7)·시작 자원·20승점 및 스네이크 초기 작업장 배치 규칙.",
+      "description": "1-3인면 vs 3-5인면 선택, 6라운드 점수 타일 배치 제한, 표준 세력·설계판 분배(반시계) & 3바퀴 드래프트 변형(p.18), 개인 12파워(5/7)·시작 자원·20승점 및 스네이크 초기 작업장 배치 규칙.",
       "description_en": "1-3P vs 3-5P board sides, Round Score limits, standard counterclockwise Faction/Display distribution vs 3-round Variant Draft (p.18), 12 Power tokens, starting resources, 20 VP, and snake-order initial Workshops.",
       "page_number": 5
     },
@@ -341,9 +341,9 @@
       "node_id": "aoi:chunk:p12",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.11~12 테라포밍 & 작업장 건설",
+      "title": "혁신의 시대 룰북 p.11~12 지형 변형(테라포밍) & 작업장 건설",
       "title_en": "Age of Innovation Rulebook p.11-12 Terraform & Build Workshop",
-      "description": "Reach 정의, 삽 비용(기본 도구 3개), 중간 단계 테라포밍 및 재테라포밍, 모든 삽을 먼저 소진한 뒤 마지막에만 작업장(도구1+돈2) 건설 가능, 삽 저장 금지.",
+      "description": "Reach 정의, 삽 비용(기본 도구 3개), 중간 단계 지형 변형(테라포밍) 및 재변형, 모든 삽을 먼저 소진한 뒤 마지막에만 작업장(도구1+돈2) 건설 가능, 삽 저장 금지.",
       "description_en": "Reach rules, base 3-Tool Spade cost, intermediate steps & re-terraforming, resolving all Spades before building 1 Workshop (1 Tool + 2 Coins), and no saving Spades.",
       "page_number": 12
     },
@@ -351,9 +351,9 @@
       "node_id": "aoi:chunk:p13",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.13~14 건물 업그레이드, 트랙 & 혁신",
+      "title": "혁신의 시대 룰북 p.13~14 건물 개량, 트랙 & 혁신",
       "title_en": "Age of Innovation Rulebook p.13-14 Upgrades, Tracks & Innovations",
-      "description": "타인 인접 길드 3원 할인, 궁전(도구4+돈6)·학교(도구3+돈5)·대학(도구5+돈8) 자질 3단계, 항해/테라포밍 트랙, 궁전 미건설 시 혁신 +5원.",
+      "description": "타인 인접 길드 3원 할인, 궁전(도구4+돈6)·학교(도구3+돈5)·대학(도구5+돈8) 적성 3단계, 운항/지형 변형 트랙, 궁전 미건설 시 혁신 +5원.",
       "description_en": "Adjacent Guild 3-Coin discount, Palace/School/University costs and 3-step Competency tiles, Sailing/Terraforming upgrades, and +5 Coin Innovation surcharge without Palace.",
       "page_number": 13
     },
@@ -363,7 +363,7 @@
       "game_id": "age_of_innovation",
       "title": "혁신의 시대 룰북 p.15~16, p.23 학자, 파워/책 행동, 패스 & 소각",
       "title_en": "Age of Innovation Rulebook p.15-16 & p.23 Scholars, Actions, Pass & Burn",
-      "description": "학자 7명 배치(3/2점) 또는 공급처 반환 +1, 고정 파워 행동 6종·책 행동 6종(p.23)·특수 행동 X-토큰, 패스 시 타일 필수 교체·홀짝 열, 파워 소각 및 자유 변환.",
+      "description": "학자 7명 배치(3/2점) 또는 공급처 반환 +1, 고정 파워 행동 6종·책 행동 6종(p.23)·특수 행동 X-토큰, 패스 시 타일 필수 교체·홀짝 열, 권능(파워) 소각 및 자유 변환.",
       "description_en": "Sending 7 Scholars (3/2 spaces or return for +1), 6 Power & 6 Book actions (p.23), Special X-token actions, mandatory Pass tile swap, Power Sacrifice, and Resource Conversions.",
       "page_number": 16
     },
@@ -442,7 +442,7 @@
       "target_id": "gp:mech:power_bowls",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.91,
-      "delta_note": "가이아 프로젝트의 3단 파워 그릇·파워 리치와 거의 동일하지만, 혁신의 시대는 가이아 구역 없이 책(Books) 자원·혁신 타일과 고정 육각 지도를 사용합니다.",
+      "delta_note": "가이아 프로젝트의 3단 권능(파워) 그릇·권능(파워) 충전과 거의 동일하지만, 혁신의 시대는 가이아 구역 없이 책(Books) 자원·혁신 타일과 고정 육각 지도를 사용합니다.",
       "delta_note_en": "Nearly identical to Gaia Project's 3-bowl Power cycling and leeching, except Age of Innovation replaces the Gaia area and QICs with Books, Innovation tiles, and a fixed hex map."
     },
     {
@@ -450,7 +450,7 @@
       "target_id": "gp:mech:federation",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.84,
-      "delta_note": "가이아 프로젝트의 연방 형성(파워 7+위성 제거)과 유사하지만, 혁신의 시대는 직접 인접 건물 4채(대학 3채/기념비 2채) + 파워 7로 도시를 세워 과학 8레벨+ 진입용 열쇠를 얻습니다.",
+      "delta_note": "가이아 프로젝트의 연방 형성(파워 7+위성 제거)과 유사하지만, 혁신의 시대는 직접 인접 건물 4채(대학 3채/기념비 2채) + 파워 7로 도시를 설립해 과학 8레벨+ 진입용 열쇠를 얻습니다.",
       "delta_note_en": "Mirrors Gaia Project's Federations (7+ building power), except Age of Innovation Cities require direct hex/Bridge adjacency (4 buildings, or 3 with University / 2 with Monument) without spending satellites and grant a Key required for Science Level 8+."
     },
     {
@@ -482,7 +482,7 @@
       "target_id": "gp:mech:power_bowls",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.76,
-      "delta_note": "가이아 프로젝트는 7개 고정 양면 종족 보드 중 하나를 고르지만, 혁신의 시대는 [지형 기획 보드 + 종족 타일 + 궁전 능력 + 보너스 타일]을 매 판 자유롭게 조합·드래프트합니다.",
+      "delta_note": "가이아 프로젝트는 7개 고정 양면 세력 보드 중 하나를 고르지만, 혁신의 시대는 [지형 설계판 + 세력 타일 + 궁전 능력 + 보너스 타일]을 매 판 자유롭게 조합·드래프트합니다.",
       "delta_note_en": "Instead of Gaia Project's fixed double-sided faction boards, Age of Innovation lets players pair or draft a Terrain Planning Display, Faction tile, Palace ability, and Round Bonus separately."
     },
     {
@@ -498,7 +498,7 @@
       "target_id": "gp:mech:gaia_forming",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.81,
-      "delta_note": "가이아 프로젝트는 광석(Ore)으로 삽을 사고 차원변형 행성에 가이아 포머를 보내지만, 혁신의 시대는 도구(Tools)로 삽을 사서 7지형 원판 기준 테라포밍을 하며 가이아 포밍이 없습니다.",
+      "delta_note": "가이아 프로젝트는 광석(Ore)으로 삽을 사고 차원변형 행성에 가이아 포머를 보내지만, 혁신의 시대는 도구(Tools)로 삽을 사서 7지형 원판 기준 지형 변형(테라포밍)을 하며 가이아 포밍이 없습니다.",
       "delta_note_en": "Replaces Gaia Project's Ore-paid Terraforming and Gaiaformers on Transdim planets with Tool-paid Spades along the 7-terrain Terraforming Circle and no Gaia area."
     },
     {
@@ -506,7 +506,7 @@
       "target_id": "gp:mech:power_bowls",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.86,
-      "delta_note": "건물 업그레이드 트리(광산→교역소→연구소→의회/아카데미 vs 작업장→길드→궁전/학교→대학)와 타인 인접 시 교역소/길드 반값 할인(6→3코인)은 동일하지만, 혁신의 시대는 학교/대학 건설 시 기술 타일 대신 12종 자질(Competency) 타일을 선택합니다.",
+      "delta_note": "건물 개량 트리(광산→교역소→연구소→의회/아카데미 vs 작업장→길드→궁전/학교→대학)와 타인 인접 시 교역소/길드 반값 할인(6→3코인)은 동일하지만, 혁신의 시대는 학교/대학 건설 시 기술 타일 대신 12종 적성(Competency) 타일을 선택합니다.",
       "delta_note_en": "Mirrors Gaia Project's 4-tier upgrade tree and 6->3 Coin discount near opponents (Mine->TS vs Workshop->Guild), except Schools/Universities grant 12 shared Competency tiles instead of Tech tiles."
     },
     {
@@ -514,7 +514,7 @@
       "target_id": "gp:ruling:qic_navigation_range",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.80,
-      "delta_note": "가이아 프로젝트는 항해 트랙과 일회성 QIC(+2거리)로 성간 거리를 늘리지만, 혁신의 시대는 기획 보드의 항해 트랙과 다리(3파워)로 강을 건너며 QIC가 없습니다.",
+      "delta_note": "가이아 프로젝트는 항해 트랙과 일회성 QIC(+2거리)로 성간 거리를 늘리지만, 혁신의 시대는 설계판의 운항 트랙과 다리(3파워)로 강을 건너며 QIC가 없습니다.",
       "delta_note_en": "Replaces Gaia Project's Navigation track + QIC range boosts with a personal Sailing track for river hexes plus permanent Bridges (3 Power) for direct adjacency."
     },
     {
