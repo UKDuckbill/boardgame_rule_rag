@@ -136,8 +136,15 @@ class FileQueueAdapter(QueueInterface):
             return None
         try:
             payload = QueryPayload.model_validate_json(dst.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception as exc:
             logger.warning("Corrupted inbox query payload: %s", dst)
+            corrupt_dst = _safe_subdir_path(self.review_dir, query_id, suffix=".corrupt.json")
+            with contextlib.suppress(OSError):
+                os.replace(dst, corrupt_dst)
+            self.quarantine_review(
+                query_id=query_id,
+                reason=f"corrupted_inbox_payload: {type(exc).__name__}",
+            )
             return None
         return payload, dst
 

@@ -19,6 +19,7 @@ from app.agent.queue import FileQueueAdapter
 from app.agent.retriever import LocalGraphRagSynthesizer
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.recipes import RecipeCatalog
 from app.graph.base import GraphRepository
 from app.graph.factory import build_graph_repository
 from app.schemas.qa import AnswerPayload, QueryPayload, StreamChunkPayload
@@ -44,16 +45,25 @@ class LocalQaProcessor:
         base_url: str = "http://127.0.0.1:8000",
         subagent_cmd: str | None = None,
         semantic_cache: TwoStageSemanticCache | None = None,
+        allow_realtime_cache_put: bool | None = None,
+        recipes: RecipeCatalog | None = None,
     ) -> None:
         self.settings = settings
         self.queue = queue
+        catalog = recipes or RecipeCatalog(settings.recipes_dir)
         self.synthesizer = LocalGraphRagSynthesizer(
             graph_repo=graph_repo,
             similarity_threshold=settings.similarity_analogy_threshold,
+            game_titles=catalog.title_map(),
         )
         self.judge = JudgeValidator(similarity_threshold=settings.similarity_analogy_threshold)
         self.base_url = base_url.rstrip("/")
         self.subagent_cmd = subagent_cmd
+        self.allow_realtime_cache_put = (
+            settings.allow_realtime_cache_put
+            if allow_realtime_cache_put is None
+            else allow_realtime_cache_put
+        )
         self.semantic_cache = semantic_cache or TwoStageSemanticCache(graph_repo=graph_repo)
         self._in_flight: set[str] = set()
         self.promoted_cache_path = settings.queue_dir / "promoted_cache.json"
@@ -103,14 +113,20 @@ class LocalQaProcessor:
             draft = self.synthesizer.synthesize(query, context)
             validated = self.judge.validate(draft, context)
 
-            await asyncio.to_thread(self.queue.complete_query, validated)
-            if validated.judge_passed:
+            # Avoid poisoning cache before LLM-as-a-Judge & with multi-turn follow-up queries
+            if (
+                self.allow_realtime_cache_put
+                and validated.judge_passed
+                and not query.recent_history
+            ):
                 self.semantic_cache.put(query, validated)
-            else:
+
+            await asyncio.to_thread(self.queue.complete_query, validated)
+            if not validated.judge_passed:
                 await asyncio.to_thread(
                     self.queue.quarantine_review,
-                    validated.query_id,
-                    "; ".join(validated.judge_reasons),
+                    query.query_id,
+                    "; ".join(validated.judge_reasons) or "judge_failed",
                     validated,
                 )
 
@@ -239,6 +255,12 @@ async def watch_forever(base_url: str, subagent_cmd: str | None = None) -> None:
             subagent_cmd=subagent_cmd,
         )
 
+        cleaned = await asyncio.to_thread(
+            queue.cleanup_old_files, settings.queue_archive_retention_days
+        )
+        if cleaned:
+            logger.info("Startup cleanup removed %d expired queue files", cleaned)
+
         drained = await processor.drain_existing_inbox()
         logger.info("Drained %d pending inbox queries on startup", drained)
 
@@ -251,7 +273,17 @@ async def watch_forever(base_url: str, subagent_cmd: str | None = None) -> None:
 
         stop_event = asyncio.Event()
         try:
-            await stop_event.wait()
+            while not stop_event.is_set():
+                try:
+                    await asyncio.wait_for(stop_event.wait(), timeout=86400.0)
+                except TimeoutError:
+                    daily_cleaned = await asyncio.to_thread(
+                        queue.cleanup_old_files, settings.queue_archive_retention_days
+                    )
+                    if daily_cleaned:
+                        logger.info(
+                            "Periodic cleanup removed %d expired queue files", daily_cleaned
+                        )
         finally:
             observer.stop()
             observer.join(timeout=5.0)
@@ -284,6 +316,7 @@ def main() -> None:
             base_url=args.base_url,
             subagent_cmd=args.subagent_cmd,
         )
+        queue.cleanup_old_files(settings.queue_archive_retention_days)
         start = time.perf_counter()
         count = asyncio.run(processor.drain_existing_inbox())
         logger.info("Processed %d queries in %.2fs", count, time.perf_counter() - start)

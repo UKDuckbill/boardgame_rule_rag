@@ -551,3 +551,59 @@ def test_watcher_instance_lock_prevents_duplicate_workers(tmp_path: Path) -> Non
         acquire_watcher_lock(tmp_path),
     ):
         pass
+
+
+@pytest.mark.asyncio
+async def test_corrupt_inbox_quarantined_and_watcher_cache_poisoning_guard(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.agent.watcher import LocalQaProcessor
+    from app.schemas.qa import ChatTurn
+
+    # 1. Corrupted JSON in inbox must move cleanly out of processing/ into review_queue/
+    queue = FileQueueAdapter(tmp_path / "queue")
+    bad_inbox = queue.inbox_dir / "bad_payload_1.json"
+    bad_inbox.write_text("{broken json", encoding="utf-8")
+
+    assert queue.claim_inbox_query("bad_payload_1") is None
+    assert not (queue.processing_dir / "bad_payload_1.json").exists()
+    assert (queue.review_dir / "bad_payload_1.corrupt.json").exists()
+    assert (queue.review_dir / "bad_payload_1.json").exists()
+
+    # 2. Watcher must not pollute semantic_cache by default, nor cache multi-turn queries
+    settings = _make_isolated_settings(tmp_path / "wtest")
+    repo = InMemoryGraphRepository.from_directory(settings.ontology_dir)
+    q_repo = FileQueueAdapter(settings.queue_dir)
+    proc_default = LocalQaProcessor(settings=settings, queue=q_repo, graph_repo=repo)
+    stream_mock = AsyncMock(return_value=None)
+    monkeypatch.setattr(proc_default, "_stream_to_internal_api", stream_mock)
+
+    q1 = QueryPayload(
+        query_id="q-poison-1",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_1",
+        linked_node_ids=["spl:mech:take_gems"],
+        question="같은 색 보석 2개 가져가는 조건이 뭔가요?",
+        recent_history=[ChatTurn(role="user", content="이전 질문")],
+    )
+    q_repo.enqueue_query(q1)
+    ans1 = await proc_default.process_query_id("q-poison-1")
+    assert ans1 is not None and ans1.judge_passed is True
+    assert stream_mock.await_count == 1
+    assert proc_default.semantic_cache.lookup(q1) is None
+
+    # Even with allow_realtime_cache_put=True, multi-turn queries must NOT be cached
+    proc_rt = LocalQaProcessor(
+        settings=settings, queue=q_repo, graph_repo=repo, allow_realtime_cache_put=True
+    )
+    rt_mock = AsyncMock(return_value=None)
+    monkeypatch.setattr(proc_rt, "_stream_to_internal_api", rt_mock)
+    q2 = q1.model_copy(update={"query_id": "q-poison-2"})
+    q_repo.enqueue_query(q2)
+    await proc_rt.process_query_id("q-poison-2")
+    assert proc_rt.semantic_cache.lookup(q2) is None
