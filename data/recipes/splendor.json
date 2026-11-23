@@ -49,16 +49,16 @@
               "ref_id": "spl_ref_gems_2p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
-              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 4개" },
+              "source_bbox": { "page_index": 1, "x": 0.102, "y": 0.275, "w": 0.096, "h": 0.068, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.37, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 4개" },
               "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 4개/색", "quantity_label": "색당 4개" }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
-              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "source_bbox": { "page_index": 1, "x": 0.308, "y": 0.405, "w": 0.090, "h": 0.063, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.63, "scale": 0.92, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
               "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
             }
           ],
@@ -76,16 +76,16 @@
               "ref_id": "spl_ref_gems_3p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
-              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 5개" },
+              "source_bbox": { "page_index": 1, "x": 0.102, "y": 0.275, "w": 0.096, "h": 0.068, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.37, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 5개" },
               "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 5개/색", "quantity_label": "색당 5개" }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
-              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "source_bbox": { "page_index": 1, "x": 0.308, "y": 0.405, "w": 0.090, "h": 0.063, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.63, "scale": 0.92, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
               "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
             }
           ],
@@ -103,16 +103,16 @@
               "ref_id": "spl_ref_gems_4p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
-              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 7개" },
+              "source_bbox": { "page_index": 1, "x": 0.102, "y": 0.275, "w": 0.096, "h": 0.068, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.37, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 7개" },
               "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 7개/색", "quantity_label": "색당 7개" }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
-              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
-              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "source_bbox": { "page_index": 1, "x": 0.308, "y": 0.405, "w": 0.090, "h": 0.063, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.63, "scale": 0.92, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
               "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
             }
           ],
@@ -129,7 +129,7 @@
               "ref_id": "spl_ref_cards",
               "component_id": "spl:comp:dev_cards",
               "label": "1·2·3레벨 개발카드",
-              "source_bbox": { "page_index": 1, "x": 0.52, "y": 0.26, "w": 0.23, "h": 0.17, "blend_mode": "multiply" },
+              "source_bbox": { "page_index": 1, "x": 0.522, "y": 0.268, "w": 0.232, "h": 0.116, "blend_mode": "multiply" },
               "placement": { "x": 0.51, "y": 0.48, "w": 0.24, "h": 0.30, "scale": 1.0, "highlight": true, "zone": "center", "layer": "zone", "persist": true, "count_badge": "4장 x 3줄" },
               "fallback_icon": { "shape": "card", "color_hex": "#10B981", "short_label": "개발카드 4x3", "quantity_label": "4장 x 3줄" }
             },
@@ -137,7 +137,7 @@
               "ref_id": "spl_ref_nobles",
               "component_id": "spl:comp:nobles",
               "label": "공개 귀족 타일",
-              "source_bbox": { "page_index": 1, "x": 0.75, "y": 0.29, "w": 0.14, "h": 0.20, "blend_mode": "multiply" },
+              "source_bbox": { "page_index": 1, "x": 0.753, "y": 0.292, "w": 0.135, "h": 0.195, "blend_mode": "multiply" },
               "placement": { "x": 0.71, "y": 0.51, "scale": 1.0, "highlight": true, "zone": "center", "persist": true, "count_badge": "인원 + 1장" },
               "fallback_icon": { "shape": "tile", "color_hex": "#A855F7", "short_label": "귀족 타일", "quantity_label": "인원 + 1장" }
             }

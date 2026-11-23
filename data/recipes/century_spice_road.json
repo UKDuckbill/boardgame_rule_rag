@@ -46,12 +46,36 @@
           "linked_node_ids": ["cen:setup:end_threshold_23p"],
           "overlay_refs": [
             {
+              "ref_id": "cen_ref_spices_23",
+              "component_id": "cen:comp:spice_bowls",
+              "label": "향신료 4종 보울",
+              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.258, "w": 0.084, "h": 0.244, "blend_mode": "normal" },
+              "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
+              "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
+            },
+            {
               "ref_id": "cen_ref_coins_23",
               "component_id": "cen:comp:coins",
-              "label": "중앙 시장 & 향신료 보울",
-              "source_bbox": { "page_index": 0, "x": 0.14, "y": 0.24, "w": 0.68, "h": 0.28, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.49, "w": 0.58, "h": 0.50, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 6장 종료" },
-              "fallback_icon": { "shape": "board", "color_hex": "#F59E0B", "short_label": "중앙 시장", "quantity_label": "승점 6장" }
+              "label": "금화 & 은화 더미",
+              "source_bbox": { "page_index": 0, "x": 0.348, "y": 0.238, "w": 0.134, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.47, "y": 0.30, "w": 0.16, "h": 0.09, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": true, "count_badge": "각 인원x2개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#F59E0B", "short_label": "금·은화", "quantity_label": "인원x2" }
+            },
+            {
+              "ref_id": "cen_ref_scoring_23",
+              "component_id": "cen:comp:scoring_cards",
+              "label": "승점 카드 5장 (종료 6장)",
+              "source_bbox": { "page_index": 0, "x": 0.335, "y": 0.286, "w": 0.402, "h": 0.082, "blend_mode": "normal" },
+              "placement": { "x": 0.56, "y": 0.46, "w": 0.42, "h": 0.15, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 6장 종료" },
+              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "승점 카드", "quantity_label": "5장 공개" }
+            },
+            {
+              "ref_id": "cen_ref_merchants_23",
+              "component_id": "cen:comp:merchant_cards",
+              "label": "상인 카드 시장 6장",
+              "source_bbox": { "page_index": 0, "x": 0.252, "y": 0.401, "w": 0.495, "h": 0.088, "blend_mode": "normal" },
+              "placement": { "x": 0.56, "y": 0.65, "w": 0.46, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6장 공개" },
+              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "상인 시장", "quantity_label": "6장 공개" }
             }
           ],
           "rulebook_page": 2
@@ -65,12 +89,36 @@
           "linked_node_ids": ["cen:setup:end_threshold_45p"],
           "overlay_refs": [
             {
+              "ref_id": "cen_ref_spices_45",
+              "component_id": "cen:comp:spice_bowls",
+              "label": "향신료 4종 보울",
+              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.258, "w": 0.084, "h": 0.244, "blend_mode": "normal" },
+              "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
+              "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
+            },
+            {
               "ref_id": "cen_ref_coins_45",
               "component_id": "cen:comp:coins",
-              "label": "중앙 시장 & 향신료 보울",
-              "source_bbox": { "page_index": 0, "x": 0.14, "y": 0.24, "w": 0.68, "h": 0.28, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.49, "w": 0.58, "h": 0.50, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 5장 종료" },
-              "fallback_icon": { "shape": "board", "color_hex": "#F59E0B", "short_label": "중앙 시장", "quantity_label": "승점 5장" }
+              "label": "금화 & 은화 더미",
+              "source_bbox": { "page_index": 0, "x": 0.348, "y": 0.238, "w": 0.134, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.47, "y": 0.30, "w": 0.16, "h": 0.09, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": true, "count_badge": "각 인원x2개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#F59E0B", "short_label": "금·은화", "quantity_label": "인원x2" }
+            },
+            {
+              "ref_id": "cen_ref_scoring_45",
+              "component_id": "cen:comp:scoring_cards",
+              "label": "승점 카드 5장 (종료 5장)",
+              "source_bbox": { "page_index": 0, "x": 0.335, "y": 0.286, "w": 0.402, "h": 0.082, "blend_mode": "normal" },
+              "placement": { "x": 0.56, "y": 0.46, "w": 0.42, "h": 0.15, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 5장 종료" },
+              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "승점 카드", "quantity_label": "5장 공개" }
+            },
+            {
+              "ref_id": "cen_ref_merchants_45",
+              "component_id": "cen:comp:merchant_cards",
+              "label": "상인 카드 시장 6장",
+              "source_bbox": { "page_index": 0, "x": 0.252, "y": 0.401, "w": 0.495, "h": 0.088, "blend_mode": "normal" },
+              "placement": { "x": 0.56, "y": 0.65, "w": 0.46, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6장 공개" },
+              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "상인 시장", "quantity_label": "6장 공개" }
             }
           ],
           "rulebook_page": 2

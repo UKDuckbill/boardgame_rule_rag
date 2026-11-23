@@ -96,3 +96,41 @@ def test_player_count_filtering_for_setup_steps() -> None:
     assert gaia is not None
     with pytest.raises(ValueError):
         gaia.filter_for_player_count(5)
+
+
+def test_overlay_bboxes_match_real_rulebooks_when_present() -> None:
+    import pymupdf
+    from PIL import Image
+
+    raw_dir = DATA_DIR / "raw_rulebooks"
+    if not raw_dir.exists():
+        pytest.skip("No local raw_rulebooks/ PDFs available in environment")
+
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    for recipe in catalog.list_recipes():
+        pdf_path = raw_dir / f"{recipe.game_id}_en.pdf"
+        if not pdf_path.exists():
+            continue
+        doc = pymupdf.open(pdf_path)
+        try:
+            for ch in recipe.chapters:
+                for step in ch.steps:
+                    for ref in step.overlay_refs:
+                        bb = ref.source_bbox
+                        assert 0 <= bb.page_index < len(doc), (
+                            f"{recipe.game_id}/{ref.ref_id}: page_index={bb.page_index}"
+                        )
+                        assert bb.x + bb.w <= 1.001 and bb.y + bb.h <= 1.001
+                        pix = doc[bb.page_index].get_pixmap(dpi=96)
+                        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                        x0, y0 = int(bb.x * img.width), int(bb.y * img.height)
+                        x1 = min(img.width, max(x0 + 1, int((bb.x + bb.w) * img.width)))
+                        y1 = min(img.height, max(y0 + 1, int((bb.y + bb.h) * img.height)))
+                        crop = img.crop((x0, y0, x1, y1)).convert("L")
+                        pixels = list(crop.get_flattened_data())
+                        non_white = sum(1 for p in pixels if p < 242) / max(1, len(pixels))
+                        assert non_white >= 0.05, (
+                            f"{recipe.game_id}/{ref.ref_id} looks blank (nw={non_white:.2f})"
+                        )
+        finally:
+            doc.close()
