@@ -96,6 +96,8 @@ export interface OfficialPdfInfo {
   language: string;
   official_url?: string | null;
   cors_friendly: boolean;
+  reference_filename?: string | null;
+  total_pages?: number | null;
   notes?: string | null;
 }
 

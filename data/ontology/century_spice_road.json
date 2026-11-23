@@ -8,7 +8,7 @@
       "title": "2~3인 승점 카드 6장 종료 조건",
       "description": "2~3인 게임에서는 한 플레이어가 6번째 승점 카드를 획득할 때 마지막 라운드가 발동합니다.",
       "player_counts": [2, 3],
-      "page_number": 2
+      "page_number": 1
     },
     {
       "node_id": "cen:setup:end_threshold_45p",
@@ -17,7 +17,7 @@
       "title": "4~5인 승점 카드 5장 종료 조건",
       "description": "4~5인 게임에서는 한 플레이어가 5번째 승점 카드를 획득할 때 마지막 라운드가 발동합니다.",
       "player_counts": [4, 5],
-      "page_number": 2
+      "page_number": 1
     },
     {
       "node_id": "cen:mech:merchant_play",
@@ -26,7 +26,7 @@
       "title": "상인 카드 플레이",
       "description": "손에서 상인 카드 1장을 앞면으로 내고 생산/업그레이드/거래 효과를 실행합니다.",
       "canonical_mechanic_id": "cm:hand_management",
-      "page_number": 3
+      "page_number": 1
     },
     {
       "node_id": "cen:mech:rest_recover",
@@ -35,7 +35,7 @@
       "title": "휴식 (버린 카드 회수)",
       "description": "자신의 앞에 내어 사용했던 모든 상인 카드를 다시 손으로 가져옵니다.",
       "canonical_mechanic_id": "cm:hand_management",
-      "page_number": 3
+      "page_number": 1
     },
     {
       "node_id": "cen:mech:market_acquire",
@@ -43,7 +43,8 @@
       "game_id": "century_spice_road",
       "title": "상인 카드 획득 및 큐브 배치",
       "description": "시장 오른쪽 카드를 가져올 때는 건너뛴 앞 카드 위에 캐러밴의 큐브를 1개씩 놓아야 합니다.",
-      "page_number": 3
+      "canonical_mechanic_id": "cm:hand_management",
+      "page_number": 1
     },
     {
       "node_id": "cen:mech:spice_upgrade",
@@ -52,7 +53,7 @@
       "title": "향신료 업그레이드 및 연쇄 변환",
       "description": "큐브를 노랑→빨강→초록→갈색 순으로 승급하거나 거래 카드로 자원을 불립니다.",
       "canonical_mechanic_id": "cm:engine_building",
-      "page_number": 3
+      "page_number": 1
     },
     {
       "node_id": "cen:mech:end_scoring",
@@ -61,7 +62,7 @@
       "title": "최종 승점 정산",
       "description": "승점 카드 + 금(3)/은(1) 보너스 + 노랑을 제외한 잔여 큐브 각 1점을 합산합니다.",
       "canonical_mechanic_id": "cm:set_collection",
-      "page_number": 4
+      "page_number": 2
     },
     {
       "node_id": "cen:exc:caravan_limit_ten",
@@ -77,45 +78,48 @@
       "game_id": "century_spice_road",
       "title": "상인 카드 위 큐브 획득 규칙",
       "description": "위에 다른 플레이어가 올려둔 큐브가 있는 상인 카드를 가져오면 그 카드 위의 큐브도 함께 자신의 캐러밴으로 가져옵니다.",
-      "page_number": 2,
+      "page_number": 1,
       "source_url": "https://planbgames.com/en/century-spice-road"
     },
     {
-      "node_id": "cen:chunk:p2",
+      "node_id": "cen:chunk:p1_setup",
       "node_type": "RuleChunk",
       "game_id": "century_spice_road",
-      "title": "센추리 룰북 p.1~2 세팅 및 종료 조건",
+      "title": "센추리 룰북 p.1 세팅 및 종료 조건",
       "description": "2~3인은 승점 카드 6장, 4~5인은 5장 달성 시 종료되며 동전은 인원수 x 2개씩 준비합니다.",
-      "page_number": 2
+      "page_number": 1
     },
     {
-      "node_id": "cen:chunk:p3",
+      "node_id": "cen:chunk:p1_actions",
       "node_type": "RuleChunk",
       "game_id": "century_spice_road",
-      "title": "센추리 룰북 p.2 상인 카드 액션",
+      "title": "센추리 룰북 p.1 상인 카드 액션",
       "description": "건너뛴 카드마다 큐브 1개를 올려두며, 업그레이드 횟수는 한 큐브에 연속 적용할 수 있습니다.",
-      "page_number": 2
+      "page_number": 1
     },
     {
-      "node_id": "cen:chunk:p4",
+      "node_id": "cen:chunk:p2_limits",
       "node_type": "RuleChunk",
       "game_id": "century_spice_road",
-      "title": "센추리 룰북 p.2 캐러밴 제한 및 점수",
+      "title": "센추리 룰북 p.2 캐러밴 제한 및 게임 종료",
       "description": "턴 종료 시 캐러밴 보관 한도는 10개이며, 게임 종료 시 노랑 큐브는 0점, 나머지 색 큐브는 각 1점입니다.",
       "page_number": 2
     }
   ],
   "edges": [
     { "source_id": "cen:exc:caravan_limit_ten", "target_id": "cen:mech:spice_upgrade", "edge_type": "OVERRIDES" },
-    { "source_id": "cen:exc:caravan_limit_ten", "target_id": "cen:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:exc:caravan_limit_ten", "target_id": "cen:mech:merchant_play", "edge_type": "OVERRIDES" },
+    { "source_id": "cen:exc:caravan_limit_ten", "target_id": "cen:mech:market_acquire", "edge_type": "OVERRIDES" },
+    { "source_id": "cen:exc:caravan_limit_ten", "target_id": "cen:chunk:p2_limits", "edge_type": "GROUNDED_IN" },
     { "source_id": "cen:ruling:acquire_placed_cubes", "target_id": "cen:mech:market_acquire", "edge_type": "CLARIFIES" },
-    { "source_id": "cen:ruling:acquire_placed_cubes", "target_id": "cen:chunk:p3", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:setup:end_threshold_23p", "target_id": "cen:chunk:p2", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:setup:end_threshold_45p", "target_id": "cen:chunk:p2", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:mech:merchant_play", "target_id": "cen:chunk:p3", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:mech:market_acquire", "target_id": "cen:chunk:p3", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:mech:spice_upgrade", "target_id": "cen:chunk:p3", "edge_type": "GROUNDED_IN" },
-    { "source_id": "cen:mech:end_scoring", "target_id": "cen:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:ruling:acquire_placed_cubes", "target_id": "cen:chunk:p1_actions", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:setup:end_threshold_23p", "target_id": "cen:chunk:p1_setup", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:setup:end_threshold_45p", "target_id": "cen:chunk:p1_setup", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:mech:merchant_play", "target_id": "cen:chunk:p1_actions", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:mech:rest_recover", "target_id": "cen:chunk:p1_actions", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:mech:market_acquire", "target_id": "cen:chunk:p1_actions", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:mech:spice_upgrade", "target_id": "cen:chunk:p1_actions", "edge_type": "GROUNDED_IN" },
+    { "source_id": "cen:mech:end_scoring", "target_id": "cen:chunk:p2_limits", "edge_type": "GROUNDED_IN" },
     {
       "source_id": "cen:mech:spice_upgrade",
       "target_id": "spl:mech:purchase_card",

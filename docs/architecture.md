@@ -22,7 +22,7 @@
   - `/sitemap.xml` & `/robots.txt`: Dynamic search-engine discovery for all games.
 - **Client Boundary (`'use client'`)**:
   - `AssistantContext`: Maintains `game_id`, `player_count`, `current_slide`, `linked_node_ids`, `density_mode`, and `player_profile` (persisted in IndexedDB via `frontend/src/lib/idb.ts`).
-  - `TabletopStage` & `PdfCanvasOverlay`: Primary virtual tabletop stage (`TabletopStage.tsx` + `tabletop-scene.ts`) renders multi-board layouts, seat-replicated (`all_players`) player pieces, persistent accumulation across setup steps, `ActionArrow`, and `CameraFocus` zoom/pan; the `"rulebook"` tab isolates `PdfCanvasOverlay` (`pdfjs-dist` Web Worker `/pdf.worker.min.mjs`, normalized `0.0..1.0` BBox crop) with `FallbackIconSpec` fallback.
+  - `TabletopStage` & `PdfCanvasOverlay`: Primary virtual tabletop stage (`TabletopStage.tsx` + `tabletop-scene.ts`) renders multi-board layouts, seat-replicated (`all_players`) player pieces, persistent accumulation across setup steps, `ActionArrow`, and `CameraFocus` zoom/pan; the `"rulebook"` tab isolates `PdfCanvasOverlay` (`pdfjs-dist` Web Worker `/pdf.worker.min.mjs`, normalized `0.0..1.0` BBox crop) with `FallbackIconSpec` fallback. Each recipe records its edition `official_pdf.reference_filename` & `total_pages` to bound rulebook page citations.
   - `SlideViewer`: Subtitle-only (no TTS) 6-chapter PPT viewer with `player_count` filter and `dense`/`concise` subtitle toggle.
   - `OnboardingPanel` & `QaDrawer`: BGG/BGStats CSV/JSON onboarding import + recommendation launcher, contextual Q&A SSE (`Anchor -> Mechanics -> Delta` + citations + `AiDisclosureBadge`), and feedback submission.
   - **Phase 3 Headless Modules & Minimal Verification UI**:

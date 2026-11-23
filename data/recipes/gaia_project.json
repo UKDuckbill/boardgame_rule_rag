@@ -14,6 +14,8 @@
     "language": "ko",
     "official_url": "https://www.feuerland-spiele.de/spiele/gaia_project.php",
     "cors_friendly": false,
+    "reference_filename": "gaia_project_en.pdf",
+    "total_pages": 24,
     "notes": "2인용 우주 지도 배열(7섹터)과 3~4인용 배열(10섹터)이 완전히 다릅니다."
   },
   "chapters": [

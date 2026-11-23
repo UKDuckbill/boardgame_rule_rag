@@ -14,6 +14,8 @@
     "language": "ko",
     "official_url": "https://www.feuerland-spiele.de",
     "cors_friendly": false,
+    "reference_filename": "age_of_innovation_en.pdf",
+    "total_pages": 24,
     "notes": "2~3인 지도면과 4~5인 지도면이 양면으로 나뉘어 있으니 인원수에 맞는 보드 면을 확인하세요."
   },
   "chapters": [

@@ -138,6 +138,8 @@ class OfficialPdfInfo(BaseModel):
     language: str = "ko"
     official_url: str | None = None
     cors_friendly: bool = False
+    reference_filename: str | None = None
+    total_pages: int | None = Field(default=None, ge=1)
     notes: str | None = None
 
 

@@ -14,6 +14,8 @@
     "language": "ko",
     "official_url": "https://www.spacecowboys.fr/splendor",
     "cors_friendly": false,
+    "reference_filename": "splendor_en.pdf",
+    "total_pages": 4,
     "notes": "출판사 공식 페이지 또는 보유 룰북 PDF를 로컬로 선택해 주세요."
   },
   "chapters": [

@@ -277,3 +277,48 @@ def test_tabletop_placements_and_source_boxes_do_not_collide() -> None:
                         f"{recipe.game_id} ({pc}P) tabletop overlap IoU={iou:.3f} between "
                         f"{boxes[i][0]} and {boxes[j][0]}"
                     )
+
+
+def test_rulebook_page_numbers_within_reference_pdf() -> None:
+    """Enforce rulebook_page and ontology node page_number <= official_pdf.total_pages."""
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    repo = InMemoryGraphRepository.from_directory(DATA_DIR / "ontology")
+    raw_dir = DATA_DIR / "raw_rulebooks"
+
+    for recipe in catalog.list_recipes():
+        assert recipe.official_pdf.reference_filename, (
+            f"{recipe.game_id} lacks official_pdf.reference_filename"
+        )
+        total_pages = recipe.official_pdf.total_pages
+        assert total_pages is not None and total_pages >= 1, (
+            f"{recipe.game_id} lacks official_pdf.total_pages"
+        )
+
+        if raw_dir.exists():
+            pdf_path = raw_dir / recipe.official_pdf.reference_filename
+            if pdf_path.exists():
+                import pymupdf
+
+                with pymupdf.open(pdf_path) as doc:
+                    assert len(doc) == total_pages, (
+                        f"{recipe.game_id}: metadata total_pages={total_pages} "
+                        f"!= PDF page count {len(doc)}"
+                    )
+
+        for ch in recipe.chapters:
+            for st in ch.steps:
+                if st.rulebook_page is not None:
+                    assert st.rulebook_page <= total_pages, (
+                        f"{recipe.game_id}/{st.step_id}: rulebook_page={st.rulebook_page} "
+                        f"> total_pages={total_pages}"
+                    )
+
+    for node in repo._nodes.values():
+        if not node.game_id or node.page_number is None:
+            continue
+        recipe = catalog.get(node.game_id)
+        if recipe is not None and recipe.official_pdf.total_pages is not None:
+            assert node.page_number <= recipe.official_pdf.total_pages, (
+                f"{node.game_id}/{node.node_id}: page_number={node.page_number} "
+                f"> total_pages={recipe.official_pdf.total_pages}"
+            )

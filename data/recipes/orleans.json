@@ -14,6 +14,8 @@
     "language": "ko",
     "official_url": "https://www.dlp-games.de/en/games/orleans",
     "cors_friendly": false,
+    "reference_filename": "orleans_en.pdf",
+    "total_pages": 14,
     "notes": "오를레앙 공식 룰북 PDF를 선택하면 인원수별 지도/모래시계 배치 영역을 안내합니다."
   },
   "chapters": [
