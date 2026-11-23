@@ -1,4 +1,5 @@
 import re
+from collections.abc import Mapping
 
 from app.core.compliance import build_ai_disclosure
 from app.graph.base import GraphRepository, RetrievedContext
@@ -51,22 +52,18 @@ def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | N
     return best if best_score > 0 else candidates[0]
 
 
-GAME_TITLE_KO: dict[str, str] = {
-    "splendor": "스플렌더",
-    "century_spice_road": "센추리: 향신료의 길",
-    "orleans": "오를레앙",
-    "quacks_of_quedlinburg": "돌팔이 약장수",
-    "age_of_innovation": "혁신의 시대",
-    "gaia_project": "가이아 프로젝트",
-}
-
-
 class LocalGraphRagSynthesizer:
     """Builds grounded Anchor->Mechanics->Delta answers from GraphRepository context."""
 
-    def __init__(self, graph_repo: GraphRepository, similarity_threshold: float = 0.72) -> None:
+    def __init__(
+        self,
+        graph_repo: GraphRepository,
+        similarity_threshold: float = 0.72,
+        game_titles: Mapping[str, str] | None = None,
+    ) -> None:
         self.graph_repo = graph_repo
         self.similarity_threshold = similarity_threshold
+        self.game_titles: dict[str, str] = dict(game_titles) if game_titles is not None else {}
 
     def retrieve(self, query: QueryPayload) -> RetrievedContext:
         return self.graph_repo.retrieve_context(
@@ -90,7 +87,7 @@ class LocalGraphRagSynthesizer:
 
         if context.anchor_match is not None:
             match = context.anchor_match
-            anchor_title = GAME_TITLE_KO.get(match.anchor_game_id, match.anchor_game_id)
+            anchor_title = self.game_titles.get(match.anchor_game_id, match.anchor_game_id)
             anchor_text = (
                 f"기존에 경험하신 **{anchor_title}**의 '{match.anchor_node.title}' 감각과 "
                 f"연결됩니다(유사도 {match.similarity:.0%}). {match.anchor_node.description}"
@@ -101,7 +98,15 @@ class LocalGraphRagSynthesizer:
         mechanics_parts: list[str] = []
         lead_node = _pick_direct_node(query.question, context)
         if lead_node is not None:
-            mechanics_parts.append(f"- **핵심 요약 ({lead_node.title})**: {lead_node.description}")
+            if lead_node.node_type == NodeType.EXCEPTION_RULE:
+                lead_prefix = f"핵심 요약 · {_scope_tag(lead_node, '예외 규칙')} {lead_node.title}"
+            elif lead_node.node_type == NodeType.RULING:
+                lead_prefix = (
+                    f"핵심 요약 · {_scope_tag(lead_node, '공식 FAQ/재정')} {lead_node.title}"
+                )
+            else:
+                lead_prefix = f"핵심 요약 ({lead_node.title})"
+            mechanics_parts.append(f"- **{lead_prefix}**: {lead_node.description}")
         lead_id = lead_node.node_id if lead_node is not None else None
 
         if query.density_mode == DensityMode.DENSE:
@@ -134,9 +139,13 @@ class LocalGraphRagSynthesizer:
         if context.anchor_match and context.anchor_match.delta_note:
             delta_parts.append(f"- **앵커 게임과의 차이점**: {context.anchor_match.delta_note}")
         for exc in context.override_exceptions:
+            if exc.node_id == lead_id:
+                continue
             tag = _scope_tag(exc, "예외 규칙")
             delta_parts.append(f"- **{tag} {exc.title}**: {exc.description}")
         for ruling in context.clarifying_rulings:
+            if ruling.node_id == lead_id:
+                continue
             tag = _scope_tag(ruling, "공식 FAQ/재정")
             delta_parts.append(f"- **{tag} {ruling.title}**: {ruling.description}")
 

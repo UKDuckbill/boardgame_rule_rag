@@ -9,6 +9,7 @@ from app.agent.queue import FileQueueAdapter, validate_safe_id
 from app.agent.retriever import LocalGraphRagSynthesizer
 from app.core.compliance import build_ai_disclosure
 from app.core.config import get_settings
+from app.core.recipes import RecipeCatalog
 from app.graph.factory import build_graph_repository
 from app.schemas.qa import (
     AnswerPayload,
@@ -24,11 +25,16 @@ def inspect_pending_inbox() -> list[dict[str, object]]:
     settings = get_settings()
     queue = FileQueueAdapter(settings.queue_dir)
     repo = build_graph_repository(settings)
+    game_titles = RecipeCatalog(settings.recipes_dir).title_map()
     items: list[dict[str, object]] = []
     for qid in queue.list_inbox_ids():
         raw_path = queue.inbox_dir / f"{qid}.json"
         raw = json.loads(raw_path.read_text(encoding="utf-8"))
-        synth = LocalGraphRagSynthesizer(repo, settings.similarity_analogy_threshold)
+        synth = LocalGraphRagSynthesizer(
+            repo,
+            settings.similarity_analogy_threshold,
+            game_titles=game_titles,
+        )
         q_obj = QueryPayload.model_validate(raw)
         ctx = synth.retrieve(q_obj)
         items.append(
@@ -84,7 +90,12 @@ def submit_subagent_answer(
             raise FileNotFoundError(f"Query {safe_qid} not found in inbox or processing")
         query = QueryPayload.model_validate_json(proc_path.read_text(encoding="utf-8"))
 
-    synth = LocalGraphRagSynthesizer(repo, settings.similarity_analogy_threshold)
+    game_titles = RecipeCatalog(settings.recipes_dir).title_map()
+    synth = LocalGraphRagSynthesizer(
+        repo,
+        settings.similarity_analogy_threshold,
+        game_titles=game_titles,
+    )
     ctx = synth.retrieve(query)
 
     sections: list[str] = []

@@ -3,10 +3,13 @@ from pathlib import Path
 
 from app.agent.judge import JudgeValidator
 from app.agent.retriever import LocalGraphRagSynthesizer
+from app.core.recipes import RecipeCatalog
 from app.graph.memory_repo import InMemoryGraphRepository
 from app.schemas.qa import DensityMode, PlayedGameEntry, QueryPayload, SkillLevel
 
-ONTOLOGY_DIR = Path(__file__).resolve().parents[2] / "data" / "ontology"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+ONTOLOGY_DIR = DATA_DIR / "ontology"
+RECIPES_DIR = DATA_DIR / "recipes"
 
 
 def test_override_and_ruling_priority_retrieval() -> None:
@@ -135,7 +138,8 @@ def test_explainable_canonical_mechanic_recommendations() -> None:
 
 def test_global_exception_label_and_rulebook_accuracy_fixes() -> None:
     repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
-    synthesizer = LocalGraphRagSynthesizer(repo)
+    titles = RecipeCatalog(RECIPES_DIR).title_map()
+    synthesizer = LocalGraphRagSynthesizer(repo, game_titles=titles)
     judge = JudgeValidator()
 
     # Global caravan limit must NOT be mislabeled "[5인/예외 규칙]" and must allow mid-turn >10
@@ -151,12 +155,18 @@ def test_global_exception_label_and_rulebook_accuracy_fixes() -> None:
     cen_ctx = synthesizer.retrieve(cen_q)
     cen_ans = judge.validate(synthesizer.synthesize(cen_q, cen_ctx), cen_ctx)
     assert cen_ans.judge_passed is True
-    assert "[5인/예외 규칙]" not in (cen_ans.structured.delta or "")
-    assert "[예외 규칙]" in (cen_ans.structured.delta or "")
+    assert "[5인/예외 규칙]" not in cen_ans.rendered_markdown
+    assert "[예외 규칙]" in cen_ans.rendered_markdown
     assert "일시적으로 10개를 넘길 수 있으나" in cen_ans.rendered_markdown
     assert cen_ans.structured.mechanics.startswith("- **핵심 요약")
+    assert "캐러밴 큐브 10개 한도 제한" in cen_ans.structured.mechanics
+    assert "캐러밴 큐브 10개 한도 제한" not in (cen_ans.structured.delta or "")
 
-    # Orléans Monk ruling must state Beneficial Deeds joker substitution is forbidden
+    # Orléans Monk ruling must state Beneficial Deeds substitution is forbidden
     monk_node = repo.get_node("orl:ruling:monk_joker")
     assert monk_node is not None
     assert "불가" in monk_node.title and "대체할 수 없으며" in monk_node.description
+
+    # Game titles resolve dynamically from recipe metadata files
+    assert synthesizer.game_titles["splendor"] == "스플렌더"
+    assert synthesizer.game_titles["gaia_project"] == "가이아 프로젝트"
