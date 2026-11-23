@@ -6,6 +6,7 @@ import { ExternalLink, FileUp, Layers, Sparkles, X } from "lucide-react";
 import { useByodPdf, type UseByodPdfReturn } from "@/hooks/useByodPdf";
 import {
   computeCropGridLayout,
+  computePdfRenderScale,
   CROP_LOGICAL_HEIGHT,
   CROP_LOGICAL_WIDTH,
 } from "@/lib/tabletop-scene";
@@ -108,13 +109,14 @@ export function PdfCanvasOverlay({
 
         const pageCanvasMap = new Map<number, HTMLCanvasElement>();
         const pageDimsByRefId: Record<string, { sw: number; sh: number }> = {};
+        const renderScale = computePdfRenderScale(1.0, window.innerWidth, dpr);
 
         for (const ref of refsToRender) {
           if (cancelled) return;
           const pIdx = ref.source_bbox.page_index;
           let pageCanvas = pageCanvasMap.get(pIdx) ?? null;
           if (!pageCanvas) {
-            pageCanvas = await renderPageToCanvas(pIdx, 2.5);
+            pageCanvas = await renderPageToCanvas(pIdx, renderScale);
             if (!pageCanvas || cancelled) continue;
             pageCanvasMap.set(pIdx, pageCanvas);
           }

@@ -206,6 +206,14 @@ export function computeBoardZoom(item: TabletopItem): number {
   return Math.min(2.8, Math.max(1.5, Math.round((0.68 / Math.max(0.12, dominant)) * 10) / 10));
 }
 
+export function computePdfRenderScale(zoom: number, viewportWidth: number, dpr: number): number {
+  const safeDpr = Math.min(2, Math.max(1, Number.isFinite(dpr) ? dpr : 1));
+  if (viewportWidth > 0 && viewportWidth < 768) {
+    return Math.min(2.0, Math.max(1.25, safeDpr * (zoom > 1.3 ? 1.2 : 1.0)));
+  }
+  return Math.min(3.5, Math.max(1.75, safeDpr * (zoom > 1.3 ? 1.75 : 1.25)));
+}
+
 export function focusOnItem(item: TabletopItem, zoom?: number, dimOthers = true): TabletopCamera {
   return clampCamera({
     centerX: item.x,

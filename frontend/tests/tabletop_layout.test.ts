@@ -6,6 +6,7 @@ import test from "node:test";
 import {
   buildTabletopScene,
   computeCropGridLayout,
+  computePdfRenderScale,
   computeRectIoU,
   computeSeatBadgeRects,
   computeTabletopItemRect,
@@ -76,4 +77,11 @@ test("real tabletop scene and crop grid layout have zero overlaps across all pil
       }
     }
   }
+});
+
+test("computePdfRenderScale caps mobile viewports at <= 2.0", () => {
+  assert.ok(computePdfRenderScale(2.5, 390, 3) <= 2.0);
+  assert.ok(computePdfRenderScale(1.0, 390, 2) <= 2.0);
+  assert.equal(computePdfRenderScale(2.3, 1440, 2), 3.5);
+  assert.equal(computePdfRenderScale(1.0, 1440, 2), 2.5);
 });

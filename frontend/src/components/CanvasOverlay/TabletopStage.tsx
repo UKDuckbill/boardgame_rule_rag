@@ -8,6 +8,7 @@ import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
 import {
   buildTabletopScene,
   clampCamera,
+  computePdfRenderScale,
   DEFAULT_CAMERA,
   focusOnItem,
   hitTestTabletopItem,
@@ -69,6 +70,15 @@ export function TabletopStage({
     [scene.items],
   );
 
+  const selectedItem = useMemo(
+    () =>
+      scene.items.find((item) => item.id === camera.focusedItemId) ??
+      scene.items.find((item) => item.isCurrentStep) ??
+      scene.items[0] ??
+      null,
+    [scene.items, camera.focusedItemId],
+  );
+
   useEffect(() => {
     if (viewMode !== "tabletop") return;
     const canvas = canvasRef.current;
@@ -123,8 +133,8 @@ export function TabletopStage({
       ctx.fillText("SHARED TABLE ZONE", 170, 148);
       ctx.restore();
 
-      // Render PDF at higher resolution when camera is zoomed in
-      const pdfScale = camera.zoom > 1.3 ? 3.5 : 2.5;
+      // Render PDF at DPR/viewport-aware resolution (capped <= 2.0 on mobile viewports)
+      const pdfScale = computePdfRenderScale(camera.zoom, window.innerWidth, dpr);
 
       // 2. Cumulative Layered Components (boards -> zones -> pieces -> tokens)
       for (const item of scene.items) {
@@ -233,17 +243,17 @@ export function TabletopStage({
           ctx.stroke();
         }
 
-        const labelW = Math.min(boxW, Math.max(92, item.label.length * 10 + 18));
+        const labelW = Math.min(Math.max(boxW, 96), Math.max(96, item.label.length * 10.5 + 20));
         const labelX = isBoard ? dx + 8 : cx - labelW / 2;
         const labelY = isBoard ? dy + 8 : dy + boxH + 4;
         ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
         ctx.beginPath();
-        ctx.roundRect(labelX, labelY, labelW, 22, 6);
+        ctx.roundRect(labelX, labelY, labelW, 24, 6);
         ctx.fill();
         ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#e2e8f0";
-        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.font = "700 13px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 15);
+        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 16);
 
         if (item.countBadge) {
           ctx.fillStyle = item.isCurrentStep ? "#f59e0b" : "#334155";
@@ -533,6 +543,63 @@ export function TabletopStage({
               {camera.zoom > 1.05 ? <span>드래그하여 이동 가능</span> : null}
             </div>
           </div>
+
+          {scene.items.length > 0 ? (
+            <section
+              aria-label="배치된 기물 목록 및 선택 정보"
+              className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+            >
+              {selectedItem ? (
+                <div
+                  aria-live="polite"
+                  className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-slate-950/80 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="font-semibold text-sky-300">{selectedItem.label}</span>
+                    <span className="mx-1.5 text-slate-600">·</span>
+                    <span className="text-slate-300">{selectedItem.stepTitle}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                    {selectedItem.countBadge ? (
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-200">
+                        {selectedItem.countBadge}
+                      </span>
+                    ) : null}
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+                      {selectedItem.layer} · {selectedItem.zone}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap gap-1.5" role="list" aria-label="테이블 위 기물 목록">
+                {scene.items.map((item) => {
+                  const isSelected = camera.focusedItemId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setCamera(isSelected ? DEFAULT_CAMERA : focusOnItem(item))}
+                      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-xs transition ${
+                        isSelected
+                          ? "border-sky-400 bg-sky-500/20 text-sky-100"
+                          : item.isCurrentStep
+                            ? "border-amber-500/40 bg-amber-500/10 text-amber-100 hover:border-amber-400"
+                            : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600"
+                      }`}
+                    >
+                      <span className="truncate font-medium">{item.label}</span>
+                      {item.countBadge ? (
+                        <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                          {item.countBadge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </>
       ) : (
         <PdfCanvasOverlay
