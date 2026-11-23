@@ -177,6 +177,7 @@ async def submit_feedback(
             body.comment or "user_negative_feedback",
             answer,
             body,
+            "feedback",
         )
         routed_to = "review_queue"
     else:

@@ -122,6 +122,7 @@ async def test_ask_stream_and_internal_callback_e2e(tmp_path: Path) -> None:
         ctx = synth.retrieve(query_obj)
         answer = JudgeValidator().validate(synth.synthesize(query_obj, ctx), ctx)
         assert answer.judge_passed is True
+        container.queue.complete_query(answer)
 
         chunks = split_markdown_chunks(answer.rendered_markdown, chunk_size=80)
         headers = {"X-Internal-Token": settings.internal_api_token}
@@ -170,9 +171,12 @@ async def test_ask_stream_and_internal_callback_e2e(tmp_path: Path) -> None:
         assert fb_down.status_code == 200
         assert fb_down.json()["routed_to"] == "review_queue"
         review_record = json.loads(
-            (settings.queue_dir / "review_queue" / f"{query_id}.json").read_text(encoding="utf-8")
+            (settings.queue_dir / "review_queue" / f"{query_id}.feedback.json").read_text(
+                encoding="utf-8"
+            )
         )
         assert review_record["reason"] == "예시 추가 요청"
+        assert review_record["kind"] == "feedback"
 
 
 @pytest.mark.asyncio
@@ -571,7 +575,7 @@ async def test_corrupt_inbox_quarantined_and_watcher_cache_poisoning_guard(
     assert queue.claim_inbox_query("bad_payload_1") is None
     assert not (queue.processing_dir / "bad_payload_1.json").exists()
     assert (queue.review_dir / "bad_payload_1.corrupt.json").exists()
-    assert (queue.review_dir / "bad_payload_1.json").exists()
+    assert (queue.review_dir / "bad_payload_1.worker.json").exists()
 
     # 2. Watcher must not pollute semantic_cache by default, nor cache multi-turn queries
     settings = _make_isolated_settings(tmp_path / "wtest")
@@ -607,3 +611,50 @@ async def test_corrupt_inbox_quarantined_and_watcher_cache_poisoning_guard(
     q_repo.enqueue_query(q2)
     await proc_rt.process_query_id("q-poison-2")
     assert proc_rt.semantic_cache.lookup(q2) is None
+
+
+@pytest.mark.asyncio
+async def test_worker_persists_outbox_when_callback_down_and_separates_review_suffixes(
+    tmp_path: Path,
+) -> None:
+    from app.agent.watcher import LocalQaProcessor
+
+    # 1. Worker must persist outbox/ and clear processing/ even if callback server is unreachable
+    settings = _make_isolated_settings(tmp_path / "offline_cb")
+    repo = InMemoryGraphRepository.from_directory(settings.ontology_dir)
+    queue = FileQueueAdapter(settings.queue_dir)
+    proc = LocalQaProcessor(
+        settings=settings,
+        queue=queue,
+        graph_repo=repo,
+        base_url="http://127.0.0.1:9",
+    )
+
+    q_offline = QueryPayload(
+        query_id="q-offline-cb-1",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_1",
+        linked_node_ids=["spl:mech:take_gems"],
+        question="같은 색 보석 2개 가져가는 조건이 뭔가요?",
+    )
+    queue.enqueue_query(q_offline)
+    ans = await proc.process_query_id("q-offline-cb-1")
+    assert ans is not None and ans.judge_passed is True
+    assert (queue.outbox_dir / "q-offline-cb-1.json").is_file()
+    assert not (queue.processing_dir / "q-offline-cb-1.json").exists()
+    assert (queue.archive_dir / "q-offline-cb-1.query.json").is_file()
+
+    # 2. Separate .judge.json and .feedback.json suffixes; duplicate calls of same kind keep 1 file
+    queue.quarantine_review("q-dup-1", reason="missing_citation", answer=ans, kind="judge")
+    queue.quarantine_review("q-dup-1", reason="missing_citation_retry", answer=ans, kind="judge")
+    queue.quarantine_review(
+        "q-dup-1",
+        reason="user_downvote",
+        answer=ans,
+        feedback=FeedbackPayload(rating="down", comment="불친절함"),
+        kind="feedback",
+    )
+    review_files = sorted(p.name for p in queue.review_dir.glob("q-dup-1*.json"))
+    assert review_files == ["q-dup-1.feedback.json", "q-dup-1.judge.json"]

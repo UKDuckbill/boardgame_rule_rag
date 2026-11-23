@@ -8,11 +8,18 @@ import tempfile
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Literal
 
 from app.schemas.qa import AnswerPayload, FeedbackPayload, QueryPayload
 
 logger = logging.getLogger(__name__)
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+ReviewKind = Literal["judge", "feedback", "worker"]
+_REVIEW_SUFFIXES: dict[ReviewKind, str] = {
+    "judge": ".judge.json",
+    "feedback": ".feedback.json",
+    "worker": ".worker.json",
+}
 
 
 def validate_safe_id(identifier: str, field_name: str = "query_id") -> str:
@@ -80,8 +87,9 @@ class QueueInterface(ABC):
         reason: str,
         answer: AnswerPayload | None = None,
         feedback: FeedbackPayload | None = None,
+        kind: ReviewKind = "judge",
     ) -> Path:
-        """Isolate Judge failures or negative user feedback into review_queue/."""
+        """Isolate Judge failures, worker errors, or negative feedback into review_queue/."""
 
     @abstractmethod
     def record_cache_candidate(self, query_id: str, feedback: FeedbackPayload) -> Path:
@@ -144,6 +152,7 @@ class FileQueueAdapter(QueueInterface):
             self.quarantine_review(
                 query_id=query_id,
                 reason=f"corrupted_inbox_payload: {type(exc).__name__}",
+                kind="worker",
             )
             return None
         return payload, dst
@@ -186,14 +195,17 @@ class FileQueueAdapter(QueueInterface):
         reason: str,
         answer: AnswerPayload | None = None,
         feedback: FeedbackPayload | None = None,
+        kind: ReviewKind = "judge",
     ) -> Path:
         record = {
             "query_id": query_id,
+            "kind": kind,
             "reason": reason,
             "answer": answer.model_dump(mode="json") if answer else None,
             "feedback": feedback.model_dump(mode="json") if feedback else None,
         }
-        target = _safe_subdir_path(self.review_dir, query_id)
+        suffix = _REVIEW_SUFFIXES[kind]
+        target = _safe_subdir_path(self.review_dir, query_id, suffix=suffix)
         return atomic_write_json(target, json.dumps(record, ensure_ascii=False, indent=2))
 
     def record_cache_candidate(self, query_id: str, feedback: FeedbackPayload) -> Path:

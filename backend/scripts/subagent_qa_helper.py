@@ -138,6 +138,13 @@ def submit_subagent_answer(
     )
     validated = JudgeValidator(settings.similarity_analogy_threshold).validate(draft, ctx)
     queue.complete_query(validated)
+    if not validated.judge_passed:
+        queue.quarantine_review(
+            query_id=query_id,
+            reason="; ".join(validated.judge_reasons) or "judge_failed",
+            answer=validated,
+            kind="judge",
+        )
 
     url = f"{base_url.rstrip('/')}/api/v1/internal/qa/{query_id}/stream"
     headers = {"X-Internal-Token": settings.internal_api_token}

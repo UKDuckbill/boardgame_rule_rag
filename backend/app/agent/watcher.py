@@ -111,7 +111,7 @@ class LocalQaProcessor:
             if cached_answer is not None:
                 logger.info("Semantic cache hit for query %s", query.query_id)
                 await asyncio.to_thread(self.queue.complete_query, cached_answer)
-                await self._stream_to_internal_api(cached_answer)
+                await self._deliver_stream_best_effort(cached_answer)
                 return cached_answer
 
             context = await asyncio.to_thread(self.synthesizer.retrieve, query)
@@ -133,9 +133,10 @@ class LocalQaProcessor:
                     query.query_id,
                     "; ".join(validated.judge_reasons) or "judge_failed",
                     validated,
+                    kind="judge",
                 )
 
-            await self._stream_to_internal_api(validated)
+            await self._deliver_stream_best_effort(validated)
             return validated
         except Exception as exc:
             logger.exception("Processing failed for query %s", query_id)
@@ -144,10 +145,22 @@ class LocalQaProcessor:
                     self.queue.quarantine_review,
                     query.query_id,
                     f"worker_error: {type(exc).__name__}: {exc}",
+                    kind="worker",
                 )
             raise
         finally:
             self._in_flight.discard(query_id)
+
+    async def _deliver_stream_best_effort(self, answer: AnswerPayload) -> None:
+        """Broadcast SSE chunks via internal API without losing durable outbox state on failure."""
+        try:
+            await self._stream_to_internal_api(answer)
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Internal stream callback failed for completed query %s (outbox preserved): %s",
+                answer.query_id,
+                exc,
+            )
 
     async def _stream_to_internal_api(self, answer: AnswerPayload) -> None:
         url = f"{self.base_url}/api/v1/internal/qa/{answer.query_id}/stream"

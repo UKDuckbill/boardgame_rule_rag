@@ -39,7 +39,11 @@ def run_batch_cache_promotion(
     positive_ids = (
         {p.stem for p in candidates_dir.glob("*.json")} if candidates_dir.exists() else set()
     )
-    rejected_ids = {p.stem for p in review_dir.glob("*.json")} if review_dir.exists() else set()
+    rejected_ids = (
+        {p.name.split(".", 1)[0] for p in review_dir.glob("*.json")}
+        if review_dir.exists()
+        else set()
+    )
 
     question_counts: Counter[tuple[str, int, str]] = Counter()
     queries_by_id: dict[str, QueryPayload] = {}

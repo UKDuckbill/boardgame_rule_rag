@@ -20,20 +20,12 @@ async def push_internal_stream_chunk(
     body: StreamChunkPayload,
     container: ContainerDep,
 ) -> InternalAck:
-    """Receive progressive chunk or terminal AnswerPayload from local watcher/subagent."""
+    """Broadcast progressive chunk or terminal AnswerPayload to connected SSE listeners."""
     if body.query_id != query_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Path query_id does not match payload query_id",
         )
-    if body.is_final and body.answer is not None:
-        container.queue.complete_query(body.answer)
-        if not body.answer.judge_passed:
-            container.queue.quarantine_review(
-                query_id=query_id,
-                reason="; ".join(body.answer.judge_reasons) or "judge_failed",
-                answer=body.answer,
-            )
     await container.broker.publish_chunk(body)
     return InternalAck(ok=True, query_id=query_id, is_final=body.is_final)
 
@@ -44,18 +36,11 @@ async def complete_internal_query(
     body: AnswerPayload,
     container: ContainerDep,
 ) -> InternalAck:
-    """Single-shot completion callback for subagents that write outbox directly."""
+    """Broadcast terminal AnswerPayload after worker commits queue outbox state."""
     if body.query_id != query_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Path query_id does not match payload query_id",
-        )
-    container.queue.complete_query(body)
-    if not body.judge_passed:
-        container.queue.quarantine_review(
-            query_id=query_id,
-            reason="; ".join(body.judge_reasons) or "judge_failed",
-            answer=body,
         )
     await container.broker.publish_complete(body)
     return InternalAck(ok=True, query_id=query_id, is_final=True)
