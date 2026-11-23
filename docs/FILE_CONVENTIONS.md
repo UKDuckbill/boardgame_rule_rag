@@ -30,9 +30,13 @@
    - 공식 FAQ(`Ruling`)는 `CLARIFIES` 엣지로 연결하고 가능한 경우 `source_url` 기입
    - 모든 핵심 노드는 `GROUNDED_IN` 엣지로 `page_number`가 있는 `RuleChunk`에 연결
    - 타 게임과 비유 연결(`SIMILAR_TO`) 시 `similarity`와 `delta_note`를 함께 작성
-4. **자동 검증 실행**
+4. **상세 고도화(`recipe_version >= 2.0.0`) & QA 체크리스트 준수**
+   - 드래프트, 시작 자원, 초기 배치, 전 챕터 `overlay_refs`, `ko`/`en` 이중언어 필드, BBox 텍스트 혼입 방지 및 테이블탑 라벨 겹침 점검은 [`docs/RECIPE_QA_CHECKLIST.md`](RECIPE_QA_CHECKLIST.md) 를 따른다.
+   - `recipe_version >= 2.0.0` 레시피는 `test_recipes_and_ontology.py` 에서 한·영 누락 및 챕터별 `overlay_refs` 누락을 자동 차단한다.
+5. **자동 검증 실행**
    ```bash
    uv run pytest backend/tests/test_recipes_and_ontology.py -v
+   cd frontend && pnpm test
    ```
 
 ---

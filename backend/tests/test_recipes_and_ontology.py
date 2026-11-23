@@ -206,3 +206,66 @@ def test_rulebook_page_numbers_within_reference_pdf() -> None:
                 f"{node.game_id}/{node.node_id}: page_number={node.page_number} "
                 f"> total_pages={recipe.official_pdf.total_pages}"
             )
+
+
+def _major_version(version_str: str) -> int:
+    head = version_str.split(".", 1)[0]
+    return int(head) if head.isdigit() else 1
+
+
+def test_v2_detailed_recipes_bilingual_and_overlay_completeness() -> None:
+    """Enforce bilingual ko/en fields and per-chapter visual overlays on v2+ detailed recipes."""
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    repo = InMemoryGraphRepository.from_directory(DATA_DIR / "ontology")
+    v2_recipes = [r for r in catalog.list_recipes() if _major_version(r.recipe_version) >= 2]
+    assert any(r.game_id == "age_of_innovation" for r in v2_recipes)
+
+    for recipe in v2_recipes:
+        assert recipe.tagline_en and recipe.tagline_en.strip(), (
+            f"{recipe.game_id}: missing tagline_en"
+        )
+        assert recipe.official_pdf.notes_en and recipe.official_pdf.notes_en.strip(), (
+            f"{recipe.game_id}: missing official_pdf.notes_en"
+        )
+
+        for ch in recipe.chapters:
+            assert ch.title_en and ch.title_en.strip(), (
+                f"{recipe.game_id}/{ch.chapter_id}: missing title_en"
+            )
+            assert ch.summary_en and ch.summary_en.strip(), (
+                f"{recipe.game_id}/{ch.chapter_id}: missing summary_en"
+            )
+            chapter_overlays = sum(len(st.overlay_refs) for st in ch.steps)
+            assert chapter_overlays >= 1, (
+                f"{recipe.game_id}/{ch.chapter_id}: missing overlay_ref for crop view"
+            )
+
+            for st in ch.steps:
+                assert st.title_en and st.title_en.strip(), (
+                    f"{recipe.game_id}/{st.step_id}: missing title_en"
+                )
+                assert st.subtitle_dense_en and st.subtitle_dense_en.strip(), (
+                    f"{recipe.game_id}/{st.step_id}: missing subtitle_dense_en"
+                )
+                assert st.subtitle_concise_en and st.subtitle_concise_en.strip(), (
+                    f"{recipe.game_id}/{st.step_id}: missing subtitle_concise_en"
+                )
+                for ref in st.overlay_refs:
+                    assert ref.label_en and ref.label_en.strip(), (
+                        f"{recipe.game_id}/{st.step_id}/{ref.ref_id}: missing label_en"
+                    )
+                    assert (
+                        ref.fallback_icon.short_label_en
+                        and ref.fallback_icon.short_label_en.strip()
+                    ), f"{recipe.game_id}/{st.step_id}/{ref.ref_id}: missing short_label_en"
+                for arrow in st.action_arrows:
+                    assert arrow.label_en and arrow.label_en.strip(), (
+                        f"{recipe.game_id}/{st.step_id}: action_arrow missing label_en"
+                    )
+
+        for node in repo._nodes.values():
+            if node.game_id == recipe.game_id:
+                assert node.title_en and node.title_en.strip(), f"{node.node_id}: missing title_en"
+                assert node.description_en and node.description_en.strip(), (
+                    f"{node.node_id}: missing description_en"
+                )
