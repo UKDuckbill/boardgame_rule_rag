@@ -5,7 +5,7 @@ from app.agent.judge import JudgeValidator
 from app.agent.retriever import LocalGraphRagSynthesizer
 from app.core.recipes import RecipeCatalog
 from app.graph.memory_repo import InMemoryGraphRepository
-from app.schemas.qa import DensityMode, PlayedGameEntry, QueryPayload, SkillLevel
+from app.schemas.qa import DensityMode, Locale, PlayedGameEntry, QueryPayload, SkillLevel
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 ONTOLOGY_DIR = DATA_DIR / "ontology"
@@ -304,3 +304,65 @@ def test_bilingual_en_qa_synthesis_and_judge_citation_validation() -> None:
     assert "### Sources" in validated.rendered_markdown
     assert "Take Gem Tokens" in validated.rendered_markdown
     assert any(c.label == "Minimum 4 Gems for Taking 2 of Same Color" for c in validated.citations)
+
+
+def test_age_of_innovation_bilingual_detailed_qa() -> None:
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synthesizer = LocalGraphRagSynthesizer(repo, similarity_threshold=0.72)
+    judge = JudgeValidator(similarity_threshold=0.72)
+
+    scenarios: list[tuple[Locale, int, list[str], str, str]] = [
+        (
+            "en",
+            2,
+            ["aoi:mech:end_scoring", "aoi:exc:two_player_dummy_scoring"],
+            "How does the 2-player dummy faction advance on science tracks and score?",
+            "Key",
+        ),
+        (
+            "ko",
+            2,
+            ["aoi:mech:end_scoring", "aoi:exc:two_player_dummy_scoring"],
+            "2인 게임에서 가상 세력 더미는 열쇠 없이도 8레벨에 가나요?",
+            "열쇠",
+        ),
+        (
+            "en",
+            4,
+            ["aoi:mech:building_upgrades", "aoi:exc:adjacent_guild_discount"],
+            "When does upgrading a Workshop to a Guild cost 3 Coins instead of 6?",
+            "3",
+        ),
+        (
+            "en",
+            4,
+            ["aoi:mech:book_innovation", "aoi:exc:innovation_no_palace_cost"],
+            "Do I pay extra Coins to develop an Innovation without a Palace?",
+            "5 Coins",
+        ),
+        (
+            "ko",
+            3,
+            ["aoi:mech:send_scholar", "aoi:exc:city_key_level8"],
+            "과학 트랙 8레벨에 올라가려면 도시 열쇠가 꼭 필요한가요?",
+            "도시 열쇠",
+        ),
+    ]
+
+    for idx, (locale, pc, linked, question, expected_term) in enumerate(scenarios):
+        q = QueryPayload(
+            query_id=f"q-aoi-{idx}",
+            created_at=datetime.now(UTC),
+            game_id="age_of_innovation",
+            player_count=pc,
+            slide_id="aoi_test",
+            linked_node_ids=linked,
+            density_mode=DensityMode.DENSE,
+            locale=locale,
+            question=question,
+        )
+        ctx = synthesizer.retrieve(q)
+        ans = judge.validate(synthesizer.synthesize(q, ctx), ctx)
+        assert ans.judge_passed is True, f"{question}: {ans.judge_reasons}"
+        assert expected_term in ans.rendered_markdown
+        assert len(ans.citations) >= 1

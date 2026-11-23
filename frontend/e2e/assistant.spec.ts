@@ -135,4 +135,39 @@ test.describe("Boardgame Assistant E2E", () => {
     await expect(page.getByText(/4인 풀 세팅에서는/)).toBeVisible();
     await context.setOffline(false);
   });
+
+  test("Age of Innovation KO/EN toggle translates rules, components, and English Q&A", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name.includes("mobile")) {
+      test.skip();
+    }
+
+    await page.goto("/games/age-of-innovation");
+    await expect(page.getByRole("heading", { name: "혁신의 시대" })).toBeVisible();
+
+    // Switch to 2P and verify Korean 2-player dummy step appears under Setup
+    await page.getByRole("button", { name: "2인", exact: true }).click();
+    await expect(page.getByRole("button", { name: /가상 세력\(더미\) 배치/ })).toBeVisible();
+
+    // Switch language to English via KO | EN toggle
+    await page.getByRole("button", { name: "en", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Age of Innovation" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /2-Player Only: Non-Player Faction Setup/ }),
+    ).toBeVisible();
+
+    // Navigate to Setup -> 2P Non-Player Faction step and check localized component + Q&A
+    await page.getByRole("button", { name: /2-Player Only: Non-Player Faction Setup/ }).click();
+    await expect(page.getByText(/unused color and place 1 Scholar/i)).toBeVisible();
+
+    await page.getByRole("button", { name: "Ask Slide Q&A" }).click();
+    await page
+      .getByPlaceholder("Ask a rule question about the current slide...")
+      .fill("Does the 2-player dummy faction need a City Key for Level 8?");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+
+    await expect(page.getByText(/Core Mechanics/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Format Verified/)).toBeVisible();
+  });
 });
