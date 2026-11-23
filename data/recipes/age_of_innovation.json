@@ -42,7 +42,7 @@
               "ref_id": "aoi_ref_books",
               "component_id": "aoi:comp:books",
               "label": "4색 책 자원 (48개)",
-              "label_en": "Colored Books (48x)",
+              "label_en": "Books (48x)",
               "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
               "placement": { "x": 0.36, "y": 0.42, "w": 0.14, "h": 0.10, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "4색 48개", "count_badge_en": "48x Books" },
               "fallback_icon": { "shape": "tile", "color_hex": "#0284C7", "short_label": "책 48개", "short_label_en": "Books", "quantity_label": "4색", "quantity_label_en": "4 Colors" }
@@ -51,7 +51,7 @@
               "ref_id": "aoi_ref_innov_tiles",
               "component_id": "aoi:comp:innovation_tiles",
               "label": "혁신 타일 (18종 중 6장)",
-              "label_en": "Innovation Tiles (6 of 18)",
+              "label_en": "Innovations",
               "source_bbox": { "page_index": 2, "x": 0.064, "y": 0.058, "w": 0.375, "h": 0.125, "blend_mode": "normal" },
               "placement": { "x": 0.58, "y": 0.42, "w": 0.22, "h": 0.13, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
               "fallback_icon": { "shape": "tile", "color_hex": "#D97706", "short_label": "혁신 타일", "short_label_en": "Innovations", "quantity_label": "18종", "quantity_label_en": "18 Types" }

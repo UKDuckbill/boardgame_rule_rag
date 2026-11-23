@@ -155,6 +155,27 @@ class RecommendRequest(BaseModel):
     locale: Locale = "ko"
 
 
+class SlideAnchorRequest(BaseModel):
+    """Request payload to resolve per-node SIMILAR_TO analogy anchors for a game."""
+
+    game_id: str = Field(min_length=1, max_length=64)
+    node_ids: list[str] = Field(default_factory=list, max_length=128)
+    player_profile: list[PlayedGameEntry] = Field(default_factory=list, max_length=100)
+    locale: Locale = "ko"
+
+
+class SlideAnchorItem(BaseModel):
+    """Cross-game analogy card rendered inline inside SlideViewer for known games."""
+
+    source_node_id: str
+    anchor_game_id: str
+    anchor_game_title: str
+    anchor_node_id: str
+    anchor_node_title: str
+    similarity: float = Field(ge=0.0, le=1.0)
+    delta_note: str | None = None
+
+
 class RecommendationItem(BaseModel):
     """Ranked boardgame recommendation with shared CanonicalMechanics."""
 

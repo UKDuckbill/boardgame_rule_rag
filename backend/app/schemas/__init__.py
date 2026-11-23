@@ -15,6 +15,8 @@ from app.schemas.qa import (
     RecommendationItem,
     RecommendRequest,
     SkillLevel,
+    SlideAnchorItem,
+    SlideAnchorRequest,
     StreamChunkPayload,
     StructuredAnswer,
 )
@@ -71,6 +73,8 @@ __all__ = [
     "RecommendRequest",
     "RecommendationItem",
     "SkillLevel",
+    "SlideAnchorItem",
+    "SlideAnchorRequest",
     "SlideStep",
     "StreamChunkPayload",
     "StructuredAnswer",

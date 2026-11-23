@@ -68,6 +68,16 @@ class GraphRepository(ABC):
         """Execute 1-hop OVERRIDES/CLARIFIES priority lookup + keyword hybrid retrieval."""
 
     @abstractmethod
+    def get_slide_anchors(
+        self,
+        game_id: str,
+        node_ids: list[str],
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float = 0.72,
+    ) -> dict[str, AnchorMatch]:
+        """Return the highest-priority SIMILAR_TO AnchorMatch per source node_id."""
+
+    @abstractmethod
     def recommend_games(
         self,
         played_game_ids: list[str],

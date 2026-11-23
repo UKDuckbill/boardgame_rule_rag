@@ -164,6 +164,21 @@ class InMemoryGraphRepository(GraphRepository):
             anchor_match=anchor_match,
         )
 
+    def get_slide_anchors(
+        self,
+        game_id: str,
+        node_ids: list[str],
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float = 0.72,
+    ) -> dict[str, AnchorMatch]:
+        """Resolve best SIMILAR_TO anchor per node_id matching player_profile."""
+        return self._collect_node_anchors(
+            game_id=game_id,
+            candidate_source_ids=node_ids,
+            player_profile=player_profile,
+            similarity_threshold=similarity_threshold,
+        )
+
     def _find_best_anchor(
         self,
         game_id: str,
@@ -171,12 +186,39 @@ class InMemoryGraphRepository(GraphRepository):
         player_profile: list[PlayedGameEntry],
         similarity_threshold: float,
     ) -> AnchorMatch | None:
-        if not player_profile:
+        matches = self._collect_node_anchors(
+            game_id=game_id,
+            candidate_source_ids=candidate_source_ids,
+            player_profile=player_profile,
+            similarity_threshold=similarity_threshold,
+        )
+        if not matches:
             return None
-
         profile_by_game = {entry.game_id: entry for entry in player_profile}
         best_match: AnchorMatch | None = None
         best_rank: tuple[int, float] = (-1, -1.0)
+        for match in matches.values():
+            entry = profile_by_game.get(match.anchor_game_id)
+            skill_weight = 2 if entry and entry.skill_level == SkillLevel.MASTERED else 1
+            rank = (skill_weight, match.similarity)
+            if rank > best_rank:
+                best_rank = rank
+                best_match = match
+        return best_match
+
+    def _collect_node_anchors(
+        self,
+        game_id: str,
+        candidate_source_ids: list[str],
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float,
+    ) -> dict[str, AnchorMatch]:
+        if not player_profile or not candidate_source_ids:
+            return {}
+
+        profile_by_game = {entry.game_id: entry for entry in player_profile}
+        by_source: dict[str, AnchorMatch] = {}
+        best_ranks: dict[str, tuple[int, float]] = {}
 
         for nid in dict.fromkeys(candidate_source_ids):
             if nid not in self._graph:
@@ -202,9 +244,10 @@ class InMemoryGraphRepository(GraphRepository):
                 # Prefer MASTERED ("잘 앎") over PLAYED ("해봄"), then higher similarity
                 skill_weight = 2 if profile_entry.skill_level == SkillLevel.MASTERED else 1
                 rank = (skill_weight, sim)
-                if rank > best_rank:
-                    best_rank = rank
-                    best_match = AnchorMatch(
+                prev_rank = best_ranks.get(nid, (-1, -1.0))
+                if rank > prev_rank:
+                    best_ranks[nid] = rank
+                    by_source[nid] = AnchorMatch(
                         source_node=src_node,
                         anchor_node=dst_node,
                         anchor_game_id=dst_node.game_id,
@@ -213,7 +256,7 @@ class InMemoryGraphRepository(GraphRepository):
                         delta_note_en=edge.delta_note_en,
                     )
 
-        return best_match
+        return by_source
 
     def recommend_games(
         self,

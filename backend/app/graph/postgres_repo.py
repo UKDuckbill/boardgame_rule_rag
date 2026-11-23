@@ -379,6 +379,23 @@ class PostgresGraphRepository(GraphRepository):
             anchor_match=anchor_match,
         )
 
+    def get_slide_anchors(
+        self,
+        game_id: str,
+        node_ids: list[str],
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float = 0.72,
+    ) -> dict[str, AnchorMatch]:
+        if not player_profile or not node_ids:
+            return {}
+        with self._connection() as conn, conn.cursor() as cur:
+            return self._collect_node_anchors(
+                cur=cur,
+                candidate_ids=list(dict.fromkeys(node_ids)),
+                player_profile=player_profile,
+                similarity_threshold=similarity_threshold,
+            )
+
     def _find_best_anchor(
         self,
         cur: psycopg.Cursor[Any],
@@ -386,11 +403,36 @@ class PostgresGraphRepository(GraphRepository):
         player_profile: list[PlayedGameEntry],
         similarity_threshold: float,
     ) -> AnchorMatch | None:
-        if not player_profile or not candidate_ids:
+        matches = self._collect_node_anchors(
+            cur=cur,
+            candidate_ids=candidate_ids,
+            player_profile=player_profile,
+            similarity_threshold=similarity_threshold,
+        )
+        if not matches:
             return None
         profile_map = {p.game_id: p for p in player_profile}
         best: AnchorMatch | None = None
         best_rank: tuple[int, float] = (-1, -1.0)
+        for match in matches.values():
+            profile_entry = profile_map.get(match.anchor_game_id)
+            skill_w = 2 if profile_entry and profile_entry.skill_level == SkillLevel.MASTERED else 1
+            rank = (skill_w, match.similarity)
+            if rank > best_rank:
+                best_rank = rank
+                best = match
+        return best
+
+    def _collect_node_anchors(
+        self,
+        cur: psycopg.Cursor[Any],
+        candidate_ids: list[str],
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float,
+    ) -> dict[str, AnchorMatch]:
+        if not player_profile or not candidate_ids:
+            return {}
+        profile_map = {p.game_id: p for p in player_profile}
         matched_edges: list[tuple[str, str, float, str | None, str | None]] = []
 
         for nid in candidate_ids:
@@ -420,12 +462,14 @@ class PostgresGraphRepository(GraphRepository):
                 matched_edges.append((nid, target_id, sim, delta, delta_en))
 
         if not matched_edges:
-            return None
+            return {}
 
         # Batch-load all endpoint nodes on the existing cursor to avoid nested DB connections
         endpoint_ids = [item[0] for item in matched_edges] + [item[1] for item in matched_edges]
         nodes_map = self._fetch_nodes_map(cur, endpoint_ids)
 
+        by_source: dict[str, AnchorMatch] = {}
+        best_ranks: dict[str, tuple[int, float]] = {}
         for nid, target_id, sim, delta, delta_en in matched_edges:
             target_node = nodes_map.get(target_id)
             src_node = nodes_map.get(nid)
@@ -436,9 +480,9 @@ class PostgresGraphRepository(GraphRepository):
                 continue
             skill_w = 2 if profile_entry.skill_level == SkillLevel.MASTERED else 1
             rank = (skill_w, sim)
-            if rank > best_rank:
-                best_rank = rank
-                best = AnchorMatch(
+            if rank > best_ranks.get(nid, (-1, -1.0)):
+                best_ranks[nid] = rank
+                by_source[nid] = AnchorMatch(
                     source_node=src_node,
                     anchor_node=target_node,
                     anchor_game_id=target_node.game_id,
@@ -446,7 +490,7 @@ class PostgresGraphRepository(GraphRepository):
                     delta_note=delta,
                     delta_note_en=delta_en,
                 )
-        return best
+        return by_source
 
     def recommend_games(
         self,

@@ -146,13 +146,18 @@ test.describe("Boardgame Assistant E2E", () => {
     await page.goto("/games/age-of-innovation");
     await expect(page.getByRole("heading", { name: "혁신의 시대" })).toBeVisible();
 
+    // Selecting Gaia Project in Known Games immediately renders inline comparison inside Subtitle Guide
+    await page.getByRole("button", { name: /가이아 프로젝트/ }).click();
+    await expect(page.getByLabel("아는 게임 기준 비교 설명")).toContainText("가이아 프로젝트");
+
     // Switch to 2P and verify Korean 2-player dummy step appears under Setup
     await page.getByRole("button", { name: "2인", exact: true }).click();
     await expect(page.getByRole("button", { name: /가상 세력\(더미\) 배치/ })).toBeVisible();
 
-    // Switch language to English via KO | EN toggle
+    // Switch language to English via KO | EN toggle -> inline comparison translates too
     await page.getByRole("button", { name: "en", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Age of Innovation" })).toBeVisible();
+    await expect(page.getByLabel("Anchor game comparison")).toContainText("Gaia Project");
     await expect(
       page.getByRole("button", { name: /2-Player Only: Non-Player Faction Setup/ }),
     ).toBeVisible();

@@ -6,7 +6,9 @@
       "node_type": "SetupStep",
       "game_id": "gaia_project",
       "title": "2인 7섹터 지도 및 5부스터 세팅",
+      "title_en": "2-Player 7-Sector Space Map & 5 Boosters",
       "description": "2인 게임에서는 1~7번 우주 섹터만 사용하고 8~10번 섹터는 제거합니다.",
+      "description_en": "In 2-player games, use only Space Sectors 1-7 and remove Sectors 8-10.",
       "player_counts": [2],
       "page_number": 4
     },
@@ -15,7 +17,9 @@
       "node_type": "SetupStep",
       "game_id": "gaia_project",
       "title": "3~4인 10섹터 지도 세팅",
+      "title_en": "3-4P 10-Sector Map & Snake Mine Setup",
       "description": "3~4인 게임에서는 1~10번 우주 섹터 전체와 인원수+3장의 부스터를 사용합니다.",
+      "description_en": "In 3-4P games, use all 10 Sectors, players+3 Round Boosters, and snake-draft initial Mines.",
       "player_counts": [3, 4],
       "page_number": 4
     },
@@ -24,7 +28,9 @@
       "node_type": "GameMechanic",
       "game_id": "gaia_project",
       "title": "3단 파워 그릇 & 수동 충전",
+      "title_en": "3-Bowl Power Cycle & Passive Charge",
       "description": "1→2→3번 그릇 순환과 인접 2칸 이내 건물 건설 시 수동 파워 충전을 수행합니다.",
+      "description_en": "Cycle tokens Bowl I -> II -> III and leech Power when opponents build within range 2.",
       "canonical_mechanic_id": "cm:variable_player_powers",
       "page_number": 12
     },
@@ -33,7 +39,9 @@
       "node_type": "GameMechanic",
       "game_id": "gaia_project",
       "title": "가이아 프로젝트 & 가이아 구역",
+      "title_en": "Terraforming, Research Tracks & Gaia Area",
       "description": "필요 파워를 가이아 구역으로 이동시켜 차원 변형 행성에 가이아 포머를 배치하고 다음 라운드 가이아 단계에 복귀시킵니다.",
+      "description_en": "Use Ore-paid Terraforming steps, 6 Research Tracks (Knowledge), and Gaiaformers in the Gaia area.",
       "canonical_mechanic_id": "cm:tech_tree",
       "page_number": 10
     },
@@ -42,7 +50,9 @@
       "node_type": "GameMechanic",
       "game_id": "gaia_project",
       "title": "위성 연결 및 연방 형성",
+      "title_en": "Satellites & Forming Federations",
       "description": "건물 파워 합 7 이상을 위성으로 연결하고 각 위성당 파워 토큰 1개씩 영구 제거해 연방 타일을 받습니다.",
+      "description_en": "Connect buildings totaling 7+ Power via Satellites (discarding 1 token each) to gain a Federation token.",
       "canonical_mechanic_id": "cm:area_control",
       "page_number": 12
     },
@@ -51,7 +61,9 @@
       "node_type": "GameMechanic",
       "game_id": "gaia_project",
       "title": "최종 점수 타일 & 기술 트랙 정산",
+      "title_en": "Final Scoring Tiles & Research Scoring",
       "description": "최종 점수 타일 2종 순위 + 기술 트랙 3단계부터 칸당 4점 + 잔여 자원 3개당 1점을 더합니다.",
+      "description_en": "Score 2 variable Final Scoring tiles plus 4 VP/step above Level 2 on Research tracks and 3:1 resources.",
       "page_number": 17
     },
     {
@@ -59,7 +71,9 @@
       "node_type": "ExceptionRule",
       "game_id": "gaia_project",
       "title": "테라너스 종족 가이아 구역 2번 그릇 복귀 예외",
+      "title_en": "Gaia Phase & Terrans Bowl II Return",
       "description": "일반 종족은 가이아 단계에 가이아 구역 토큰이 1번 그릇으로 돌아가지만, 테라너스 종족은 2번 그릇으로 돌아갑니다.",
+      "description_en": "During the Gaia Phase, Gaia area tokens return to Bowl I (or Bowl II for Terrans).",
       "page_number": 10
     },
     {
@@ -67,7 +81,9 @@
       "node_type": "Ruling",
       "game_id": "gaia_project",
       "title": "QIC 항해 거리 +2 중복 사용 가능",
+      "title_en": "Navigation Track & QIC +2 Range Boosts",
       "description": "한 개척 액션에서 여러 개의 QIC를 지불해 항해 거리를 +2씩 여러 번 늘릴 수 있습니다(단, 가이아 포머가 이미 있는 행성에는 추가 QIC 가이아 비용 불필요).",
+      "description_en": "Extend Navigation range via the Navigation track and spending multiple QICs (+2 range each).",
       "page_number": 11,
       "source_url": "https://www.feuerland-spiele.de/spiele/gaia_project.php"
     },

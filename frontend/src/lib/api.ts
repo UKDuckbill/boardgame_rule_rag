@@ -7,6 +7,8 @@ import type {
   FeedbackResponse,
   RecommendationItem,
   RecommendRequest,
+  SlideAnchorItem,
+  SlideAnchorRequest,
   SseChunkEvent,
   SseTimeoutEvent,
 } from "@/types/qa";
@@ -174,6 +176,27 @@ export async function fetchRecommendations(
     return [];
   }
   return (await res.json()) as RecommendationItem[];
+}
+
+export async function fetchSlideAnchors(
+  payload: SlideAnchorRequest,
+): Promise<Record<string, SlideAnchorItem>> {
+  if (payload.player_profile.length === 0 || payload.node_ids.length === 0) {
+    return {};
+  }
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/games/anchors`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      return {};
+    }
+    return (await res.json()) as Record<string, SlideAnchorItem>;
+  } catch {
+    return {};
+  }
 }
 
 export async function saveDevRecipe(recipe: GameRecipe): Promise<DevRecipeSaveResponse> {

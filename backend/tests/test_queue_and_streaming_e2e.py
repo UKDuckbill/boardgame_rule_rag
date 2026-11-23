@@ -734,3 +734,52 @@ async def test_bilingual_recommend_and_ask_endpoints(tmp_path: Path) -> None:
             (settings.queue_dir / "inbox" / f"{qid}.json").read_text(encoding="utf-8")
         )
         assert queued["locale"] == "en"
+
+        # Inline SlideViewer anchor resolution endpoint (/api/v1/games/anchors)
+        anchors_ko = await client.post(
+            "/api/v1/games/anchors",
+            json={
+                "game_id": "age_of_innovation",
+                "node_ids": [
+                    "aoi:mech:power_bowls",
+                    "aoi:mech:terraform_build",
+                    "aoi:setup:map_23p",
+                ],
+                "player_profile": [
+                    {
+                        "game_id": "gaia_project",
+                        "title": "가이아 프로젝트",
+                        "skill_level": "mastered",
+                        "play_count": 5,
+                    }
+                ],
+                "locale": "ko",
+            },
+        )
+        assert anchors_ko.status_code == 200
+        anchors_ko_data = anchors_ko.json()
+        assert "aoi:mech:power_bowls" in anchors_ko_data
+        assert "aoi:mech:terraform_build" in anchors_ko_data
+        assert "aoi:setup:map_23p" in anchors_ko_data
+        assert anchors_ko_data["aoi:mech:power_bowls"]["anchor_game_title"] == "가이아 프로젝트"
+
+        anchors_en = await client.post(
+            "/api/v1/games/anchors",
+            json={
+                "game_id": "age_of_innovation",
+                "node_ids": ["aoi:mech:power_bowls", "aoi:mech:terraform_build"],
+                "player_profile": [
+                    {
+                        "game_id": "gaia_project",
+                        "title": "Gaia Project",
+                        "skill_level": "played",
+                        "play_count": 2,
+                    }
+                ],
+                "locale": "en",
+            },
+        )
+        assert anchors_en.status_code == 200
+        anchors_en_data = anchors_en.json()
+        assert anchors_en_data["aoi:mech:power_bowls"]["anchor_game_title"] == "Gaia Project"
+        assert "Gaia Project" in (anchors_en_data["aoi:mech:power_bowls"]["delta_note"] or "")

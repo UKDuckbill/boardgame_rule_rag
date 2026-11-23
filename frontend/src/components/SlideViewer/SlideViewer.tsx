@@ -15,7 +15,9 @@ import { AiDisclosureBadge } from "@/components/AiDisclosureBadge";
 import { TabletopStage } from "@/components/CanvasOverlay/TabletopStage";
 import { useAssistant } from "@/context/AssistantContext";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
+import { fetchSlideAnchors } from "@/lib/api";
 import { formatPlayersCount, pickText } from "@/lib/i18n";
+import type { SlideAnchorItem } from "@/types/qa";
 import type { GameRecipe, GameSummary, SlideStep } from "@/types/recipe";
 
 interface SlideViewerProps {
@@ -128,6 +130,56 @@ export function SlideViewer({
     () => allGames.filter((g) => g.game_id !== recipe.game_id),
     [allGames, recipe.game_id],
   );
+
+  const allRecipeNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const ch of recipe.chapters) {
+      for (const st of ch.steps) {
+        for (const nid of st.linked_node_ids ?? []) {
+          ids.add(nid);
+        }
+      }
+    }
+    return Array.from(ids);
+  }, [recipe]);
+
+  const [anchorsByNode, setAnchorsByNode] = useState<Record<string, SlideAnchorItem>>({});
+
+  useEffect(() => {
+    let active = true;
+    if (player_profile.length === 0 || allRecipeNodeIds.length === 0) {
+      setAnchorsByNode({});
+      return () => {
+        active = false;
+      };
+    }
+    void fetchSlideAnchors({
+      game_id: recipe.game_id,
+      node_ids: allRecipeNodeIds,
+      player_profile,
+      locale,
+    }).then((res) => {
+      if (active) setAnchorsByNode(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [recipe.game_id, allRecipeNodeIds, player_profile, locale]);
+
+  const activeAnchors = useMemo<SlideAnchorItem[]>(() => {
+    if (!currentItem) return [];
+    const seen = new Set<string>();
+    const list: SlideAnchorItem[] = [];
+    for (const nid of currentItem.step.linked_node_ids ?? []) {
+      const match = anchorsByNode[nid];
+      if (!match) continue;
+      const dedupeKey = `${match.anchor_game_id}:${match.anchor_node_id}:${match.delta_note ?? ""}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      list.push(match);
+    }
+    return list.sort((a, b) => b.similarity - a.similarity).slice(0, 2);
+  }, [currentItem, anchorsByNode]);
 
   const activeStepsOnly = useMemo(() => flatSteps.map((item) => item.step), [flatSteps]);
 
@@ -375,6 +427,37 @@ export function SlideViewer({
             <p className="min-h-[3.5rem] text-base font-medium leading-relaxed text-slate-50 sm:text-lg">
               {subtitleText}
             </p>
+
+            {activeAnchors.length > 0 ? (
+              <div
+                aria-label={isEn ? "Anchor game comparison" : "아는 게임 기준 비교 설명"}
+                className="mt-3 space-y-2 rounded-xl border border-sky-500/35 bg-sky-950/35 p-3"
+              >
+                {activeAnchors.map((anchor) => (
+                  <div
+                    key={`${anchor.source_node_id}-${anchor.anchor_node_id}`}
+                    className="space-y-1 text-xs leading-relaxed text-slate-200"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-sky-300">
+                      <Compass className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isEn
+                          ? `Compared with ${anchor.anchor_game_title} ("${anchor.anchor_node_title}")`
+                          : `내가 아는 《${anchor.anchor_game_title}》 '${anchor.anchor_node_title}' 기준 비교`}
+                      </span>
+                      <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                        {isEn
+                          ? `${Math.round(anchor.similarity * 100)}% similar`
+                          : `유사도 ${Math.round(anchor.similarity * 100)}%`}
+                      </span>
+                    </div>
+                    {anchor.delta_note ? (
+                      <p className="text-slate-200">{anchor.delta_note}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
               <div className="flex flex-wrap gap-1">

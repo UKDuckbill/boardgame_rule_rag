@@ -460,6 +460,86 @@
       "similarity": 0.79,
       "delta_note": "가이아 프로젝트는 가변 최종 목표 2종과 3레벨+ 트랙 칸당 점수를 쓰지만, 혁신의 시대는 고정 영역 네트워크 순위(18/12/6)와 4대 과학 트랙 순위(8/4/2), 5원당 1점을 사용합니다.",
       "delta_note_en": "Unlike Gaia Project's variable Final Scoring tiles and 4-VP/step research tracks, Age of Innovation awards fixed 18/12/6 Area majority, 8/4/2 majority per Science track (Level 0 = 0 VP), and 1 VP per 5 Coins."
+    },
+    {
+      "source_id": "aoi:setup:map_23p",
+      "target_id": "gp:setup:map_2p",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.78,
+      "delta_note": "가이아 프로젝트는 2인 시 7섹터 조립 우주 지도를 쓰지만 오토마 없이 빈 보드로도 2인 플레이가 가능합니다. 혁신의 시대는 고정 양면 지도(1~3인면)를 쓰고 2인에서는 가상 세력(학자·상태마커 Lv.2 + 비공개 영역 타일)이 과학·영역 순위에 개입합니다.",
+      "delta_note_en": "Unlike Gaia Project's modular 7-sector 2P map without a built-in dummy track scorer, Age of Innovation uses a fixed 1-3P board side and adds a non-player Faction (starting at Lv.2 + hidden Area tile) to compete in final rankings."
+    },
+    {
+      "source_id": "aoi:setup:map_45p",
+      "target_id": "gp:setup:map_34p",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.78,
+      "delta_note": "가이아 프로젝트는 10개 우주 섹터로 최대 4인까지 지원하지만, 혁신의 시대는 3~5인용 고정 지도면을 사용해 최대 5인까지 플레이할 수 있습니다.",
+      "delta_note_en": "Where Gaia Project uses all 10 modular space sectors for up to 4 players, Age of Innovation uses the fixed 3-5P map side and supports up to 5 players."
+    },
+    {
+      "source_id": "aoi:setup:draft_distribution",
+      "target_id": "gp:mech:power_bowls",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.76,
+      "delta_note": "가이아 프로젝트는 7개 고정 양면 종족 보드 중 하나를 고르지만, 혁신의 시대는 [지형 기획 보드 + 종족 타일 + 궁전 능력 + 보너스 타일]을 매 판 자유롭게 조합·드래프트합니다.",
+      "delta_note_en": "Instead of Gaia Project's fixed double-sided faction boards, Age of Innovation lets players pair or draft a Terrain Planning Display, Faction tile, Palace ability, and Round Bonus separately."
+    },
+    {
+      "source_id": "aoi:setup:starting_workshops",
+      "target_id": "gp:setup:map_34p",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.82,
+      "delta_note": "가이아 프로젝트의 초기 광산 스네이크 배치(정순 1개 → 역순 2번째, Xenos/Ivits 예외)와 방식이 같습니다. 혁신의 시대에서는 Monks(수도승·대학 1채), Omar(중립 타워 추가), Desert(무료 1삽) 시작 예외만 다릅니다.",
+      "delta_note_en": "Follows the same forward-then-reverse snake placement as Gaia Project's starting Mines, swapping Gaia's Xenos/Ivits exceptions for Monks (University only), Omar (+Neutral Tower), and Desert (+1 free Spade)."
+    },
+    {
+      "source_id": "aoi:mech:terraform_build",
+      "target_id": "gp:mech:gaia_forming",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.81,
+      "delta_note": "가이아 프로젝트는 광석(Ore)으로 삽을 사고 차원변형 행성에 가이아 포머를 보내지만, 혁신의 시대는 도구(Tools)로 삽을 사서 7지형 원판 기준 테라포밍을 하며 가이아 포밍이 없습니다.",
+      "delta_note_en": "Replaces Gaia Project's Ore-paid Terraforming and Gaiaformers on Transdim planets with Tool-paid Spades along the 7-terrain Terraforming Circle and no Gaia area."
+    },
+    {
+      "source_id": "aoi:mech:building_upgrades",
+      "target_id": "gp:mech:power_bowls",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.86,
+      "delta_note": "건물 업그레이드 트리(광산→교역소→연구소→의회/아카데미 vs 작업장→길드→궁전/학교→대학)와 타인 인접 시 교역소/길드 반값 할인(6→3코인)은 동일하지만, 혁신의 시대는 학교/대학 건설 시 기술 타일 대신 12종 자질(Competency) 타일을 선택합니다.",
+      "delta_note_en": "Mirrors Gaia Project's 4-tier upgrade tree and 6->3 Coin discount near opponents (Mine->TS vs Workshop->Guild), except Schools/Universities grant 12 shared Competency tiles instead of Tech tiles."
+    },
+    {
+      "source_id": "aoi:mech:sailing_terraforming",
+      "target_id": "gp:ruling:qic_navigation_range",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.80,
+      "delta_note": "가이아 프로젝트는 항해 트랙과 일회성 QIC(+2거리)로 성간 거리를 늘리지만, 혁신의 시대는 기획 보드의 항해 트랙과 다리(3파워)로 강을 건너며 QIC가 없습니다.",
+      "delta_note_en": "Replaces Gaia Project's Navigation track + QIC range boosts with a personal Sailing track for river hexes plus permanent Bridges (3 Power) for direct adjacency."
+    },
+    {
+      "source_id": "aoi:mech:book_innovation",
+      "target_id": "gp:mech:gaia_forming",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.75,
+      "delta_note": "가이아 프로젝트의 녹색 큐브(QIC) 특수 액션/기술 타일 개발과 달리, 혁신의 시대는 4색 책(Books)을 5권 이상 모아 혁신 타일(최대 3개, 궁전 미건설 시 +5코인)을 개발합니다.",
+      "delta_note_en": "Unlike Gaia Project's QIC actions and Tech tiles, Age of Innovation introduces 4-color Books to develop up to 3 powerful Innovation tiles (paying +5 Coins if your Palace isn't built yet)."
+    },
+    {
+      "source_id": "aoi:mech:send_scholar",
+      "target_id": "gp:mech:gaia_forming",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.78,
+      "delta_note": "가이아 프로젝트는 지식 4개를 내고 6개 연구 트랙을 올려 연방 토큰으로 5단계를 해금하지만, 혁신의 시대는 제한된 학자 7명을 과학 4트랙 아래 3/2칸에 영구 파견(또는 공급처 반환 +1)하며 도시 열쇠로 8~12레벨을 해금합니다.",
+      "delta_note_en": "Instead of spending 4 Knowledge on Gaia's 6 Research tracks (Federation for Lv.5), Age of Innovation dispatches up to 7 Scholars to permanent 3/2 spaces (or returns them for +1) and requires City Keys to enter Levels 8-12."
+    },
+    {
+      "source_id": "aoi:mech:phase3_cleanup",
+      "target_id": "gp:exc:terrans_gaia_bowl2",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.77,
+      "delta_note": "가이아 프로젝트는 라운드 시작 시 가이아 구역 토큰을 복귀시키지만, 혁신의 시대는 라운드 종료(Phase III)에 과학 트랙 보너스(보너스 삽으로 작업장 건설 불가)를 받고 미선택 보너스 타일에 +1코인을 쌓습니다.",
+      "delta_note_en": "Where Gaia resolves a Gaia Phase at round start, Age of Innovation runs Phase III at round end (R1-5) to grant Discipline bonuses (Spades can't build Workshops) and stack +1 Coin on unclaimed Round Bonus tiles."
     }
   ]
 }

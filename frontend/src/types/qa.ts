@@ -99,6 +99,23 @@ export interface RecommendRequest {
   locale?: Locale;
 }
 
+export interface SlideAnchorRequest {
+  game_id: string;
+  node_ids: string[];
+  player_profile: PlayedGameEntry[];
+  locale?: Locale;
+}
+
+export interface SlideAnchorItem {
+  source_node_id: string;
+  anchor_game_id: string;
+  anchor_game_title: string;
+  anchor_node_id: string;
+  anchor_node_title: string;
+  similarity: number;
+  delta_note?: string | null;
+}
+
 export interface SseChunkEvent {
   query_id: string;
   seq: number;
