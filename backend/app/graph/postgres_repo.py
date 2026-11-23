@@ -85,7 +85,16 @@ class PostgresGraphRepository(GraphRepository):
     def load_bundle(self, bundle: GameOntologyBundle) -> None:
         with self._connection() as conn, conn.cursor() as cur:
             for node in bundle.nodes:
-                emb_vec = format_pgvector(self.embedder.embed(f"{node.title} {node.description}"))
+                merged_meta = dict(node.metadata)
+                if node.title_en:
+                    merged_meta["title_en"] = node.title_en
+                if node.description_en:
+                    merged_meta["description_en"] = node.description_en
+                emb_text = (
+                    f"{node.title} {node.description} "
+                    f"{node.title_en or ''} {node.description_en or ''}"
+                )
+                emb_vec = format_pgvector(self.embedder.embed(emb_text))
                 cur.execute(
                     """
                     INSERT INTO public.ontology_nodes (
@@ -116,7 +125,7 @@ class PostgresGraphRepository(GraphRepository):
                         node.player_counts,
                         node.page_number,
                         node.source_url,
-                        json.dumps(node.metadata, ensure_ascii=False),
+                        json.dumps(merged_meta, ensure_ascii=False),
                         emb_vec,
                     ),
                 )
@@ -145,6 +154,7 @@ class PostgresGraphRepository(GraphRepository):
                 rel = edge.edge_type.value
                 sim = float(edge.similarity if edge.similarity is not None else 0.0)
                 delta = _cypher_escape(edge.delta_note or "")
+                delta_en = _cypher_escape(edge.delta_note_en or "")
                 self._exec_cypher(
                     cur,
                     f"""
@@ -168,7 +178,11 @@ class PostgresGraphRepository(GraphRepository):
                     f"""
                     MATCH (a:OntologyNode {{node_id: '{src}'}}),
                           (b:OntologyNode {{node_id: '{dst}'}})
-                    CREATE (a)-[r:{rel} {{similarity: {sim}, delta_note: '{delta}'}}]->(b)
+                    CREATE (a)-[r:{rel} {{
+                        similarity: {sim},
+                        delta_note: '{delta}',
+                        delta_note_en: '{delta_en}'
+                    }}]->(b)
                     RETURN r
                     """,
                     "r agtype",
@@ -377,7 +391,7 @@ class PostgresGraphRepository(GraphRepository):
         profile_map = {p.game_id: p for p in player_profile}
         best: AnchorMatch | None = None
         best_rank: tuple[int, float] = (-1, -1.0)
-        matched_edges: list[tuple[str, str, float, str | None]] = []
+        matched_edges: list[tuple[str, str, float, str | None, str | None]] = []
 
         for nid in candidate_ids:
             esc = _cypher_escape(nid)
@@ -385,11 +399,11 @@ class PostgresGraphRepository(GraphRepository):
                 cur,
                 f"""
                 MATCH (s:OntologyNode {{node_id: '{esc}'}})-[r:SIMILAR_TO]->(t:OntologyNode)
-                RETURN t.node_id, r.similarity, r.delta_note
+                RETURN t.node_id, r.similarity, r.delta_note, r.delta_note_en
                 """,
-                "target_id agtype, sim agtype, delta_note agtype",
+                "target_id agtype, sim agtype, delta_note agtype, delta_note_en agtype",
             )
-            for target_raw, sim_raw, delta_raw in rows:
+            for target_raw, sim_raw, delta_raw, delta_en_raw in rows:
                 if target_raw is None or sim_raw is None:
                     continue
                 try:
@@ -400,7 +414,10 @@ class PostgresGraphRepository(GraphRepository):
                     continue
                 target_id = str(target_raw).strip('"')
                 delta = (str(delta_raw).strip('"') if delta_raw is not None else None) or None
-                matched_edges.append((nid, target_id, sim, delta))
+                delta_en = (
+                    str(delta_en_raw).strip('"') if delta_en_raw is not None else None
+                ) or None
+                matched_edges.append((nid, target_id, sim, delta, delta_en))
 
         if not matched_edges:
             return None
@@ -409,7 +426,7 @@ class PostgresGraphRepository(GraphRepository):
         endpoint_ids = [item[0] for item in matched_edges] + [item[1] for item in matched_edges]
         nodes_map = self._fetch_nodes_map(cur, endpoint_ids)
 
-        for nid, target_id, sim, delta in matched_edges:
+        for nid, target_id, sim, delta, delta_en in matched_edges:
             target_node = nodes_map.get(target_id)
             src_node = nodes_map.get(nid)
             if not target_node or not src_node or not target_node.game_id:
@@ -427,6 +444,7 @@ class PostgresGraphRepository(GraphRepository):
                     anchor_game_id=target_node.game_id,
                     similarity=sim,
                     delta_note=delta,
+                    delta_note_en=delta_en,
                 )
         return best
 
@@ -465,12 +483,16 @@ class PostgresGraphRepository(GraphRepository):
             rows_by_game = cur.fetchall()
             cur.execute(
                 """
-                SELECT node_id, title
+                SELECT node_id, title, metadata
                 FROM public.ontology_nodes
                 WHERE node_type = 'CanonicalMechanic';
                 """
             )
-            cm_titles: dict[str, str] = {r[0]: r[1] for r in cur.fetchall()}
+            cm_rows = cur.fetchall()
+            cm_titles: dict[str, str] = {r[0]: r[1] for r in cm_rows}
+            cm_titles_en: dict[str, str] = {
+                r[0]: str((r[2] or {}).get("title_en") or r[1]) for r in cm_rows
+            }
 
             results: list[RecommendationResult] = []
             for cand_game_id, cand_mechs in rows_by_game:
@@ -482,6 +504,7 @@ class PostgresGraphRepository(GraphRepository):
                     continue
                 score = round(len(shared) / max(1, len(played_mechs | cand_set)), 3)
                 shared_titles = [cm_titles.get(mid, mid) for mid in shared]
+                shared_titles_en = [cm_titles_en.get(mid, mid) for mid in shared]
                 results.append(
                     RecommendationResult(
                         game_id=cand_game_id,
@@ -490,6 +513,10 @@ class PostgresGraphRepository(GraphRepository):
                         reason_ko=(
                             "기존에 플레이하신 게임과 공통 핵심 메커니즘"
                             f"({', '.join(shared_titles)})을 공유합니다."
+                        ),
+                        reason_en=(
+                            f"Shares core mechanics ({', '.join(shared_titles_en)}) "
+                            "with games you have played."
                         ),
                     )
                 )
@@ -620,15 +647,22 @@ class PostgresGraphRepository(GraphRepository):
 
     @staticmethod
     def _row_to_node(row: tuple[Any, ...]) -> GraphNode:
+        meta = row[9] or {}
+        title_en = meta.get("title_en") if isinstance(meta.get("title_en"), str) else None
+        desc_en = (
+            meta.get("description_en") if isinstance(meta.get("description_en"), str) else None
+        )
         return GraphNode(
             node_id=row[0],
             node_type=NodeType(row[1]),
             game_id=row[2],
             title=row[3],
+            title_en=title_en,
             description=row[4],
+            description_en=desc_en,
             canonical_mechanic_id=row[5],
             player_counts=row[6],
             page_number=row[7],
             source_url=row[8],
-            metadata=row[9] or {},
+            metadata=meta,
         )

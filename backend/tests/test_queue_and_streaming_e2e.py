@@ -691,3 +691,46 @@ async def test_worker_persists_outbox_when_callback_down_and_separates_review_su
     )
     review_files = sorted(p.name for p in queue.review_dir.glob("q-dup-1*.json"))
     assert review_files == ["q-dup-1.feedback.json", "q-dup-1.judge.json"]
+
+
+@pytest.mark.asyncio
+async def test_bilingual_recommend_and_ask_endpoints(tmp_path: Path) -> None:
+    settings = _make_isolated_settings(tmp_path)
+    app = create_app(settings=settings)
+    transport = httpx.ASGITransport(app=app)
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        rec_resp = await client.post(
+            "/api/v1/games/recommend",
+            json={
+                "played_game_ids": ["splendor"],
+                "exclude_game_ids": ["splendor"],
+                "locale": "en",
+                "limit": 3,
+            },
+        )
+        assert rec_resp.status_code == 200
+        recs = rec_resp.json()
+        assert isinstance(recs, list) and len(recs) >= 1
+        assert all(item["game_id"] != "splendor" for item in recs)
+        assert all(
+            isinstance(item["reason_en"], str) and len(item["reason_en"]) > 0 for item in recs
+        )
+
+        ask_resp = await client.post(
+            "/api/v1/qa/ask",
+            json={
+                "game_id": "splendor",
+                "player_count": 2,
+                "slide_id": "spl_act_1",
+                "linked_node_ids": ["spl:mech:take_gems"],
+                "locale": "en",
+                "question": "Can I take 2 identical gems when only 3 remain?",
+            },
+        )
+        assert ask_resp.status_code == 202
+        qid = ask_resp.json()["query_id"]
+        queued = json.loads(
+            (settings.queue_dir / "inbox" / f"{qid}.json").read_text(encoding="utf-8")
+        )
+        assert queued["locale"] == "en"

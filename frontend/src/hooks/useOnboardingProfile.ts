@@ -12,7 +12,7 @@ import type { SkillLevel } from "@/types/qa";
 import type { GameSummary } from "@/types/recipe";
 
 export function useOnboardingProfile(catalog: GameSummary[]) {
-  const { player_profile, togglePlayedGame, setPlayerProfile } = useAssistant();
+  const { player_profile, locale, togglePlayedGame, setPlayerProfile } = useAssistant();
   const [lastImport, setLastImport] = useState<ImportSummary | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
@@ -27,7 +27,7 @@ export function useOnboardingProfile(catalog: GameSummary[]) {
     async (fileName: string, textContent: string) => {
       setImportError(null);
       try {
-        const result = detectAndImportExperience(fileName, textContent, catalog);
+        const result = detectAndImportExperience(fileName, textContent, catalog, locale);
         setLastImport(result);
         if (result.entries.length > 0) {
           const merged = mergePlayedProfiles(player_profile, result.entries);
@@ -35,12 +35,16 @@ export function useOnboardingProfile(catalog: GameSummary[]) {
         }
         return result;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "파일 파싱 중 오류가 발생했습니다.";
+        const fallbackMsg =
+          locale === "en"
+            ? "An error occurred while parsing the file."
+            : "파일 파싱 중 오류가 발생했습니다.";
+        const msg = err instanceof Error ? err.message : fallbackMsg;
         setImportError(msg);
         return null;
       }
     },
-    [catalog, player_profile, setPlayerProfile],
+    [catalog, locale, player_profile, setPlayerProfile],
   );
 
   const importSampleCsv = useCallback(async () => {

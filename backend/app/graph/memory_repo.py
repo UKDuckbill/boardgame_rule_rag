@@ -121,7 +121,9 @@ class InMemoryGraphRepository(GraphRepository):
         for node in self._nodes.values():
             if node.game_id != game_id or not _applies_to_player_count(node, player_count):
                 continue
-            haystack = _tokenize(f"{node.title} {node.description}")
+            haystack = _tokenize(
+                f"{node.title} {node.description} {node.title_en or ''} {node.description_en or ''}"
+            )
             overlap = len(q_tokens & haystack)
             if overlap > 0:
                 scored_nodes.append((overlap, node))
@@ -208,6 +210,7 @@ class InMemoryGraphRepository(GraphRepository):
                         anchor_game_id=dst_node.game_id,
                         similarity=sim,
                         delta_note=edge.delta_note,
+                        delta_note_en=edge.delta_note_en,
                     )
 
         return best_match
@@ -242,6 +245,10 @@ class InMemoryGraphRepository(GraphRepository):
             shared_titles = [
                 self._nodes[mid].title if mid in self._nodes else mid for mid in shared
             ]
+            shared_titles_en = [
+                self._nodes[mid].localized_title("en") if mid in self._nodes else mid
+                for mid in shared
+            ]
             results.append(
                 RecommendationResult(
                     game_id=gid,
@@ -250,6 +257,10 @@ class InMemoryGraphRepository(GraphRepository):
                     reason_ko=(
                         f"기존에 플레이하신 게임과 공통 핵심 메커니즘"
                         f"({', '.join(shared_titles)})을 공유합니다."
+                    ),
+                    reason_en=(
+                        f"Shares core mechanics ({', '.join(shared_titles_en)}) "
+                        "with games you have played."
                     ),
                 )
             )

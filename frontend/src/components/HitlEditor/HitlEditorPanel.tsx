@@ -15,11 +15,7 @@ interface HitlEditorPanelProps {
   onRecipeUpdated: (nextRecipe: GameRecipe) => void;
 }
 
-export function HitlEditorPanel({
-  recipe,
-  pdfController,
-  onRecipeUpdated,
-}: HitlEditorPanelProps) {
+export function HitlEditorPanel({ recipe, pdfController, onRecipeUpdated }: HitlEditorPanelProps) {
   const pageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -178,7 +174,11 @@ export function HitlEditorPanel({
             onClick={() => void handleCopyJson()}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
             JSON 복사
           </button>
           <button
@@ -372,8 +372,8 @@ export function HitlEditorPanel({
             </div>
           ) : (
             <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-950 text-xs text-slate-400">
-              상단 &quot;PDF 불러오기&quot;로 <code>data/raw_rulebooks/</code>의 PDF를 열면
-              드래그로 BBox를 보정할 수 있습니다.
+              상단 &quot;PDF 불러오기&quot;로 <code>data/raw_rulebooks/</code>의 PDF를 열면 드래그로
+              BBox를 보정할 수 있습니다.
             </div>
           )}
         </div>

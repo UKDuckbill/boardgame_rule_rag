@@ -78,6 +78,7 @@ async def recommend_games(
                 score=rec.score,
                 shared_canonical_mechanics=rec.shared_canonical_mechanics,
                 reason_ko=rec.reason_ko,
+                reason_en=rec.reason_en,
             )
         )
     return items

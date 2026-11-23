@@ -102,7 +102,11 @@ export function createBBoxFromDrag(
   );
 }
 
-export function moveBBoxByDelta(bbox: NormalizedBBox, dxNorm: number, dyNorm: number): NormalizedBBox {
+export function moveBBoxByDelta(
+  bbox: NormalizedBBox,
+  dxNorm: number,
+  dyNorm: number,
+): NormalizedBBox {
   const nextX = Math.max(0, Math.min(1 - bbox.w, bbox.x + dxNorm));
   const nextY = Math.max(0, Math.min(1 - bbox.h, bbox.y + dyNorm));
   return clampBBox({

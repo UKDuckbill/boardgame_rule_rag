@@ -254,3 +254,53 @@ def test_judge_validates_used_node_ids_paraphrase_and_citation_grounding() -> No
     res_fake_label = judge.validate(fake_label_cite, ctx)
     assert res_fake_label.judge_passed is False
     assert any("ungrounded_citation_label" in r for r in res_fake_label.judge_reasons)
+
+
+def test_bilingual_en_qa_synthesis_and_judge_citation_validation() -> None:
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    # Attach explicit English title/description on a splendor node to verify bilingual lookup
+    gem_node = repo.get_node("spl:mech:take_gems")
+    assert gem_node is not None
+    localized_gem = gem_node.model_copy(
+        update={
+            "title_en": "Take Gem Tokens",
+            "description_en": "Take 3 different colored gems or 2 of the same color if 4+ remain.",
+        }
+    )
+    repo._nodes[localized_gem.node_id] = localized_gem
+
+    exc_node = repo.get_node("spl:exc:same_color_four")
+    assert exc_node is not None
+    repo._nodes[exc_node.node_id] = exc_node.model_copy(
+        update={
+            "title_en": "Minimum 4 Gems for Taking 2 of Same Color",
+            "description_en": "Taking 2 identical gems requires at least 4 of that color left.",
+        }
+    )
+
+    synthesizer = LocalGraphRagSynthesizer(repo, similarity_threshold=0.72)
+    judge = JudgeValidator(similarity_threshold=0.72)
+    query = QueryPayload(
+        query_id="q-spl-en-1",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_1",
+        linked_node_ids=["spl:mech:take_gems"],
+        density_mode=DensityMode.DENSE,
+        locale="en",
+        question="When can I take 2 gems of the same color?",
+    )
+    ctx = synthesizer.retrieve(query)
+    raw = synthesizer.synthesize(query, ctx)
+    validated = judge.validate(raw, ctx)
+
+    assert validated.judge_passed is True, validated.judge_reasons
+    assert validated.ai_disclosure.locale == "en"
+    assert validated.ai_disclosure.notice_en is not None
+    assert "AI" in validated.ai_disclosure.notice_en
+    assert "### Core Mechanics" in validated.rendered_markdown
+    assert "### Differences & Exceptions (Delta)" in validated.rendered_markdown
+    assert "### Sources" in validated.rendered_markdown
+    assert "Take Gem Tokens" in validated.rendered_markdown
+    assert any(c.label == "Minimum 4 Gems for Taking 2 of Same Color" for c in validated.citations)

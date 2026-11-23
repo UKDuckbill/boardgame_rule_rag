@@ -1,5 +1,5 @@
 import type { PlayedGameEntry, SkillLevel } from "@/types/qa";
-import type { GameSummary } from "@/types/recipe";
+import type { GameSummary, Locale } from "@/types/recipe";
 
 export interface ImportSummary {
   format: "bgg_csv" | "bgstats_json" | "bgstats_csv";
@@ -99,7 +99,12 @@ function buildCatalogLookup(catalog: GameSummary[]): {
   return { byBggId, byName };
 }
 
-export function parseBggCollectionCsv(csvText: string, catalog: GameSummary[]): ImportSummary {
+export function parseBggCollectionCsv(
+  csvText: string,
+  catalog: GameSummary[],
+  locale: Locale = "ko",
+): ImportSummary {
+  const isEn = locale === "en";
   const rows = parseCsvRows(csvText);
   const { byBggId, byName } = buildCatalogLookup(catalog);
   const warnings: string[] = [];
@@ -110,7 +115,7 @@ export function parseBggCollectionCsv(csvText: string, catalog: GameSummary[]): 
       entries: [],
       matchedCount: 0,
       unmatchedCount: 0,
-      warnings: ["CSV에 데이터 행이 없습니다."],
+      warnings: [isEn ? "No data rows found in CSV." : "CSV에 데이터 행이 없습니다."],
     };
   }
 
@@ -144,7 +149,7 @@ export function parseBggCollectionCsv(csvText: string, catalog: GameSummary[]): 
     if (!prev || numPlays > prev.play_count || skill === "mastered") {
       deduped.set(matched.game_id, {
         game_id: matched.game_id,
-        title: matched.title_ko,
+        title: isEn ? matched.title_en : matched.title_ko,
         skill_level: prev?.skill_level === "mastered" ? "mastered" : skill,
         play_count: Math.max(prev?.play_count ?? 0, numPlays || (owned ? 1 : 0)),
       });
@@ -153,7 +158,11 @@ export function parseBggCollectionCsv(csvText: string, catalog: GameSummary[]): 
 
   const entries = Array.from(deduped.values());
   if (entries.length === 0 && unmatchedCount > 0) {
-    warnings.push(`현재 지원 카탈로그 ${catalog.length}종과 일치하는 게임이 없습니다.`);
+    warnings.push(
+      isEn
+        ? `No games matched our current catalog (${catalog.length} titles).`
+        : `현재 지원 카탈로그 ${catalog.length}종과 일치하는 게임이 없습니다.`,
+    );
   }
 
   return {
@@ -181,7 +190,12 @@ interface BgStatsJsonRoot {
   plays?: BgStatsJsonPlay[];
 }
 
-export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): ImportSummary {
+export function parseBgStatsExport(
+  rawText: string,
+  catalog: GameSummary[],
+  locale: Locale = "ko",
+): ImportSummary {
+  const isEn = locale === "en";
   const trimmed = rawText.trim();
   const { byBggId, byName } = buildCatalogLookup(catalog);
 
@@ -195,7 +209,11 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
         entries: [],
         matchedCount: 0,
         unmatchedCount: 0,
-        warnings: ["BG Stats JSON 파일을 파싱할 수 없습니다. 올바른 JSON 형식인지 확인해 주세요."],
+        warnings: [
+          isEn
+            ? "Could not parse BG Stats JSON file. Please verify it is valid JSON."
+            : "BG Stats JSON 파일을 파싱할 수 없습니다. 올바른 JSON 형식인지 확인해 주세요.",
+        ],
       };
     }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -204,7 +222,11 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
         entries: [],
         matchedCount: 0,
         unmatchedCount: 0,
-        warnings: ["BG Stats JSON 루트 형식이 올바르지 않습니다."],
+        warnings: [
+          isEn
+            ? "Invalid BG Stats JSON root structure."
+            : "BG Stats JSON 루트 형식이 올바르지 않습니다.",
+        ],
       };
     }
     const root = parsed as BgStatsJsonRoot;
@@ -235,7 +257,7 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
       const playCount = game.id !== undefined ? (playCountsByRefId.get(game.id) ?? 1) : 1;
       rawEntries.push({
         game_id: matched.game_id,
-        title: matched.title_ko,
+        title: isEn ? matched.title_en : matched.title_ko,
         skill_level: classifySkillLevel(playCount, null),
         play_count: playCount,
       });
@@ -251,7 +273,7 @@ export function parseBgStatsExport(rawText: string, catalog: GameSummary[]): Imp
     };
   }
 
-  const csvResult = parseBggCollectionCsv(rawText, catalog);
+  const csvResult = parseBggCollectionCsv(rawText, catalog, locale);
   return {
     ...csvResult,
     format: "bgstats_csv",
@@ -262,17 +284,18 @@ export function detectAndImportExperience(
   fileName: string,
   content: string,
   catalog: GameSummary[],
+  locale: Locale = "ko",
 ): ImportSummary {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".json") || content.trim().startsWith("{")) {
-    return parseBgStatsExport(content, catalog);
+    return parseBgStatsExport(content, catalog, locale);
   }
   const rows = parseCsvRows(content);
   const first = rows[0] ?? {};
   if ("bggid" in first && !("objectid" in first)) {
-    return parseBgStatsExport(content, catalog);
+    return parseBgStatsExport(content, catalog, locale);
   }
-  return parseBggCollectionCsv(content, catalog);
+  return parseBggCollectionCsv(content, catalog, locale);
 }
 
 export function mergePlayedProfiles(

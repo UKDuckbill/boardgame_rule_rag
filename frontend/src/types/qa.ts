@@ -1,3 +1,5 @@
+import type { Locale } from "@/types/recipe";
+
 export type DensityMode = "dense" | "concise";
 
 export type SkillLevel = "played" | "mastered";
@@ -20,6 +22,7 @@ export interface AskQuestionRequest {
   slide_id: string;
   linked_node_ids: string[];
   density_mode: DensityMode;
+  locale?: Locale;
   player_profile: PlayedGameEntry[];
   question: string;
   recent_history: ChatTurn[];
@@ -49,6 +52,8 @@ export interface StructuredAnswer {
 export interface AiDisclosureMeta {
   generated_by_ai: boolean;
   notice_ko: string;
+  notice_en?: string | null;
+  locale?: Locale;
   generated_at: string;
   model_or_worker: string;
 }
@@ -84,12 +89,14 @@ export interface RecommendationItem {
   score: number;
   shared_canonical_mechanics: string[];
   reason_ko: string;
+  reason_en?: string | null;
 }
 
 export interface RecommendRequest {
   played_game_ids: string[];
   exclude_game_ids?: string[];
   limit: number;
+  locale?: Locale;
 }
 
 export interface SseChunkEvent {

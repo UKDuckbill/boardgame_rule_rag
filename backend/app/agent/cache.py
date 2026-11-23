@@ -8,16 +8,23 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from app.agent.judge import JudgeValidator
-from app.agent.retriever import format_anchor_text, render_answer_markdown
+from app.agent.retriever import (
+    anchor_delta_prefix,
+    format_anchor_text,
+    render_answer_markdown,
+)
 from app.core.compliance import build_ai_disclosure
 from app.graph.base import GraphRepository
 from app.graph.embeddings import EmbeddingProvider, LocalFeatureEmbedder, cosine_similarity
-from app.schemas.qa import AnswerPayload, DensityMode, QueryPayload
+from app.schemas.qa import AnswerPayload, DensityMode, Locale, QueryPayload
 
 logger = logging.getLogger(__name__)
 
 _NUM_RE = re.compile(r"\d+")
-_ANCHOR_DELTA_PREFIX = "- **앵커 게임과의 차이점**:"
+_ANCHOR_DELTA_PREFIXES = (
+    "- **앵커 게임과의 차이점**:",
+    "- **Difference from Anchor**:",
+)
 _PHASE_KEYWORDS = (
     "세팅",
     "setup",
@@ -35,18 +42,27 @@ _PHASE_KEYWORDS = (
     "예약",
     "시작",
     "start",
+    "begin",
     "끝",
     "반납",
+    "return",
     "획득",
+    "gain",
     "버려",
     "버림",
     "버리",
+    "discard",
     "턴",
     "turn",
     "충전",
+    "charge",
     "소각",
+    "burn",
     "방문",
     "예외",
+    "exception",
+    "pass",
+    "패스",
 )
 _NEGATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("neg:없", re.compile(r"없")),
@@ -55,6 +71,7 @@ _NEGATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("neg:안", re.compile(r"(?:^|\s)안\s*(?:되|돼|됨|해|할|받|가|내|놓|쓰|줄)")),
     ("neg:불가", re.compile(r"불가")),
     ("neg:금지", re.compile(r"금지")),
+    ("neg:en_not", re.compile(r"\b(?:not|never|cannot|can't|won't|without|unable|forbidden)\b")),
 )
 
 
@@ -74,10 +91,11 @@ def extract_guard_tokens(text: str) -> tuple[set[str], set[str]]:
 
 
 def make_cache_id(query: QueryPayload, question_norm: str) -> str:
-    """Build deterministic user-agnostic primary key for semantic cache entries."""
+    """Build deterministic user-agnostic primary key partitioned by query locale."""
     linked = ",".join(sorted(query.linked_node_ids))
     raw = (
-        f"{query.game_id}|{query.player_count}|{query.density_mode.value}|{linked}|{question_norm}"
+        f"{query.game_id}|{query.player_count}|{query.density_mode.value}|"
+        f"{query.locale}|{linked}|{question_norm}"
     )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
@@ -87,7 +105,7 @@ def strip_anchor_for_cache(answer: AnswerPayload) -> AnswerPayload:
     delta_lines = [
         line
         for line in (answer.structured.delta or "").splitlines()
-        if not line.strip().startswith(_ANCHOR_DELTA_PREFIX)
+        if not any(line.strip().startswith(prefix) for prefix in _ANCHOR_DELTA_PREFIXES)
     ]
     clean_delta = "\n".join(delta_lines).strip() or None
     clean_structured = answer.structured.model_copy(
@@ -104,6 +122,7 @@ def strip_anchor_for_cache(answer: AnswerPayload) -> AnswerPayload:
         mechanics_text=clean_structured.mechanics,
         delta_text=clean_delta,
         citations=answer.citations,
+        locale=answer.ai_disclosure.locale,
     )
     return answer.model_copy(
         update={
@@ -127,6 +146,7 @@ class CacheEntry:
     answer: AnswerPayload
     embedding: list[float] = field(default_factory=list)
     density_mode: DensityMode = DensityMode.DENSE
+    locale: Locale = "ko"
 
 
 class TwoStageSemanticCache:
@@ -139,6 +159,7 @@ class TwoStageSemanticCache:
         graph_repo: GraphRepository | None = None,
         embedder: EmbeddingProvider | None = None,
         game_titles: Mapping[str, str] | None = None,
+        game_titles_en: Mapping[str, str] | None = None,
         similarity_analogy_threshold: float = 0.72,
         judge: JudgeValidator | None = None,
     ) -> None:
@@ -147,6 +168,9 @@ class TwoStageSemanticCache:
         self.graph_repo = graph_repo
         self.embedder = embedder or LocalFeatureEmbedder()
         self.game_titles: dict[str, str] = dict(game_titles) if game_titles is not None else {}
+        self.game_titles_en: dict[str, str] = (
+            dict(game_titles_en) if game_titles_en is not None else {}
+        )
         self.similarity_analogy_threshold = similarity_analogy_threshold
         self.judge = judge or JudgeValidator(similarity_threshold=similarity_analogy_threshold)
         self._entries: list[CacheEntry] = []
@@ -190,6 +214,7 @@ class TwoStageSemanticCache:
             answer=canonical_answer,
             embedding=self.embedder.embed(q_norm),
             density_mode=canonical_query.density_mode,
+            locale=canonical_query.locale,
         )
         self._entries.append(entry)
         if len(self._entries) > self.max_entries:
@@ -239,6 +264,7 @@ class TwoStageSemanticCache:
                         game_id=answer.game_id,
                         player_count=answer.player_count,
                         slide_id="promoted",
+                        locale=answer.ai_disclosure.locale,
                         question=question,
                     )
                 if self._put_memory(query, answer) is not None:
@@ -249,7 +275,8 @@ class TwoStageSemanticCache:
         return loaded
 
     def _personalize_hit(self, query: QueryPayload, fact: AnswerPayload) -> AnswerPayload | None:
-        disclosure = build_ai_disclosure(worker_name="semantic-cache")
+        locale: Locale = query.locale
+        disclosure = build_ai_disclosure(worker_name="semantic-cache", locale=locale)
         if self.graph_repo is None:
             return fact.model_copy(update={"query_id": query.query_id, "ai_disclosure": disclosure})
 
@@ -263,17 +290,21 @@ class TwoStageSemanticCache:
             similarity_threshold=self.similarity_analogy_threshold,
         )
 
+        title_lookup = (
+            self.game_titles_en if locale == "en" and self.game_titles_en else self.game_titles
+        )
         anchor_text: str | None = None
         anchor_game_id: str | None = None
         anchor_similarity: float | None = None
         delta_parts: list[str] = []
 
         if ctx.anchor_match is not None:
-            anchor_text = format_anchor_text(ctx.anchor_match, self.game_titles)
+            anchor_text = format_anchor_text(ctx.anchor_match, title_lookup, locale=locale)
             anchor_game_id = ctx.anchor_match.anchor_game_id
             anchor_similarity = ctx.anchor_match.similarity
-            if ctx.anchor_match.delta_note:
-                delta_parts.append(f"{_ANCHOR_DELTA_PREFIX} {ctx.anchor_match.delta_note}")
+            delta_note = ctx.anchor_match.localized_delta_note(locale)
+            if delta_note:
+                delta_parts.append(f"{anchor_delta_prefix(locale)} {delta_note}")
         if fact.structured.delta:
             delta_parts.append(fact.structured.delta)
 
@@ -284,6 +315,7 @@ class TwoStageSemanticCache:
             mechanics_text=fact.structured.mechanics,
             delta_text=delta_text,
             citations=fact.citations,
+            locale=locale,
         )
         candidate = fact.model_copy(
             update={
@@ -322,11 +354,12 @@ class TwoStageSemanticCache:
         best_entry: CacheEntry | None = None
 
         for entry in self._entries:
-            # Stage 1: User-agnostic fact pre-filter (game + players + density + nodes)
+            # Stage 1: User-agnostic fact pre-filter (game + players + density + locale + nodes)
             if (
                 entry.game_id != query.game_id
                 or entry.player_count != query.player_count
                 or entry.density_mode != query.density_mode
+                or entry.locale != query.locale
             ):
                 continue
             if entry.linked_node_ids and q_nodes and not (entry.linked_node_ids & q_nodes):

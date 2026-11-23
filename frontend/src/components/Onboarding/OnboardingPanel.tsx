@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { FileSpreadsheet, Star, Trash2, Upload, X } from "lucide-react";
 
+import { useAssistant } from "@/context/AssistantContext";
 import { useOnboardingProfile } from "@/hooks/useOnboardingProfile";
 import type { SkillLevel } from "@/types/qa";
 import type { GameSummary } from "@/types/recipe";
@@ -14,6 +15,8 @@ interface OnboardingPanelProps {
 }
 
 export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelProps) {
+  const { locale } = useAssistant();
+  const isEn = locale === "en";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeTab, setActiveTab] = useState<SkillLevel>("mastered");
   const {
@@ -42,16 +45,19 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h2 className="text-base font-bold text-slate-100">
-              플레이 경험 온보딩 (2단계 탭 & CSV/BG Stats 업로더)
+              {isEn
+                ? "Player Experience Onboarding (2-Tier Tabs & CSV/BG Stats)"
+                : "플레이 경험 온보딩 (2단계 탭 & CSV/BG Stats 업로더)"}
             </h2>
             <p className="text-xs text-slate-400">
-              &quot;잘 앎&quot; 게임은 비유(Anchor) 최우선 후보로, &quot;해봄&quot; 게임은 추천에
-              활용됩니다.
+              {isEn
+                ? '"Mastered" games are prioritized for Anchor analogies; "Played" games power recommendations.'
+                : '"잘 앎" 게임은 비유(Anchor) 최우선 후보로, "해봄" 게임은 추천에 활용됩니다.'}
             </p>
           </div>
           <button
             type="button"
-            aria-label="온보딩 닫기"
+            aria-label={isEn ? "Close onboarding" : "온보딩 닫기"}
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
           >
@@ -70,7 +76,8 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 : "border border-slate-700 bg-slate-950 text-slate-300"
             }`}
           >
-            <Star className="h-3.5 w-3.5" />잘 앎 (비유 앵커 최우선)
+            <Star className="h-3.5 w-3.5" />
+            {isEn ? "Mastered (Primary Anchors)" : "잘 앎 (비유 앵커 최우선)"}
           </button>
           <button
             type="button"
@@ -81,7 +88,7 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 : "border border-slate-700 bg-slate-950 text-slate-300"
             }`}
           >
-            해봄 (추천용)
+            {isEn ? "Played (Recommendations)" : "해봄 (추천용)"}
           </button>
         </div>
 
@@ -91,11 +98,12 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
             const entry = playerProfile.find((p) => p.game_id === game.game_id);
             const isSelectedInTab = entry?.skill_level === activeTab;
             const otherTier = entry && entry.skill_level !== activeTab ? entry.skill_level : null;
+            const gameTitle = isEn ? game.title_en : game.title_ko;
             return (
               <button
                 key={game.game_id}
                 type="button"
-                onClick={() => setGameSkill(game.game_id, game.title_ko, activeTab)}
+                onClick={() => setGameSkill(game.game_id, gameTitle, activeTab)}
                 className={`rounded-xl border p-2.5 text-left text-xs transition ${
                   isSelectedInTab
                     ? "border-amber-400 bg-amber-500/15 text-amber-100"
@@ -104,15 +112,23 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                       : "border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-600"
                 }`}
               >
-                <div className="font-semibold">{game.title_ko}</div>
+                <div className="font-semibold">{gameTitle}</div>
                 <div className="mt-0.5 text-[11px] text-slate-400">
                   {isSelectedInTab
                     ? activeTab === "mastered"
-                      ? "★ 잘 앎 선택됨"
-                      : "✓ 해봄 선택됨"
+                      ? isEn
+                        ? "★ Mastered"
+                        : "★ 잘 앎 선택됨"
+                      : isEn
+                        ? "✓ Played"
+                        : "✓ 해봄 선택됨"
                     : otherTier
-                      ? `(${otherTier === "mastered" ? "잘 앎" : "해봄"}에 등록됨)`
-                      : "클릭하여 추가"}
+                      ? isEn
+                        ? `In "${otherTier === "mastered" ? "Mastered" : "Played"}"`
+                        : `(${otherTier === "mastered" ? "잘 앎" : "해봄"}에 등록됨)`
+                      : isEn
+                        ? "Click to add"
+                        : "클릭하여 추가"}
                 </div>
               </button>
             );
@@ -124,7 +140,11 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs text-slate-300">
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
-              <span>BGG Collection CSV / BG Stats Export (.csv, .json) 업로드</span>
+              <span>
+                {isEn
+                  ? "Upload BGG Collection CSV / BG Stats Export (.csv, .json)"
+                  : "BGG Collection CSV / BG Stats Export (.csv, .json) 업로드"}
+              </span>
             </div>
             <div className="flex gap-2">
               <input
@@ -142,40 +162,48 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 onClick={() => fileInputRef.current?.click()}
                 className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-100 hover:bg-slate-700"
               >
-                <Upload className="h-3.5 w-3.5" /> 파일 선택
+                <Upload className="h-3.5 w-3.5" /> {isEn ? "Choose File" : "파일 선택"}
               </button>
               <button
                 type="button"
                 onClick={() => void importSampleCsv()}
                 className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-500/25"
               >
-                샘플 BGG CSV 테스트
+                {isEn ? "Sample BGG CSV" : "샘플 BGG CSV 테스트"}
               </button>
             </div>
           </div>
 
-          {importError ? (
-            <p className="mt-2 text-xs text-rose-300">{importError}</p>
-          ) : null}
+          {importError ? <p className="mt-2 text-xs text-rose-300">{importError}</p> : null}
 
           {lastImport ? (
             <div className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-300">
-              형식: <span className="text-amber-300">{lastImport.format}</span> · 매칭{" "}
-              <span className="text-emerald-300">{lastImport.matchedCount}건</span> / 미매칭{" "}
-              {lastImport.unmatchedCount}건
+              {isEn ? "Format:" : "형식:"}{" "}
+              <span className="text-amber-300">{lastImport.format}</span> ·{" "}
+              {isEn ? "Matched" : "매칭"}{" "}
+              <span className="text-emerald-300">
+                {lastImport.matchedCount}
+                {isEn ? "" : "건"}
+              </span>{" "}
+              / {isEn ? "Unmatched" : "미매칭"} {lastImport.unmatchedCount}
+              {isEn ? "" : "건"}
               {lastImport.warnings.length > 0 ? ` (${lastImport.warnings.join(", ")})` : ""}
             </div>
           ) : null}
         </div>
 
         <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
-          <span>현재 등록된 경험 게임: {playerProfile.length}종 (IndexedDB 자동 저장)</span>
+          <span>
+            {isEn
+              ? `Saved experienced games: ${playerProfile.length} (IndexedDB auto-saved)`
+              : `현재 등록된 경험 게임: ${playerProfile.length}종 (IndexedDB 자동 저장)`}
+          </span>
           <button
             type="button"
             onClick={clearProfile}
             className="inline-flex items-center gap-1 text-rose-400 hover:text-rose-300"
           >
-            <Trash2 className="h-3.5 w-3.5" /> 프로필 초기화
+            <Trash2 className="h-3.5 w-3.5" /> {isEn ? "Clear Profile" : "프로필 초기화"}
           </button>
         </div>
       </div>

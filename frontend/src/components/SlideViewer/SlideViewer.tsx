@@ -15,6 +15,7 @@ import { AiDisclosureBadge } from "@/components/AiDisclosureBadge";
 import { TabletopStage } from "@/components/CanvasOverlay/TabletopStage";
 import { useAssistant } from "@/context/AssistantContext";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
+import { formatPlayersCount, pickText } from "@/lib/i18n";
 import type { GameRecipe, GameSummary, SlideStep } from "@/types/recipe";
 
 interface SlideViewerProps {
@@ -46,26 +47,29 @@ export function SlideViewer({
   const {
     player_count,
     density_mode,
+    locale,
     player_profile,
     setCurrentSlideContext,
     setDensityMode,
     togglePlayedGame,
   } = useAssistant();
+  const isEn = locale === "en";
 
   const flatSteps = useMemo<FlatStepItem[]>(() => {
     const items: FlatStepItem[] = [];
     recipe.chapters.forEach((chapter, chapterIndex) => {
+      const localizedChapterTitle = pickText(chapter.title, chapter.title_en, locale);
       chapter.steps.forEach((step) => {
         items.push({
           chapterId: chapter.chapter_id,
           chapterIndex,
-          chapterTitle: chapter.title,
+          chapterTitle: localizedChapterTitle,
           step,
         });
       });
     });
     return items;
-  }, [recipe]);
+  }, [recipe, locale]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const lastLocationRef = useRef<{ gameId: string; stepId: string; chapterId: string }>({
@@ -130,14 +134,21 @@ export function SlideViewer({
   if (!currentItem || !pdfController) {
     return (
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-        선택한 인원수에 해당하는 슬라이드가 없습니다.
+        {isEn
+          ? "No slides available for the selected player count."
+          : "선택한 인원수에 해당하는 슬라이드가 없습니다."}
       </div>
     );
   }
 
   const subtitleText =
-    density_mode === "dense" ? currentItem.step.subtitle_dense : currentItem.step.subtitle_concise;
+    density_mode === "dense"
+      ? pickText(currentItem.step.subtitle_dense, currentItem.step.subtitle_dense_en, locale)
+      : pickText(currentItem.step.subtitle_concise, currentItem.step.subtitle_concise_en, locale);
   const progressPercent = Math.round(((activeIndex + 1) / Math.max(1, flatSteps.length)) * 100);
+  const mainGameTitle = isEn ? recipe.title_en : recipe.title_ko;
+  const secondaryGameTitle = isEn ? recipe.title_ko : recipe.title_en;
+  const taglineText = pickText(recipe.tagline_ko, recipe.tagline_en, locale);
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -146,17 +157,18 @@ export function SlideViewer({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-bold tracking-tight text-slate-50 sm:text-xl">
-              {recipe.title_ko}
+              {mainGameTitle}
             </h1>
-            <span className="hidden text-xs text-slate-400 sm:inline">{recipe.title_en}</span>
+            <span className="hidden text-xs text-slate-400 sm:inline">{secondaryGameTitle}</span>
             <AiDisclosureBadge compact />
             {fromOfflineCache ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                <WifiOff className="h-3 w-3 text-amber-400" /> 오프라인 캐시
+                <WifiOff className="h-3 w-3 text-amber-400" />
+                {isEn ? "Offline Cache" : "오프라인 캐시"}
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{recipe.tagline_ko}</p>
+          <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{taglineText}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -174,7 +186,7 @@ export function SlideViewer({
                     : "text-slate-300 hover:bg-slate-800"
                 }`}
               >
-                {cnt}인
+                {formatPlayersCount(cnt, locale)}
               </button>
             ))}
           </div>
@@ -190,7 +202,7 @@ export function SlideViewer({
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              꼼꼼하게
+              {isEn ? "Detailed" : "꼼꼼하게"}
             </button>
             <button
               type="button"
@@ -201,7 +213,7 @@ export function SlideViewer({
                   : "text-slate-300 hover:bg-slate-800"
               }`}
             >
-              핵심만 빠르게
+              {isEn ? "Quick Summary" : "핵심만 빠르게"}
             </button>
           </div>
 
@@ -211,7 +223,7 @@ export function SlideViewer({
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400"
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            현재 슬라이드 Q&amp;A
+            {isEn ? "Ask Slide Q&A" : "현재 슬라이드 Q&A"}
           </button>
         </div>
       </div>
@@ -221,17 +233,18 @@ export function SlideViewer({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 font-medium text-sky-300">
             <Compass className="h-3.5 w-3.5" />
-            아는 게임(비유 앵커):
+            {isEn ? "Known Games (Anchors):" : "아는 게임(비유 앵커):"}
           </span>
           {otherGames.map((g) => {
             const matched = player_profile.find((p) => p.game_id === g.game_id);
             const isMastered = matched?.skill_level === "mastered";
             const isPlayed = matched?.skill_level === "played";
+            const chipTitle = isEn ? g.title_en : g.title_ko;
             return (
               <button
                 key={g.game_id}
                 type="button"
-                onClick={() => togglePlayedGame(g.game_id, g.title_ko, "mastered")}
+                onClick={() => togglePlayedGame(g.game_id, chipTitle, "mastered")}
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
                   isMastered
                     ? "border-sky-400 bg-sky-500/20 text-sky-200"
@@ -241,8 +254,8 @@ export function SlideViewer({
                 }`}
               >
                 {isMastered ? "★ " : isPlayed ? "○ " : "+ "}
-                {g.title_ko}
-                {isPlayed ? " (해봄)" : ""}
+                {chipTitle}
+                {isPlayed ? (isEn ? " (Played)" : " (해봄)") : ""}
               </button>
             );
           })}
@@ -253,7 +266,7 @@ export function SlideViewer({
             onClick={onOpenOnboarding}
             className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/20"
           >
-            CSV / BG Stats 온보딩
+            {isEn ? "CSV / BG Stats Import" : "CSV / BG Stats 온보딩"}
           </button>
         ) : null}
       </div>
@@ -271,7 +284,7 @@ export function SlideViewer({
                 : "border border-slate-800 bg-slate-900 text-slate-300"
             }`}
           >
-            {idx + 1}. {item.step.title}
+            {idx + 1}. {pickText(item.step.title, item.step.title_en, locale)}
           </button>
         ))}
       </div>
@@ -281,10 +294,10 @@ export function SlideViewer({
         <nav className="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 lg:col-span-3 lg:block">
           <div className="mb-2 flex items-center justify-between px-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              6대 표준 챕터
+              {isEn ? "6 Standard Chapters" : "6대 표준 챕터"}
             </span>
             <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300">
-              {player_count}인
+              {formatPlayersCount(player_count, locale)}
             </span>
           </div>
           <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -296,7 +309,9 @@ export function SlideViewer({
           <div className="space-y-2.5">
             {recipe.chapters.map((chapter) => (
               <div key={chapter.chapter_id} className="space-y-1">
-                <div className="px-2 text-xs font-semibold text-slate-200">{chapter.title}</div>
+                <div className="px-2 text-xs font-semibold text-slate-200">
+                  {pickText(chapter.title, chapter.title_en, locale)}
+                </div>
                 {chapter.steps.map((step) => {
                   const stepIdx = flatSteps.findIndex((item) => item.step.step_id === step.step_id);
                   const isCurrent = stepIdx === activeIndex;
@@ -311,7 +326,9 @@ export function SlideViewer({
                           : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
                       }`}
                     >
-                      <span className="truncate">{step.title}</span>
+                      <span className="truncate">
+                        {pickText(step.title, step.title_en, locale)}
+                      </span>
                       {step.rulebook_page ? (
                         <span className="ml-1 shrink-0 text-[10px] text-slate-500">
                           p.{step.rulebook_page}
@@ -327,7 +344,7 @@ export function SlideViewer({
 
         <div className="flex flex-col gap-3.5 lg:col-span-9">
           <TabletopStage
-            gameTitle={recipe.title_ko}
+            gameTitle={mainGameTitle}
             chapterTitle={currentItem.chapterTitle}
             steps={activeStepsOnly}
             activeIndex={activeIndex}
@@ -341,7 +358,14 @@ export function SlideViewer({
             <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
               <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
                 <Subtitles className="h-4 w-4" />
-                자막 가이드 · {density_mode === "dense" ? "꼼꼼하게" : "핵심만 빠르게"}
+                {isEn ? "Subtitle Guide" : "자막 가이드"} ·{" "}
+                {density_mode === "dense"
+                  ? isEn
+                    ? "Detailed"
+                    : "꼼꼼하게"
+                  : isEn
+                    ? "Quick Summary"
+                    : "핵심만 빠르게"}
               </span>
               <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300 ring-1 ring-slate-800">
                 {activeIndex + 1} / {flatSteps.length}
@@ -371,7 +395,7 @@ export function SlideViewer({
                   onClick={() => setActiveIndex((idx) => Math.max(0, idx - 1))}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-4 w-4" /> 이전
+                  <ChevronLeft className="h-4 w-4" /> {isEn ? "Prev" : "이전"}
                 </button>
                 <button
                   type="button"
@@ -379,7 +403,7 @@ export function SlideViewer({
                   onClick={() => setActiveIndex((idx) => Math.min(flatSteps.length - 1, idx + 1))}
                   className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-white disabled:opacity-40"
                 >
-                  다음 <ChevronRight className="h-4 w-4" />
+                  {isEn ? "Next" : "다음"} <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>

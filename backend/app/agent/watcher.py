@@ -51,10 +51,12 @@ class LocalQaProcessor:
         self.settings = settings
         self.queue = queue
         catalog = recipes or RecipeCatalog(settings.recipes_dir)
+        title_maps = catalog.title_maps_by_locale()
         self.synthesizer = LocalGraphRagSynthesizer(
             graph_repo=graph_repo,
             similarity_threshold=settings.similarity_analogy_threshold,
-            game_titles=catalog.title_map(),
+            game_titles=title_maps["ko"],
+            game_titles_en=title_maps["en"],
         )
         self.judge = JudgeValidator(similarity_threshold=settings.similarity_analogy_threshold)
         self.base_url = base_url.rstrip("/")
@@ -66,7 +68,8 @@ class LocalQaProcessor:
         )
         self.semantic_cache = semantic_cache or TwoStageSemanticCache(
             graph_repo=graph_repo,
-            game_titles=catalog.title_map(),
+            game_titles=title_maps["ko"],
+            game_titles_en=title_maps["en"],
             similarity_analogy_threshold=settings.similarity_analogy_threshold,
             judge=self.judge,
         )

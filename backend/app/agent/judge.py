@@ -43,7 +43,9 @@ class JudgeValidator:
         if not answer.citations:
             reasons.append("missing_citation: no rulebook page or official FAQ citation attached")
         else:
-            known_titles = {node.title for node in known_nodes}
+            known_titles = {
+                t for node in known_nodes for t in (node.title, node.localized_title("en")) if t
+            }
             known_pages = {node.page_number for node in known_nodes if node.page_number is not None}
             for cite in answer.citations:
                 if known_titles and cite.label not in known_titles:

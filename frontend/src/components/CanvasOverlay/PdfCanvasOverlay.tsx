@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ExternalLink, FileUp, Layers, Sparkles, X } from "lucide-react";
 
+import { useAssistant } from "@/context/AssistantContext";
 import { useByodPdf, type UseByodPdfReturn } from "@/hooks/useByodPdf";
+import { pickText } from "@/lib/i18n";
 import {
   computeCropGridLayout,
   computePdfRenderScale,
@@ -29,6 +31,8 @@ export function PdfCanvasOverlay({
   rulebookPage,
   pdfController,
 }: PdfCanvasOverlayProps) {
+  const { locale } = useAssistant();
+  const isEn = locale === "en";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const boardCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const localPdf = useByodPdf();
@@ -89,7 +93,9 @@ export function PdfCanvasOverlay({
                 {
                   ref_id: "page_preview",
                   component_id: "preview",
-                  label: `룰북 ${rulebookPage ?? 1}페이지 참고`,
+                  label: isEn
+                    ? `Rulebook p.${rulebookPage ?? 1} preview`
+                    : `룰북 ${rulebookPage ?? 1}페이지 참고`,
                   source_bbox: {
                     page_index: Math.max(0, (rulebookPage ?? 1) - 1),
                     x: 0.05,
@@ -159,11 +165,12 @@ export function PdfCanvasOverlay({
 
           ctx.save();
           ctx.font = "600 11px system-ui, sans-serif";
-          const labelW = Math.min(labelMaxW, ctx.measureText(ref.label).width + 12);
+          const displayLabel = pickText(ref.label, ref.label_en, locale);
+          const labelW = Math.min(labelMaxW, ctx.measureText(displayLabel).width + 12);
           ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
           ctx.fillRect(labelX, labelY, labelW, 20);
           ctx.fillStyle = "#fde68a";
-          ctx.fillText(ref.label.slice(0, 24), labelX + 6, labelY + 14);
+          ctx.fillText(displayLabel.slice(0, 26), labelX + 6, labelY + 14);
           ctx.restore();
         }
       } finally {
@@ -175,7 +182,7 @@ export function PdfCanvasOverlay({
     return () => {
       cancelled = true;
     };
-  }, [pdfDoc, overlayRefs, useMultiply, rulebookPage, renderPageToCanvas]);
+  }, [pdfDoc, overlayRefs, useMultiply, rulebookPage, renderPageToCanvas, isEn, locale]);
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
@@ -185,7 +192,7 @@ export function PdfCanvasOverlay({
           <span className="font-medium text-slate-100">{stepTitle}</span>
           {rulebookPage ? (
             <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-              룰북 p.{rulebookPage}
+              {isEn ? `Rulebook p.${rulebookPage}` : `룰북 p.${rulebookPage}`}
             </span>
           ) : null}
         </div>
@@ -202,13 +209,15 @@ export function PdfCanvasOverlay({
                     : "border-slate-700 bg-slate-800 text-slate-300"
                 }`}
               >
-                배경 Multiply {useMultiply ? "ON" : "OFF"}
+                {isEn
+                  ? `Blend Multiply ${useMultiply ? "ON" : "OFF"}`
+                  : `배경 Multiply ${useMultiply ? "ON" : "OFF"}`}
               </button>
               <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-300">
                 {pdfName}
                 <button
                   type="button"
-                  aria-label="PDF 닫기"
+                  aria-label={isEn ? "Close PDF" : "PDF 닫기"}
                   onClick={clearPdf}
                   className="hover:text-white"
                 >
@@ -234,7 +243,13 @@ export function PdfCanvasOverlay({
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
           >
             <FileUp className="h-3.5 w-3.5" />
-            {pdfDoc ? "다른 PDF 선택" : "로컬 룰북 PDF 열기 (BYOD)"}
+            {pdfDoc
+              ? isEn
+                ? "Select Another PDF"
+                : "다른 PDF 선택"
+              : isEn
+                ? "Open Local Rulebook PDF (BYOD)"
+                : "로컬 룰북 PDF 열기 (BYOD)"}
           </button>
         </div>
       </div>
@@ -250,7 +265,7 @@ export function PdfCanvasOverlay({
           <canvas ref={boardCanvasRef} width={760} height={400} className="block h-auto w-full" />
           {isRendering ? (
             <div className="absolute right-3 top-3 rounded-md bg-slate-900/90 px-2.5 py-1 text-xs text-amber-300">
-              크롭 렌더링 중...
+              {isEn ? "Rendering crops..." : "크롭 렌더링 중..."}
             </div>
           ) : null}
         </div>
@@ -269,7 +284,9 @@ export function PdfCanvasOverlay({
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              이미지 없는 기본 도식 모드 (Fallback Diagram)
+              {isEn
+                ? "Diagram Mode (No PDF Loaded)"
+                : "이미지 없는 기본 도식 모드 (Fallback Diagram)"}
             </span>
             {officialPdf.official_url ? (
               <a
@@ -278,7 +295,7 @@ export function PdfCanvasOverlay({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-amber-300 hover:underline"
               >
-                {officialPdf.publisher} 공식 링크
+                {officialPdf.publisher} {isEn ? "Official Site" : "공식 링크"}
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : null}
@@ -299,28 +316,45 @@ export function PdfCanvasOverlay({
                     {ref.fallback_icon.shape.toUpperCase()}
                   </span>
                   <div className="text-sm font-semibold text-slate-100">
-                    {ref.fallback_icon.short_label}
+                    {pickText(
+                      ref.fallback_icon.short_label,
+                      ref.fallback_icon.short_label_en,
+                      locale,
+                    )}
                   </div>
                   {ref.fallback_icon.quantity_label ? (
-                    <div className="text-xs text-amber-300">{ref.fallback_icon.quantity_label}</div>
+                    <div className="text-xs text-amber-300">
+                      {pickText(
+                        ref.fallback_icon.quantity_label,
+                        ref.fallback_icon.quantity_label_en,
+                        locale,
+                      )}
+                    </div>
                   ) : null}
-                  <div className="text-[11px] text-slate-400">{ref.label}</div>
+                  <div className="text-[11px] text-slate-400">
+                    {pickText(ref.label, ref.label_en, locale)}
+                  </div>
                 </div>
               ))
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-6 py-5 text-center">
                 <div className="text-sm font-medium text-slate-200">{gameTitle}</div>
                 <div className="mt-1 text-xs text-slate-400">
-                  이 단계는 규칙 요약 중심 스텝입니다. PDF를 드래그해 놓으면 해당 페이지를 바로
-                  미리볼 수 있습니다.
+                  {isEn
+                    ? "This step summarizes core rules. Drop a local PDF to preview its referenced page."
+                    : "이 단계는 규칙 요약 중심 스텝입니다. PDF를 드래그해 놓으면 해당 페이지를 바로 미리볼 수 있습니다."}
                 </div>
               </div>
             )}
           </div>
 
           <p className="text-center text-xs text-slate-500">
-            {officialPdf.notes ??
-              "보유 중인 공식 룰북 PDF를 이곳에 드래그하면 서버 업로드 없이 브라우저 내에서 기물을 실시간 크롭해 표시합니다."}
+            {pickText(
+              officialPdf.notes ??
+                "보유 중인 공식 룰북 PDF를 이곳에 드래그하면 서버 업로드 없이 브라우저 내에서 기물을 실시간 크롭해 표시합니다.",
+              officialPdf.notes_en,
+              locale,
+            )}
           </p>
         </div>
       )}

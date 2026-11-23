@@ -1,4 +1,11 @@
-import type { ActionArrow, OverlayRef, SlideStep, TableLayer, TableZone } from "@/types/recipe";
+import type {
+  ActionArrow,
+  Locale,
+  OverlayRef,
+  SlideStep,
+  TableLayer,
+  TableZone,
+} from "@/types/recipe";
 
 export interface TabletopSeat {
   seatNumber: number;
@@ -326,7 +333,7 @@ function resolveDimensions(ref: OverlayRef, layer: TableLayer): { w: number; h: 
   }
 }
 
-export function getSeatLayout(playerCount: number): TabletopSeat[] {
+export function getSeatLayout(playerCount: number, locale: Locale = "ko"): TabletopSeat[] {
   const presets: Record<number, Array<{ x: number; y: number }>> = {
     2: [
       { x: 0.5, y: 0.945 },
@@ -356,7 +363,7 @@ export function getSeatLayout(playerCount: number): TabletopSeat[] {
   return coords.slice(0, playerCount).map((pos, idx) => ({
     seatNumber: idx + 1,
     zone: `player_${idx + 1}` as TableZone,
-    label: idx === 0 ? "1P (나)" : `${idx + 1}P`,
+    label: idx === 0 ? (locale === "en" ? "1P (You)" : "1P (나)") : `${idx + 1}P`,
     x: pos.x,
     y: pos.y,
   }));
@@ -398,12 +405,17 @@ function projectSeatBoardPosition(seat: TabletopSeat): { x: number; y: number } 
  * - Replicates `all_players` personal boards at every active seat (1..playerCount)
  * - Sorts Z-order so boards/zones sit underneath pieces & tokens
  */
+function localizeInline(ko: string, en: string | null | undefined, locale: Locale): string {
+  return locale === "en" && en && en.trim().length > 0 ? en : ko;
+}
+
 export function buildTabletopScene(
   steps: SlideStep[],
   activeIndex: number,
   playerCount: number,
+  locale: Locale = "ko",
 ): TabletopScene {
-  const seats = getSeatLayout(playerCount);
+  const seats = getSeatLayout(playerCount, locale);
   const clampedIndex = Math.max(0, Math.min(activeIndex, Math.max(0, steps.length - 1)));
   const itemByKey = new Map<string, TabletopItem>();
 
@@ -412,6 +424,7 @@ export function buildTabletopScene(
     if (!step) continue;
     const isCurrent = i === clampedIndex;
     const refs = step.overlay_refs ?? [];
+    const localizedStepTitle = localizeInline(step.title, step.title_en, locale);
 
     for (const ref of refs) {
       const persist = ref.placement.persist ?? true;
@@ -420,7 +433,15 @@ export function buildTabletopScene(
       const zone = ref.placement.zone ?? "center";
       const layer = inferLayer(ref);
       const dims = resolveDimensions(ref, layer);
-      const countBadge = ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null;
+      const refLabel = localizeInline(ref.label, ref.label_en, locale);
+      const rawBadge =
+        locale === "en"
+          ? (ref.placement.count_badge_en ??
+            ref.placement.count_badge ??
+            ref.fallback_icon.quantity_label_en ??
+            ref.fallback_icon.quantity_label ??
+            null)
+          : (ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null);
 
       if (zone === "all_players") {
         for (const seat of seats) {
@@ -430,16 +451,16 @@ export function buildTabletopScene(
             id: itemId,
             ref,
             stepId: step.step_id,
-            stepTitle: step.title,
+            stepTitle: localizedStepTitle,
             zone: seat.zone,
             layer,
             x: pos.x,
             y: pos.y,
             w: Math.min(ref.placement.w ?? 0.14, 0.14),
             h: Math.min(ref.placement.h ?? 0.14, 0.14),
-            label: `${seat.seatNumber}P ${ref.label}`,
+            label: `${seat.seatNumber}P ${refLabel}`,
             isCurrentStep: isCurrent,
-            countBadge: seat.seatNumber === 1 ? countBadge : null,
+            countBadge: seat.seatNumber === 1 ? rawBadge : null,
           });
         }
         continue;
@@ -449,16 +470,16 @@ export function buildTabletopScene(
         id: ref.ref_id,
         ref,
         stepId: step.step_id,
-        stepTitle: step.title,
+        stepTitle: localizedStepTitle,
         zone,
         layer,
         x: ref.placement.x,
         y: ref.placement.y,
         w: dims.w,
         h: dims.h,
-        label: ref.label,
+        label: refLabel,
         isCurrentStep: isCurrent,
-        countBadge,
+        countBadge: rawBadge,
       });
     }
   }
@@ -467,11 +488,20 @@ export function buildTabletopScene(
   if (clampedIndex === 0 && itemByKey.size === 0) {
     const previewStep = steps.find((s) => (s.overlay_refs ?? []).length > 0);
     if (previewStep) {
+      const previewTitle = localizeInline(previewStep.title, previewStep.title_en, locale);
       for (const ref of previewStep.overlay_refs ?? []) {
         const zone = ref.placement.zone ?? "center";
         const layer = inferLayer(ref);
         const dims = resolveDimensions(ref, layer);
-        const countBadge = ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null;
+        const refLabel = localizeInline(ref.label, ref.label_en, locale);
+        const rawBadge =
+          locale === "en"
+            ? (ref.placement.count_badge_en ??
+              ref.placement.count_badge ??
+              ref.fallback_icon.quantity_label_en ??
+              ref.fallback_icon.quantity_label ??
+              null)
+            : (ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null);
         if (zone === "all_players") {
           for (const seat of seats) {
             const pos = projectSeatBoardPosition(seat);
@@ -480,16 +510,16 @@ export function buildTabletopScene(
               id: itemId,
               ref,
               stepId: previewStep.step_id,
-              stepTitle: previewStep.title,
+              stepTitle: previewTitle,
               zone: seat.zone,
               layer,
               x: pos.x,
               y: pos.y,
               w: Math.min(ref.placement.w ?? 0.14, 0.14),
               h: Math.min(ref.placement.h ?? 0.14, 0.14),
-              label: `${seat.seatNumber}P ${ref.label}`,
+              label: `${seat.seatNumber}P ${refLabel}`,
               isCurrentStep: false,
-              countBadge: seat.seatNumber === 1 ? countBadge : null,
+              countBadge: seat.seatNumber === 1 ? rawBadge : null,
             });
           }
         } else {
@@ -497,16 +527,16 @@ export function buildTabletopScene(
             id: ref.ref_id,
             ref,
             stepId: previewStep.step_id,
-            stepTitle: previewStep.title,
+            stepTitle: previewTitle,
             zone,
             layer,
             x: ref.placement.x,
             y: ref.placement.y,
             w: dims.w,
             h: dims.h,
-            label: ref.label,
+            label: refLabel,
             isCurrentStep: false,
-            countBadge,
+            countBadge: rawBadge,
           });
         }
       }
@@ -530,7 +560,7 @@ export function buildTabletopScene(
       fromY: fromPt.y,
       toX: toPt.x,
       toY: toPt.y,
-      label: arrow.label,
+      label: localizeInline(arrow.label, arrow.label_en, locale),
     };
   });
 

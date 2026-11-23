@@ -19,7 +19,13 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
   return {
     title: `${recipe.title_ko} (${recipe.title_en}) 세팅·룰 가이드`,
     description: `${recipe.tagline_ko} — ${recipe.supported_player_counts.join(", ")}인 세팅 및 6대 챕터 자막 가이드`,
-    keywords: [recipe.title_ko, recipe.title_en, "보드게임 룰", "보드게임 세팅", ...recipe.canonical_mechanics],
+    keywords: [
+      recipe.title_ko,
+      recipe.title_en,
+      "보드게임 룰",
+      "보드게임 세팅",
+      ...recipe.canonical_mechanics,
+    ],
   };
 }
 

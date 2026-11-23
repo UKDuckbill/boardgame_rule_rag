@@ -20,6 +20,7 @@ import {
   hitTestTabletopItem,
   resolveStepCamera,
 } from "../src/lib/tabletop-scene.ts";
+import { formatPlayersCount, pickText } from "../src/lib/i18n.ts";
 import type { GameRecipe, GameSummary, SlideStep } from "../src/types/recipe.ts";
 
 const CATALOG: GameSummary[] = [
@@ -378,4 +379,98 @@ test("verify-pdf-worker validates presence and rejects missing worker directory"
   const badRes = verifyPdfWorkerFile(emptyTmp);
   assert.equal(badRes.ok, false);
   fs.rmSync(emptyTmp, { recursive: true, force: true });
+});
+
+test("i18n helpers, CSV import locale, and localized tabletop scene labels work cleanly", () => {
+  assert.equal(pickText("혁신의 시대", "Age of Innovation", "ko"), "혁신의 시대");
+  assert.equal(pickText("혁신의 시대", "Age of Innovation", "en"), "Age of Innovation");
+  assert.equal(pickText("한국어 전용", undefined, "en"), "한국어 전용");
+  assert.equal(formatPlayersCount(4, "ko"), "4인");
+  assert.equal(formatPlayersCount(4, "en"), "4P");
+
+  const importedEn = parseBggCollectionCsv(
+    "objectname,objectid,own,numplays\nSplendor,148228,1,3",
+    CATALOG,
+    "en",
+  );
+  assert.equal(importedEn.entries[0]?.title, "Splendor");
+
+  const unmatchedEn = parseBggCollectionCsv(
+    "objectname,objectid,own,numplays\nUnknown,999999,1,1",
+    CATALOG,
+    "en",
+  );
+  assert.ok(unmatchedEn.warnings[0]?.includes("No games matched"));
+
+  const bilingualStep: SlideStep = {
+    step_id: "s_bi",
+    title: "준비",
+    title_en: "Setup",
+    subtitle_dense: "한글 설명",
+    subtitle_dense_en: "English details",
+    subtitle_concise: "요약",
+    subtitle_concise_en: "Summary",
+    linked_node_ids: [],
+    overlay_refs: [
+      {
+        ref_id: "map_board",
+        component_id: "c_map",
+        label: "게임판",
+        label_en: "Game Board",
+        source_bbox: { page_index: 1, x: 0.1, y: 0.1, w: 0.3, h: 0.2, blend_mode: "normal" },
+        placement: {
+          x: 0.5,
+          y: 0.4,
+          scale: 1,
+          highlight: true,
+          zone: "center",
+          layer: "board",
+          count_badge: "1개",
+          count_badge_en: "x1",
+        },
+        fallback_icon: {
+          shape: "board",
+          color_hex: "#1E293B",
+          short_label: "게임판",
+          short_label_en: "Board",
+        },
+      },
+      {
+        ref_id: "tokens",
+        component_id: "c_tok",
+        label: "파워 토큰",
+        label_en: "Power Tokens",
+        source_bbox: { page_index: 1, x: 0.5, y: 0.1, w: 0.1, h: 0.1, blend_mode: "multiply" },
+        placement: {
+          x: 0.5,
+          y: 0.78,
+          scale: 1,
+          highlight: true,
+          zone: "all_players",
+          layer: "token",
+        },
+        fallback_icon: {
+          shape: "token",
+          color_hex: "#7E22CE",
+          short_label: "파워",
+          short_label_en: "Power",
+        },
+      },
+    ],
+    action_arrows: [
+      {
+        from_zone: "player_1",
+        to_zone: "center",
+        label: "배치",
+        label_en: "Place",
+      },
+    ],
+  };
+
+  const sceneEn = buildTabletopScene([bilingualStep], 0, 2, "en");
+  assert.equal(sceneEn.seats[0]?.label, "1P (You)");
+  assert.equal(sceneEn.seats[1]?.label, "2P");
+  assert.equal(sceneEn.items[0]?.countBadge, "x1");
+  const arrow = sceneEn.arrows[0];
+  assert.equal(arrow?.label, "Place");
 });

@@ -50,6 +50,7 @@ class ActionArrow(BaseModel):
     from_zone: TableZone
     to_zone: TableZone
     label: str = Field(min_length=1, max_length=40)
+    label_en: str | None = Field(default=None, max_length=60)
 
 
 class CameraFocus(BaseModel):
@@ -85,6 +86,7 @@ class CanvasPlacement(BaseModel):
     layer: TableLayer = TableLayer.PIECE
     persist: bool = True
     count_badge: str | None = Field(default=None, max_length=24)
+    count_badge_en: str | None = Field(default=None, max_length=32)
 
 
 class FallbackIconSpec(BaseModel):
@@ -93,7 +95,9 @@ class FallbackIconSpec(BaseModel):
     shape: Literal["card", "tile", "token", "board", "cube", "meeple"]
     color_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     short_label: str = Field(min_length=1, max_length=24)
+    short_label_en: str | None = Field(default=None, max_length=32)
     quantity_label: str | None = Field(default=None, max_length=24)
+    quantity_label_en: str | None = Field(default=None, max_length=32)
 
 
 class OverlayRef(BaseModel):
@@ -102,6 +106,7 @@ class OverlayRef(BaseModel):
     ref_id: str
     component_id: str
     label: str
+    label_en: str | None = None
     source_bbox: NormalizedBBox
     placement: CanvasPlacement
     fallback_icon: FallbackIconSpec
@@ -112,9 +117,12 @@ class SlideStep(BaseModel):
 
     step_id: str
     title: str
+    title_en: str | None = None
     player_counts: list[int] | None = None
     subtitle_dense: str = Field(min_length=1)
+    subtitle_dense_en: str | None = Field(default=None, min_length=1)
     subtitle_concise: str = Field(min_length=1)
+    subtitle_concise_en: str | None = Field(default=None, min_length=1)
     linked_node_ids: list[str] = Field(default_factory=list)
     overlay_refs: list[OverlayRef] = Field(default_factory=list)
     action_arrows: list[ActionArrow] = Field(default_factory=list)
@@ -127,7 +135,9 @@ class ChapterSlide(BaseModel):
 
     chapter_id: ChapterId
     title: str
+    title_en: str | None = None
     summary: str
+    summary_en: str | None = None
     steps: list[SlideStep]
 
 
@@ -141,6 +151,7 @@ class OfficialPdfInfo(BaseModel):
     reference_filename: str | None = None
     total_pages: int | None = Field(default=None, ge=1)
     notes: str | None = None
+    notes_en: str | None = None
 
 
 class GameSummary(BaseModel):
@@ -156,6 +167,7 @@ class GameSummary(BaseModel):
     weight: float = Field(ge=1.0, le=5.0)
     canonical_mechanics: list[str]
     tagline_ko: str
+    tagline_en: str | None = None
 
 
 class GameRecipe(BaseModel):
@@ -171,6 +183,7 @@ class GameRecipe(BaseModel):
     weight: float = Field(ge=1.0, le=5.0)
     canonical_mechanics: list[str]
     tagline_ko: str
+    tagline_en: str | None = None
     official_pdf: OfficialPdfInfo
     chapters: list[ChapterSlide]
     recipe_version: str = "1.0.0"
@@ -205,6 +218,7 @@ class GameRecipe(BaseModel):
             weight=self.weight,
             canonical_mechanics=self.canonical_mechanics,
             tagline_ko=self.tagline_ko,
+            tagline_en=self.tagline_en,
         )
 
 

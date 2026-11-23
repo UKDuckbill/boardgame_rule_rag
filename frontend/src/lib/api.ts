@@ -10,7 +10,7 @@ import type {
   SseChunkEvent,
   SseTimeoutEvent,
 } from "@/types/qa";
-import type { DevRecipeSaveResponse, GameRecipe } from "@/types/recipe";
+import type { DevRecipeSaveResponse, GameRecipe, Locale } from "@/types/recipe";
 
 export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -157,11 +157,13 @@ export async function fetchRecommendations(
   playedGameIds: string[],
   limit = 3,
   excludeGameIds: string[] = [],
+  locale: Locale = "ko",
 ): Promise<RecommendationItem[]> {
   const body: RecommendRequest = {
     played_game_ids: playedGameIds,
     exclude_game_ids: excludeGameIds,
     limit,
+    locale,
   };
   const res = await fetch(`${getApiBaseUrl()}/api/v1/games/recommend`, {
     method: "POST",

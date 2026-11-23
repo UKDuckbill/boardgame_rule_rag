@@ -25,7 +25,7 @@ def inspect_pending_inbox() -> list[dict[str, object]]:
     settings = get_settings()
     queue = FileQueueAdapter(settings.queue_dir)
     repo = build_graph_repository(settings)
-    game_titles = RecipeCatalog(settings.recipes_dir).title_map()
+    title_maps = RecipeCatalog(settings.recipes_dir).title_maps_by_locale()
     items: list[dict[str, object]] = []
     for qid in queue.list_inbox_ids():
         raw_path = queue.inbox_dir / f"{qid}.json"
@@ -33,7 +33,8 @@ def inspect_pending_inbox() -> list[dict[str, object]]:
         synth = LocalGraphRagSynthesizer(
             repo,
             settings.similarity_analogy_threshold,
-            game_titles=game_titles,
+            game_titles=title_maps["ko"],
+            game_titles_en=title_maps["en"],
         )
         q_obj = QueryPayload.model_validate(raw)
         ctx = synth.retrieve(q_obj)
@@ -90,11 +91,13 @@ def submit_subagent_answer(
             raise FileNotFoundError(f"Query {safe_qid} not found in inbox or processing")
         query = QueryPayload.model_validate_json(proc_path.read_text(encoding="utf-8"))
 
-    game_titles = RecipeCatalog(settings.recipes_dir).title_map()
+    catalog = RecipeCatalog(settings.recipes_dir)
+    title_maps = catalog.title_maps_by_locale()
     synth = LocalGraphRagSynthesizer(
         repo,
         settings.similarity_analogy_threshold,
-        game_titles=game_titles,
+        game_titles=title_maps["ko"],
+        game_titles_en=title_maps["en"],
     )
     ctx = synth.retrieve(query)
 

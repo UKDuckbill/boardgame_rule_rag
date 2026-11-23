@@ -289,3 +289,43 @@ def test_multicolumn_reading_order_hints_and_draft_scaffolding(tmp_path: Path) -
         assert draft_recipe_path.is_file()
         loaded_draft = GameRecipe.model_validate_json(draft_recipe_path.read_text(encoding="utf-8"))
         assert len(loaded_draft.chapters) == 6
+
+
+def test_semantic_cache_locale_isolation_and_english_negation() -> None:
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synth = LocalGraphRagSynthesizer(repo)
+    judge = JudgeValidator()
+    cache = TwoStageSemanticCache(similarity_threshold=0.88)
+
+    q_ko = QueryPayload(
+        query_id="q-cache-ko",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_1",
+        linked_node_ids=["spl:mech:take_gems"],
+        locale="ko",
+        question="Can I take 2 gems of the same color?",
+    )
+    ctx_ko = synth.retrieve(q_ko)
+    ans_ko = judge.validate(synth.synthesize(q_ko, ctx_ko), ctx_ko)
+    cache.put(q_ko, ans_ko)
+
+    # Identical English question text with different locale must NOT cross-hit Korean entry
+    q_en = q_ko.model_copy(update={"query_id": "q-cache-en", "locale": "en"})
+    assert cache.lookup(q_en) is None
+
+    # Store English entry and verify exact English lookup hits
+    ctx_en = synth.retrieve(q_en)
+    ans_en = judge.validate(synth.synthesize(q_en, ctx_en), ctx_en)
+    cache.put(q_en, ans_en)
+    assert cache.lookup(q_en.model_copy(update={"query_id": "q-cache-en-2"})) is not None
+
+    # English polarity change must fail Stage-2 verification even if cosine similarity is high
+    q_en_neg = q_en.model_copy(
+        update={
+            "query_id": "q-cache-en-neg",
+            "question": "Can I not take 2 gems of the same color?",
+        }
+    )
+    assert cache.lookup(q_en_neg) is None

@@ -14,6 +14,12 @@ class AnchorMatch:
     anchor_game_id: str
     similarity: float
     delta_note: str | None = None
+    delta_note_en: str | None = None
+
+    def localized_delta_note(self, locale: str = "ko") -> str | None:
+        if locale == "en" and self.delta_note_en:
+            return self.delta_note_en
+        return self.delta_note
 
 
 @dataclass
@@ -24,6 +30,7 @@ class RecommendationResult:
     score: float
     shared_canonical_mechanics: list[str]
     reason_ko: str
+    reason_en: str | None = None
 
 
 @dataclass

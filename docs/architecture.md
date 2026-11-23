@@ -1,10 +1,10 @@
 # Boardgame Ontology Assistant Architecture (Local PoC)
 
 ## 1. Local Q&A Queue + FastAPI Endpoints
-1. Frontend/client calls `POST /api/v1/qa/ask` with `game_id`, `player_count`, `slide_id`, `linked_node_ids`, `density_mode`, `player_profile`, `question`, and `recent_history`.
+1. Frontend/client calls `POST /api/v1/qa/ask` with `game_id`, `player_count`, `slide_id`, `linked_node_ids`, `density_mode`, `locale` (`"ko" | "en"`), `player_profile`, `question`, and `recent_history`.
 2. FastAPI validates the request with Pydantic v2 (`AskQuestionRequest`), generates `query_id`, and atomically writes `data/queue/inbox/{query_id}.tmp` -> `data/queue/inbox/{query_id}.json`.
 3. Client opens SSE stream `GET /api/v1/qa/{query_id}/stream` (or polls `GET /api/v1/qa/{query_id}`).
-4. `app.agent.watcher` (Watchdog observer or external subagent via `--subagent-cmd`) detects the file in `inbox/`, claims it atomically into `processing/`, runs 1-hop `OVERRIDES`/`CLARIFIES` Hybrid GraphRAG + `JudgeValidator`, writes `outbox/{query_id}.json`, and streams chunks to `POST /api/v1/internal/qa/{query_id}/stream` or `POST /api/v1/internal/qa/{query_id}/complete` (protected by `X-Internal-Token`).
+4. `app.agent.watcher` (Watchdog observer or external subagent via `--subagent-cmd`) detects the file in `inbox/`, claims it atomically into `processing/`, runs 1-hop `OVERRIDES`/`CLARIFIES` Hybrid GraphRAG + `JudgeValidator` localized to `payload.locale` (selecting `*_en` recipe/ontology/delta fields and `reason_en`/`notice_en` when `locale == "en"`, and scoping `TwoStageSemanticCache` by `locale` + English/Korean negation checks), writes `outbox/{query_id}.json`, and streams chunks to `POST /api/v1/internal/qa/{query_id}/stream` or `POST /api/v1/internal/qa/{query_id}/complete` (protected by `X-Internal-Token`).
 5. `QaStreamBroker` broadcasts incoming chunks over the client's SSE connection in real time (`event: chunk` -> `event: complete`), and keeps bounded LRU history in memory.
 6. Users submit thumbs up/down feedback via `POST /api/v1/qa/{query_id}/feedback` (routed to `cache_candidates/` or `review_queue/`).
 7. Additional REST endpoints: `GET /health` (DB ping + queue depth telemetry), `GET /api/v1/games`, `GET /api/v1/recipes/{game_id}?player_count=`, `POST /api/v1/games/recommend`, and local-only (`APP_ENV=local`) `GET /api/v1/dev/rulebooks/{game_id}` & `PUT /api/v1/dev/recipes/{game_id}` (atomic recipe save + live reload).
@@ -21,7 +21,7 @@
   - `/games/[slug]` (`frontend/src/app/games/[slug]/page.tsx`): Per-game SEO metadata + SSR initial recipe hydration into `BoardgameWorkspace`.
   - `/sitemap.xml` & `/robots.txt`: Dynamic search-engine discovery for all games.
 - **Client Boundary (`'use client'`)**:
-  - `AssistantContext`: Maintains `game_id`, `player_count`, `current_slide`, `linked_node_ids`, `density_mode`, and `player_profile` (persisted in IndexedDB via `frontend/src/lib/idb.ts`).
+  - `AssistantContext`: Maintains `game_id`, `player_count`, `current_slide`, `linked_node_ids`, `density_mode`, `locale` (`"ko" | "en"`, persisted in `localStorage` and synced with `<html lang>`), and `player_profile` (persisted in IndexedDB via `frontend/src/lib/idb.ts`). `LanguageToggle` (`KO | EN`) switches UI labels, recipe chapters/subtitles, tabletop canvas component labels/badges/arrows, Q&A answers, and recommendations together.
   - `TabletopStage` & `PdfCanvasOverlay`: Primary virtual tabletop stage (`TabletopStage.tsx` + `tabletop-scene.ts`) renders multi-board layouts, seat-replicated (`all_players`) player pieces, persistent accumulation across setup steps, `ActionArrow`, and `CameraFocus` zoom/pan; the `"rulebook"` tab isolates `PdfCanvasOverlay` (`pdfjs-dist` Web Worker `/pdf.worker.min.mjs`, normalized `0.0..1.0` BBox crop) with `FallbackIconSpec` fallback. Each recipe records its edition `official_pdf.reference_filename` & `total_pages` to bound rulebook page citations.
   - `SlideViewer`: Subtitle-only (no TTS) 6-chapter PPT viewer with `player_count` filter and `dense`/`concise` subtitle toggle.
   - `OnboardingPanel` & `QaDrawer`: BGG/BGStats CSV/JSON onboarding import + recommendation launcher, contextual Q&A SSE (`Anchor -> Mechanics -> Delta` + citations + `AiDisclosureBadge`), and feedback submission.

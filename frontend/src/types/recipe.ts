@@ -1,10 +1,5 @@
 export type ChapterId =
-  | "overview"
-  | "setup"
-  | "round_flow"
-  | "core_actions"
-  | "cleanup"
-  | "end_game";
+  "overview" | "setup" | "round_flow" | "core_actions" | "cleanup" | "end_game";
 
 export type BlendMode = "normal" | "multiply";
 
@@ -20,10 +15,13 @@ export type TableZone =
 
 export type TableLayer = "board" | "zone" | "piece" | "token";
 
+export type Locale = "ko" | "en";
+
 export interface ActionArrow {
   from_zone: TableZone;
   to_zone: TableZone;
   label: string;
+  label_en?: string | null;
 }
 
 export interface CameraFocus {
@@ -53,19 +51,23 @@ export interface CanvasPlacement {
   layer?: TableLayer;
   persist?: boolean;
   count_badge?: string | null;
+  count_badge_en?: string | null;
 }
 
 export interface FallbackIconSpec {
   shape: "card" | "tile" | "token" | "board" | "cube" | "meeple";
   color_hex: string;
   short_label: string;
+  short_label_en?: string | null;
   quantity_label?: string | null;
+  quantity_label_en?: string | null;
 }
 
 export interface OverlayRef {
   ref_id: string;
   component_id: string;
   label: string;
+  label_en?: string | null;
   source_bbox: NormalizedBBox;
   placement: CanvasPlacement;
   fallback_icon: FallbackIconSpec;
@@ -74,9 +76,12 @@ export interface OverlayRef {
 export interface SlideStep {
   step_id: string;
   title: string;
+  title_en?: string | null;
   player_counts?: number[] | null;
   subtitle_dense: string;
+  subtitle_dense_en?: string | null;
   subtitle_concise: string;
+  subtitle_concise_en?: string | null;
   linked_node_ids: string[];
   overlay_refs: OverlayRef[];
   action_arrows?: ActionArrow[];
@@ -87,7 +92,9 @@ export interface SlideStep {
 export interface ChapterSlide {
   chapter_id: ChapterId;
   title: string;
+  title_en?: string | null;
   summary: string;
+  summary_en?: string | null;
   steps: SlideStep[];
 }
 
@@ -99,6 +106,7 @@ export interface OfficialPdfInfo {
   reference_filename?: string | null;
   total_pages?: number | null;
   notes?: string | null;
+  notes_en?: string | null;
 }
 
 export interface GameSummary {
@@ -112,6 +120,7 @@ export interface GameSummary {
   weight: number;
   canonical_mechanics: string[];
   tagline_ko: string;
+  tagline_en?: string | null;
 }
 
 export interface GameRecipe extends GameSummary {

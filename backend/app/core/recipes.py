@@ -27,10 +27,21 @@ class RecipeCatalog:
         with self._lock:
             return self._recipes.get(game_id)
 
-    def title_map(self) -> dict[str, str]:
-        """Return {game_id: title_ko} lookup from loaded recipe metadata."""
+    def title_map(self, locale: str = "ko") -> dict[str, str]:
+        """Return {game_id: localized_title} lookup from loaded recipe metadata."""
         with self._lock:
-            return {gid: recipe.title_ko for gid, recipe in self._recipes.items()}
+            return {
+                gid: (recipe.title_en if locale == "en" else recipe.title_ko)
+                for gid, recipe in self._recipes.items()
+            }
+
+    def title_maps_by_locale(self) -> dict[str, dict[str, str]]:
+        """Return {'ko': {...}, 'en': {...}} game title lookup maps."""
+        with self._lock:
+            return {
+                "ko": {gid: recipe.title_ko for gid, recipe in self._recipes.items()},
+                "en": {gid: recipe.title_en for gid, recipe in self._recipes.items()},
+            }
 
     def save_recipe(self, recipe: GameRecipe) -> Path:
         """Persist calibrated recipe atomically and hot-reload in-memory catalog."""

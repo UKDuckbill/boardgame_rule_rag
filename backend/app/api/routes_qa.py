@@ -65,6 +65,7 @@ async def ask_question(
         slide_id=body.slide_id,
         linked_node_ids=body.linked_node_ids,
         density_mode=body.density_mode,
+        locale=body.locale,
         player_profile=body.player_profile,
         question=body.question,
         recent_history=body.recent_history,

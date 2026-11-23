@@ -4,7 +4,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Focus, Layers, RotateCcw, Table2, ZoomIn, ZoomOut } from "lucide-react";
 
 import { PdfCanvasOverlay } from "@/components/CanvasOverlay/PdfCanvasOverlay";
+import { useAssistant } from "@/context/AssistantContext";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
+import { formatPlayersCount, pickText } from "@/lib/i18n";
 import {
   buildTabletopScene,
   clampCamera,
@@ -40,6 +42,8 @@ export function TabletopStage({
   officialPdf,
   pdfController,
 }: TabletopStageProps) {
+  const { locale } = useAssistant();
+  const isEn = locale === "en";
   const [viewMode, setViewMode] = useState<"tabletop" | "rulebook">("tabletop");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{
@@ -53,8 +57,8 @@ export function TabletopStage({
   const activeStep = steps[activeIndex];
 
   const scene = useMemo(
-    () => buildTabletopScene(steps, activeIndex, playerCount),
-    [steps, activeIndex, playerCount],
+    () => buildTabletopScene(steps, activeIndex, playerCount, locale),
+    [steps, activeIndex, playerCount, locale],
   );
 
   const [camera, setCamera] = useState<TabletopCamera>(DEFAULT_CAMERA);
@@ -212,7 +216,15 @@ export function TabletopStage({
           ctx.fillStyle = "#020617";
           ctx.font = isBoard ? "700 13px system-ui, sans-serif" : "700 11px system-ui, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(item.ref.fallback_icon.short_label, cx, cy + 3);
+          ctx.fillText(
+            pickText(
+              item.ref.fallback_icon.short_label,
+              item.ref.fallback_icon.short_label_en,
+              locale,
+            ),
+            cx,
+            cy + 3,
+          );
           ctx.restore();
         }
 
@@ -348,7 +360,7 @@ export function TabletopStage({
     return () => {
       cancelled = true;
     };
-  }, [viewMode, scene, camera, pdfDoc, renderPageToCanvas]);
+  }, [viewMode, scene, camera, pdfDoc, renderPageToCanvas, locale]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     dragRef.current = {
@@ -422,9 +434,14 @@ export function TabletopStage({
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs text-slate-400">
-          {chapterTitle} · <span className="font-semibold text-slate-200">{activeStep?.title}</span>
+          {chapterTitle} ·{" "}
+          <span className="font-semibold text-slate-200">
+            {activeStep ? pickText(activeStep.title, activeStep.title_en, locale) : ""}
+          </span>
           <span className="ml-2 text-slate-500">
-            (기물 {scene.items.length}개 · {playerCount}인 · 줌 {camera.zoom.toFixed(1)}x)
+            ({isEn ? `${scene.items.length} items` : `기물 ${scene.items.length}개`} ·{" "}
+            {formatPlayersCount(playerCount, locale)} · {isEn ? "Zoom" : "줌"}{" "}
+            {camera.zoom.toFixed(1)}x)
           </span>
         </div>
 
@@ -439,7 +456,7 @@ export function TabletopStage({
             }`}
           >
             <Table2 className="h-3.5 w-3.5" />
-            테이블탑 세팅 뷰
+            {isEn ? "Tabletop Setup View" : "테이블탑 세팅 뷰"}
           </button>
           <button
             type="button"
@@ -451,7 +468,7 @@ export function TabletopStage({
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
-            룰북 원본 크롭 뷰
+            {isEn ? "Rulebook Crop View" : "룰북 원본 크롭 뷰"}
           </button>
         </div>
       </div>
@@ -472,7 +489,7 @@ export function TabletopStage({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 text-slate-400">
                 <Focus className="h-3.5 w-3.5 text-sky-400" />
-                카메라 포커스:
+                {isEn ? "Camera Focus:" : "카메라 포커스:"}
               </span>
               <button
                 type="button"
@@ -483,7 +500,7 @@ export function TabletopStage({
                     : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
                 }`}
               >
-                전체 테이블
+                {isEn ? "Full Table" : "전체 테이블"}
               </button>
               {focusableBoards.map((board) => (
                 <button
@@ -504,7 +521,7 @@ export function TabletopStage({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                aria-label="축소"
+                aria-label={isEn ? "Zoom out" : "축소"}
                 onClick={() =>
                   setCamera((prev) => clampCamera({ ...prev, zoom: prev.zoom - 0.35 }))
                 }
@@ -514,7 +531,7 @@ export function TabletopStage({
               </button>
               <button
                 type="button"
-                aria-label="확대"
+                aria-label={isEn ? "Zoom in" : "확대"}
                 onClick={() =>
                   setCamera((prev) => clampCamera({ ...prev, zoom: prev.zoom + 0.35 }))
                 }
@@ -525,11 +542,11 @@ export function TabletopStage({
               {camera.zoom > 1.05 ? (
                 <button
                   type="button"
-                  aria-label="카메라 초기화"
+                  aria-label={isEn ? "Reset camera" : "카메라 초기화"}
                   onClick={() => setCamera(DEFAULT_CAMERA)}
                   className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-slate-300 hover:text-white"
                 >
-                  <RotateCcw className="h-3 w-3" /> 초기화
+                  <RotateCcw className="h-3 w-3" /> {isEn ? "Reset" : "초기화"}
                 </button>
               ) : null}
             </div>
@@ -547,9 +564,13 @@ export function TabletopStage({
             />
             <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-500">
               <span>
-                보드/기물을 클릭하면 해당 영역으로 줌인되며, 다시 클릭하면 전체 뷰로 복귀합니다.
+                {isEn
+                  ? "Click a board or piece to zoom in; click again to reset."
+                  : "보드/기물을 클릭하면 해당 영역으로 줌인되며, 다시 클릭하면 전체 뷰로 복귀합니다."}
               </span>
-              {camera.zoom > 1.05 ? <span>드래그하여 이동 가능</span> : null}
+              {camera.zoom > 1.05 ? (
+                <span>{isEn ? "Drag to pan" : "드래그하여 이동 가능"}</span>
+              ) : null}
             </div>
           </div>
 
@@ -581,7 +602,11 @@ export function TabletopStage({
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap gap-1.5" role="list" aria-label="테이블 위 기물 목록">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="list"
+                aria-label={isEn ? "Placed tabletop components" : "테이블 위 기물 목록"}
+              >
                 {scene.items.map((item) => {
                   const isSelected = camera.focusedItemId === item.id;
                   return (
@@ -613,7 +638,7 @@ export function TabletopStage({
       ) : (
         <PdfCanvasOverlay
           gameTitle={gameTitle}
-          stepTitle={`${chapterTitle} · ${activeStep?.title ?? ""}`}
+          stepTitle={`${chapterTitle} · ${activeStep ? pickText(activeStep.title, activeStep.title_en, locale) : ""}`}
           overlayRefs={activeStep?.overlay_refs ?? []}
           officialPdf={officialPdf}
           rulebookPage={activeStep?.rulebook_page}

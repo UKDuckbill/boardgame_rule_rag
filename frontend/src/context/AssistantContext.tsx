@@ -4,6 +4,9 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 
 import { loadPlayerProfile, savePlayerProfile } from "@/lib/idb";
 import type { DensityMode, PlayedGameEntry, SkillLevel } from "@/types/qa";
+import type { Locale } from "@/types/recipe";
+
+const LOCALE_STORAGE_KEY = "boardgame_assistant_locale";
 
 export interface AssistantState {
   game_id: string;
@@ -11,6 +14,7 @@ export interface AssistantState {
   current_slide: string;
   linked_node_ids: string[];
   density_mode: DensityMode;
+  locale: Locale;
   player_profile: PlayedGameEntry[];
 }
 
@@ -19,6 +23,7 @@ interface AssistantContextValue extends AssistantState {
   setPlayerCount: (playerCount: number) => void;
   setCurrentSlideContext: (slideId: string, linkedNodeIds: string[]) => void;
   setDensityMode: (mode: DensityMode) => void;
+  setLocale: (next: Locale) => void;
   togglePlayedGame: (gameId: string, title: string, skillLevel?: SkillLevel) => void;
   setPlayerProfile: (entries: PlayedGameEntry[]) => void;
 }
@@ -31,10 +36,21 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [currentSlide, setCurrentSlide] = useState<string>("");
   const [linkedNodeIds, setLinkedNodeIds] = useState<string[]>([]);
   const [densityMode, setDensityMode] = useState<DensityMode>("dense");
+  const [locale, setLocaleState] = useState<Locale>("ko");
   const [playerProfile, setPlayerProfileState] = useState<PlayedGameEntry[]>([]);
   const hasMutatedProfileRef = useRef(false);
 
   useEffect(() => {
+    try {
+      const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (savedLocale === "en" || savedLocale === "ko") {
+        setLocaleState(savedLocale);
+        document.documentElement.lang = savedLocale;
+      }
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+
     let cancelled = false;
     void loadPlayerProfile().then((loaded) => {
       if (!cancelled && !hasMutatedProfileRef.current && loaded.length > 0) {
@@ -44,6 +60,16 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      document.documentElement.lang = next;
+    } catch {
+      // Ignore storage access errors
+    }
   }, []);
 
   const setGameSession = useCallback((nextGameId: string, nextPlayerCount: number) => {
@@ -99,11 +125,13 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         current_slide: currentSlide,
         linked_node_ids: linkedNodeIds,
         density_mode: densityMode,
+        locale,
         player_profile: playerProfile,
         setGameSession,
         setPlayerCount,
         setCurrentSlideContext,
         setDensityMode,
+        setLocale,
         togglePlayedGame,
         setPlayerProfile,
       }}

@@ -34,12 +34,28 @@ class GraphNode(BaseModel):
     node_type: NodeType
     game_id: str | None = None
     title: str
+    title_en: str | None = None
     description: str
+    description_en: str | None = None
     canonical_mechanic_id: str | None = None
     player_counts: list[int] | None = None
     page_number: int | None = Field(default=None, ge=1)
     source_url: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    def localized_title(self, locale: str = "ko") -> str:
+        if locale == "en":
+            raw = self.title_en or self.metadata.get("title_en")
+            if isinstance(raw, str) and raw.strip():
+                return raw
+        return self.title
+
+    def localized_description(self, locale: str = "ko") -> str:
+        if locale == "en":
+            raw = self.description_en or self.metadata.get("description_en")
+            if isinstance(raw, str) and raw.strip():
+                return raw
+        return self.description
 
 
 class GraphEdge(BaseModel):
@@ -50,6 +66,7 @@ class GraphEdge(BaseModel):
     edge_type: EdgeType
     similarity: float | None = Field(default=None, ge=0.0, le=1.0)
     delta_note: str | None = None
+    delta_note_en: str | None = None
     player_counts: list[int] | None = None
 
 

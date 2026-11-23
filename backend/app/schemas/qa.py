@@ -12,6 +12,9 @@ class DensityMode(StrEnum):
     CONCISE = "concise"
 
 
+Locale = Literal["ko", "en"]
+
+
 class SkillLevel(StrEnum):
     """Two-tier user familiarity for analogy anchor selection."""
 
@@ -45,6 +48,7 @@ class QueryPayload(BaseModel):
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
     density_mode: DensityMode = DensityMode.DENSE
+    locale: Locale = "ko"
     player_profile: list[PlayedGameEntry] = Field(default_factory=list, max_length=100)
     question: str = Field(min_length=1, max_length=1000)
     recent_history: list[ChatTurn] = Field(default_factory=list, max_length=20)
@@ -58,6 +62,7 @@ class AskQuestionRequest(BaseModel):
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
     density_mode: DensityMode = DensityMode.DENSE
+    locale: Locale = "ko"
     player_profile: list[PlayedGameEntry] = Field(default_factory=list, max_length=100)
     question: str = Field(min_length=1, max_length=1000)
     recent_history: list[ChatTurn] = Field(default_factory=list, max_length=20)
@@ -95,6 +100,8 @@ class AiDisclosureMeta(BaseModel):
 
     generated_by_ai: bool = True
     notice_ko: str
+    notice_en: str | None = None
+    locale: Locale = "ko"
     generated_at: datetime
     model_or_worker: str
 
@@ -145,6 +152,7 @@ class RecommendRequest(BaseModel):
     played_game_ids: list[str] = Field(default_factory=list, max_length=100)
     exclude_game_ids: list[str] = Field(default_factory=list, max_length=64)
     limit: int = Field(default=3, ge=1, le=10)
+    locale: Locale = "ko"
 
 
 class RecommendationItem(BaseModel):
@@ -156,6 +164,7 @@ class RecommendationItem(BaseModel):
     score: float
     shared_canonical_mechanics: list[str]
     reason_ko: str
+    reason_en: str | None = None
 
 
 class InternalAck(BaseModel):

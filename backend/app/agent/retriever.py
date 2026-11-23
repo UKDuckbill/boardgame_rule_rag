@@ -8,6 +8,7 @@ from app.schemas.qa import (
     AnswerPayload,
     Citation,
     DensityMode,
+    Locale,
     QueryPayload,
     StructuredAnswer,
 )
@@ -15,12 +16,27 @@ from app.schemas.qa import (
 _Q_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 
 
-def format_anchor_text(match: AnchorMatch, game_titles: Mapping[str, str]) -> str:
+def anchor_delta_prefix(locale: Locale = "ko") -> str:
+    return "- **Difference from Anchor**:" if locale == "en" else "- **앵커 게임과의 차이점**:"
+
+
+def format_anchor_text(
+    match: AnchorMatch,
+    game_titles: Mapping[str, str],
+    locale: Locale = "ko",
+) -> str:
     """Format cross-game SIMILAR_TO anchor sentence for user's prior game."""
     anchor_title = game_titles.get(match.anchor_game_id, match.anchor_game_id)
+    node_title = match.anchor_node.localized_title(locale)
+    node_desc = match.anchor_node.localized_description(locale)
+    if locale == "en":
+        return (
+            f"Connects to **{anchor_title}**'s '{node_title}' mechanic "
+            f"(similarity {match.similarity:.0%}). {node_desc}"
+        )
     return (
-        f"기존에 경험하신 **{anchor_title}**의 '{match.anchor_node.title}' 감각과 "
-        f"연결됩니다(유사도 {match.similarity:.0%}). {match.anchor_node.description}"
+        f"기존에 경험하신 **{anchor_title}**의 '{node_title}' 감각과 "
+        f"연결됩니다(유사도 {match.similarity:.0%}). {node_desc}"
     )
 
 
@@ -30,9 +46,24 @@ def render_answer_markdown(
     mechanics_text: str,
     delta_text: str | None,
     citations: list[Citation],
+    locale: Locale = "ko",
 ) -> str:
     """Render standardized Anchor -> Mechanics -> Delta -> Citations markdown."""
     sections: list[str] = []
+    if locale == "en":
+        if anchor_text:
+            sections.append(f"### Analogy (Anchor)\n{anchor_text}")
+        sections.append(f"### Core Mechanics ({player_count}P Rules)\n{mechanics_text}")
+        if delta_text:
+            sections.append(f"### Differences & Exceptions (Delta)\n{delta_text}")
+        if citations:
+            cite_lines = [
+                f"- {c.label}" + (f" (p.{c.page_number})" if c.page_number else "")
+                for c in citations
+            ]
+            sections.append("### Sources\n" + "\n".join(cite_lines))
+        return "\n\n".join(sections)
+
     if anchor_text:
         sections.append(f"### 비유 (Anchor)\n{anchor_text}")
     sections.append(f"### 정석 동작 (Mechanics · {player_count}인 기준)\n{mechanics_text}")
@@ -50,8 +81,11 @@ def _q_tokens(text: str) -> set[str]:
     return {t.lower() for t in _Q_TOKEN_RE.findall(text) if len(t) >= 2}
 
 
-def _scope_tag(node: GraphNode, kind_label: str) -> str:
+def _scope_tag(node: GraphNode, kind_label: str, locale: Locale = "ko") -> str:
     if node.player_counts:
+        if locale == "en":
+            joined = "·".join(str(pc) for pc in node.player_counts)
+            return f"[{joined}P/{kind_label}]"
         joined = "·".join(str(pc) for pc in node.player_counts)
         return f"[{joined}인/{kind_label}]"
     return f"[{kind_label}]"
@@ -71,7 +105,9 @@ def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | N
     best: GraphNode | None = None
     best_score = 0
     for idx, node in enumerate(candidates):
-        haystack = f"{node.title} {node.description}"
+        haystack = (
+            f"{node.title} {node.description} {node.title_en or ''} {node.description_en or ''}"
+        )
         n_toks = _q_tokens(haystack)
         n_nums = set(re.findall(r"\d+", haystack))
         overlap = len(q_toks & n_toks) * 2 + len(q_nums & n_nums) * 3
@@ -91,10 +127,14 @@ class LocalGraphRagSynthesizer:
         graph_repo: GraphRepository,
         similarity_threshold: float = 0.72,
         game_titles: Mapping[str, str] | None = None,
+        game_titles_en: Mapping[str, str] | None = None,
     ) -> None:
         self.graph_repo = graph_repo
         self.similarity_threshold = similarity_threshold
         self.game_titles: dict[str, str] = dict(game_titles) if game_titles is not None else {}
+        self.game_titles_en: dict[str, str] = (
+            dict(game_titles_en) if game_titles_en is not None else {}
+        )
 
     def retrieve(self, query: QueryPayload) -> RetrievedContext:
         return self.graph_repo.retrieve_context(
@@ -112,73 +152,101 @@ class LocalGraphRagSynthesizer:
         context: RetrievedContext,
         worker_name: str = "local-subagent-graphrag",
     ) -> AnswerPayload:
+        locale: Locale = query.locale
+        title_lookup = (
+            self.game_titles_en if locale == "en" and self.game_titles_en else self.game_titles
+        )
+
         anchor_text: str | None = None
         anchor_game_id: str | None = None
         anchor_similarity: float | None = None
 
         if context.anchor_match is not None:
             match = context.anchor_match
-            anchor_text = format_anchor_text(match, self.game_titles)
+            anchor_text = format_anchor_text(match, title_lookup, locale=locale)
             anchor_game_id = match.anchor_game_id
             anchor_similarity = match.similarity
 
         mechanics_parts: list[str] = []
         lead_node = _pick_direct_node(query.question, context)
+        exc_label = "Exception" if locale == "en" else "예외 규칙"
+        ruling_label = "Official FAQ/Ruling" if locale == "en" else "공식 FAQ/재정"
+        summary_word = "Summary" if locale == "en" else "핵심 요약"
+
         if lead_node is not None:
+            lead_title = lead_node.localized_title(locale)
+            lead_desc = lead_node.localized_description(locale)
             if lead_node.node_type == NodeType.EXCEPTION_RULE:
-                lead_prefix = f"핵심 요약 · {_scope_tag(lead_node, '예외 규칙')} {lead_node.title}"
+                lead_prefix = (
+                    f"{summary_word} · {_scope_tag(lead_node, exc_label, locale)} {lead_title}"
+                )
             elif lead_node.node_type == NodeType.RULING:
                 lead_prefix = (
-                    f"핵심 요약 · {_scope_tag(lead_node, '공식 FAQ/재정')} {lead_node.title}"
+                    f"{summary_word} · {_scope_tag(lead_node, ruling_label, locale)} {lead_title}"
                 )
             else:
-                lead_prefix = f"핵심 요약 ({lead_node.title})"
-            mechanics_parts.append(f"- **{lead_prefix}**: {lead_node.description}")
+                lead_prefix = f"{summary_word} ({lead_title})"
+            mechanics_parts.append(f"- **{lead_prefix}**: {lead_desc}")
         lead_id = lead_node.node_id if lead_node is not None else None
 
         if query.density_mode == DensityMode.DENSE:
             for node in context.primary_nodes:
                 if node.node_id != lead_id:
-                    mechanics_parts.append(f"- **{node.title}**: {node.description}")
+                    n_title = node.localized_title(locale)
+                    n_desc = node.localized_description(locale)
+                    mechanics_parts.append(f"- **{n_title}**: {n_desc}")
             for chunk in context.rule_chunks[:3]:
                 if chunk.node_id != lead_id and chunk.node_id not in {
                     n.node_id for n in context.primary_nodes
                 }:
-                    mechanics_parts.append(
-                        f"- (근거 p.{chunk.page_number or '?'}) {chunk.description}"
-                    )
+                    ref_word = "Ref" if locale == "en" else "근거"
+                    c_desc = chunk.localized_description(locale)
+                    mechanics_parts.append(f"- ({ref_word} p.{chunk.page_number or '?'}) {c_desc}")
         else:
-            # Concise mode prioritizes primary action summary & key numeric rule chunks
             top_nodes = context.primary_nodes[:2] or context.rule_chunks[:2]
             for node in top_nodes:
                 if node.node_id != lead_id:
-                    mechanics_parts.append(f"- **{node.title}**: {node.description}")
+                    n_title = node.localized_title(locale)
+                    n_desc = node.localized_description(locale)
+                    mechanics_parts.append(f"- **{n_title}**: {n_desc}")
 
         if not mechanics_parts:
-            mechanics_parts.append(
-                f"{query.player_count}인 기준 '{query.slide_id}' 슬라이드에 연결된 "
-                "세부 온톨로지 노드가 부족하여 기본 룰북 확인이 필요합니다."
-            )
+            if locale == "en":
+                mechanics_parts.append(
+                    f"Insufficient ontology nodes linked to slide '{query.slide_id}' "
+                    f"for {query.player_count}P; please check the official rulebook."
+                )
+            else:
+                mechanics_parts.append(
+                    f"{query.player_count}인 기준 '{query.slide_id}' 슬라이드에 연결된 "
+                    "세부 온톨로지 노드가 부족하여 기본 룰북 확인이 필요합니다."
+                )
 
         mechanics_text = "\n".join(mechanics_parts)
 
         delta_parts: list[str] = []
-        if context.anchor_match and context.anchor_match.delta_note:
-            delta_parts.append(f"- **앵커 게임과의 차이점**: {context.anchor_match.delta_note}")
+        if context.anchor_match:
+            delta_note = context.anchor_match.localized_delta_note(locale)
+            if delta_note:
+                delta_parts.append(f"{anchor_delta_prefix(locale)} {delta_note}")
         for exc in context.override_exceptions:
             if exc.node_id == lead_id:
                 continue
-            tag = _scope_tag(exc, "예외 규칙")
-            delta_parts.append(f"- **{tag} {exc.title}**: {exc.description}")
+            tag = _scope_tag(exc, exc_label, locale)
+            delta_parts.append(
+                f"- **{tag} {exc.localized_title(locale)}**: {exc.localized_description(locale)}"
+            )
         for ruling in context.clarifying_rulings:
             if ruling.node_id == lead_id:
                 continue
-            tag = _scope_tag(ruling, "공식 FAQ/재정")
-            delta_parts.append(f"- **{tag} {ruling.title}**: {ruling.description}")
+            tag = _scope_tag(ruling, ruling_label, locale)
+            r_title = ruling.localized_title(locale)
+            r_desc = ruling.localized_description(locale)
+            delta_parts.append(f"- **{tag} {r_title}**: {r_desc}")
 
         delta_text = "\n".join(delta_parts) if delta_parts else None
 
-        citations = self._build_citations(context)
+        citations = self._build_citations(context, locale=locale)
         used_node_ids = [
             n.node_id
             for n in (
@@ -195,6 +263,7 @@ class LocalGraphRagSynthesizer:
             mechanics_text=mechanics_text,
             delta_text=delta_text,
             citations=citations,
+            locale=locale,
         )
 
         return AnswerPayload(
@@ -213,22 +282,23 @@ class LocalGraphRagSynthesizer:
             used_node_ids=list(dict.fromkeys(used_node_ids)),
             judge_passed=False,
             judge_reasons=[],
-            ai_disclosure=build_ai_disclosure(worker_name=worker_name),
+            ai_disclosure=build_ai_disclosure(worker_name=worker_name, locale=locale),
         )
 
-    def _build_citations(self, context: RetrievedContext) -> list[Citation]:
+    def _build_citations(self, context: RetrievedContext, locale: Locale = "ko") -> list[Citation]:
         citations: list[Citation] = []
         seen: set[tuple[str, int | None]] = set()
 
         def _append(source_type: str, node: GraphNode) -> None:
-            key = (node.title, node.page_number)
+            label = node.localized_title(locale)
+            key = (label, node.page_number)
             if key in seen:
                 return
             seen.add(key)
             citations.append(
                 Citation(
                     source_type=source_type,  # type: ignore[arg-type]
-                    label=node.title,
+                    label=label,
                     page_number=node.page_number,
                     url=node.source_url,
                 )
