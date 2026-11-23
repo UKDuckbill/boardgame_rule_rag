@@ -4,8 +4,9 @@ import pytest
 
 from app.api.dependencies import RecipeCatalog
 from app.graph.memory_repo import InMemoryGraphRepository
+from app.ingestion.spatial_ref import compute_iou
 from app.schemas.graph import EdgeType, NodeType
-from app.schemas.recipe import ChapterId
+from app.schemas.recipe import ChapterId, NormalizedBBox, OverlayRef, TableZone
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 PILOT_GAME_IDS = {
@@ -134,3 +135,88 @@ def test_overlay_bboxes_match_real_rulebooks_when_present() -> None:
                         )
         finally:
             doc.close()
+
+
+def _seat_board_centers(player_count: int) -> list[tuple[str, float, float]]:
+    presets: dict[int, list[tuple[float, float]]] = {
+        2: [(0.5, 0.93), (0.5, 0.07)],
+        3: [(0.5, 0.93), (0.09, 0.14), (0.91, 0.14)],
+        4: [(0.5, 0.93), (0.08, 0.5), (0.5, 0.07), (0.92, 0.5)],
+        5: [(0.5, 0.93), (0.08, 0.64), (0.16, 0.09), (0.84, 0.09), (0.92, 0.64)],
+    }
+    coords = presets.get(player_count, presets[4])[:player_count]
+    return [
+        (f"seat_{idx}", sx + (0.5 - sx) * 0.2, sy + (0.5 - sy) * 0.26)
+        for idx, (sx, sy) in enumerate(coords, start=1)
+    ]
+
+
+def test_tabletop_placements_and_source_boxes_do_not_collide() -> None:
+    """Enforce Set-of-Mark source IoU <= 0.35 and collision-free tabletop placements."""
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    for recipe in catalog.list_recipes():
+        for pc in recipe.supported_player_counts:
+            filtered = recipe.filter_for_player_count(pc)
+            by_component: dict[str, OverlayRef] = {}
+            by_page: dict[int, list[OverlayRef]] = {}
+
+            for ch in filtered.chapters:
+                for step in ch.steps:
+                    for ref in step.overlay_refs:
+                        by_page.setdefault(ref.source_bbox.page_index, []).append(ref)
+                        if ref.placement.persist:
+                            by_component[ref.component_id] = ref
+
+            # 1. Spatial Critic rule: distinct components on same page must not overlap > 0.35 IoU
+            for refs_on_page in by_page.values():
+                for i in range(len(refs_on_page)):
+                    for j in range(i + 1, len(refs_on_page)):
+                        if refs_on_page[i].ref_id == refs_on_page[j].ref_id:
+                            continue
+                        iou = compute_iou(refs_on_page[i].source_bbox, refs_on_page[j].source_bbox)
+                        assert iou <= 0.35, (
+                            f"{recipe.game_id} ({pc}P) source_bbox overlap {iou:.3f} between "
+                            f"{refs_on_page[i].ref_id} and {refs_on_page[j].ref_id}"
+                        )
+
+            # 2. Live tabletop rule: replicated player boards must not overlap shared boards
+            boxes: list[tuple[str, NormalizedBBox]] = []
+            for ref in by_component.values():
+                p = ref.placement
+                w = p.w if p.w is not None else 0.14
+                h = p.h if p.h is not None else 0.14
+                if p.zone == TableZone.ALL_PLAYERS:
+                    for seat_tag, cx, cy in _seat_board_centers(pc):
+                        boxes.append(
+                            (
+                                f"{ref.ref_id}__{seat_tag}",
+                                NormalizedBBox(
+                                    page_index=0,
+                                    x=max(0.0, cx - w / 2),
+                                    y=max(0.0, cy - h / 2),
+                                    w=w,
+                                    h=h,
+                                ),
+                            )
+                        )
+                else:
+                    boxes.append(
+                        (
+                            ref.ref_id,
+                            NormalizedBBox(
+                                page_index=0,
+                                x=max(0.0, p.x - w / 2),
+                                y=max(0.0, p.y - h / 2),
+                                w=w,
+                                h=h,
+                            ),
+                        )
+                    )
+
+            for i in range(len(boxes)):
+                for j in range(i + 1, len(boxes)):
+                    iou = compute_iou(boxes[i][1], boxes[j][1])
+                    assert iou <= 0.01, (
+                        f"{recipe.game_id} ({pc}P) tabletop overlap IoU={iou:.3f} between "
+                        f"{boxes[i][0]} and {boxes[j][0]}"
+                    )

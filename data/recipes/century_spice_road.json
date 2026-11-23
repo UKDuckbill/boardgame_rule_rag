@@ -49,7 +49,7 @@
               "ref_id": "cen_ref_spices_23",
               "component_id": "cen:comp:spice_bowls",
               "label": "향신료 4종 보울",
-              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.258, "w": 0.084, "h": 0.244, "blend_mode": "normal" },
+              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.256, "w": 0.084, "h": 0.252, "blend_mode": "normal" },
               "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
               "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
             },
@@ -92,7 +92,7 @@
               "ref_id": "cen_ref_spices_45",
               "component_id": "cen:comp:spice_bowls",
               "label": "향신료 4종 보울",
-              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.258, "w": 0.084, "h": 0.244, "blend_mode": "normal" },
+              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.256, "w": 0.084, "h": 0.252, "blend_mode": "normal" },
               "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
               "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
             },

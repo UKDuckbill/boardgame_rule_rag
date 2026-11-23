@@ -49,15 +49,15 @@
               "component_id": "qck:comp:scoring_track",
               "label": "중앙 점수 & 턴 트랙 보드",
               "source_bbox": { "page_index": 0, "x": 0.074, "y": 0.544, "w": 0.312, "h": 0.163, "blend_mode": "normal" },
-              "placement": { "x": 0.37, "y": 0.47, "w": 0.34, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "1~9라운드" },
+              "placement": { "x": 0.39, "y": 0.50, "w": 0.25, "h": 0.30, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "1~9라운드" },
               "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "점수 트랙", "quantity_label": "9라운드" }
             },
             {
               "ref_id": "qck_ref_books",
               "component_id": "qck:comp:ingredient_books",
               "label": "재료 책자 7권",
-              "source_bbox": { "page_index": 0, "x": 0.404, "y": 0.303, "w": 0.276, "h": 0.406, "blend_mode": "multiply" },
-              "placement": { "x": 0.67, "y": 0.47, "w": 0.24, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "7권 배치" },
+              "source_bbox": { "page_index": 0, "x": 0.404, "y": 0.300, "w": 0.276, "h": 0.409, "blend_mode": "multiply" },
+              "placement": { "x": 0.63, "y": 0.50, "w": 0.20, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "7권 배치" },
               "fallback_icon": { "shape": "board", "color_hex": "#16A34A", "short_label": "재료 책자", "quantity_label": "7권" }
             },
             {
@@ -65,7 +65,7 @@
               "component_id": "qck:comp:cauldron",
               "label": "개인 솥 보드",
               "source_bbox": { "page_index": 0, "x": 0.082, "y": 0.314, "w": 0.302, "h": 0.194, "blend_mode": "multiply" },
-              "placement": { "x": 0.50, "y": 0.78, "w": 0.19, "h": 0.19, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작칩 9개" },
+              "placement": { "x": 0.50, "y": 0.78, "w": 0.16, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작칩 9개" },
               "fallback_icon": { "shape": "board", "color_hex": "#EC4899", "short_label": "솥 보드", "quantity_label": "시작칩 9개" }
             }
           ],
