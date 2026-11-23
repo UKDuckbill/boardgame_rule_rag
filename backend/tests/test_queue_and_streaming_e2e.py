@@ -295,6 +295,8 @@ async def test_dev_rulebook_endpoint_only_enabled_in_local_env(tmp_path: Path) -
         Settings(_env_file=None)
     with pytest.raises(ValueError, match="INTERNAL_API_TOKEN"):
         Settings(_env_file=None, app_env="production")
+    with pytest.raises(ValueError, match="FORWARDED_ALLOW_IPS"):
+        Settings(_env_file=None, app_env="local", forwarded_allow_ips="*")
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=local_app), base_url="http://testserver"

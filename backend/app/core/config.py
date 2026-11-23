@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     allow_realtime_cache_put: bool = False
     rate_limit_qa_per_minute: int = 30
     rate_limit_recommend_per_minute: int = 60
+    forwarded_allow_ips: str = "127.0.0.1"
 
     @property
     def recipes_dir(self) -> Path:
@@ -52,6 +53,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _reject_default_internal_token_in_non_local(self) -> "Settings":
+        if "*" in self.forwarded_allow_ips:
+            raise ValueError("FORWARDED_ALLOW_IPS must name explicit proxy IPs/CIDRs, never '*'")
         if self.app_env != "local" and (
             not self.internal_api_token.strip()
             or self.internal_api_token == DEFAULT_LOCAL_INTERNAL_TOKEN

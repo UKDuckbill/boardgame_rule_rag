@@ -35,6 +35,24 @@ services:
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN before starting production services}
       DATA_DIR: /app/data
       PROMPTS_DIR: /app/backend/prompts
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    command:
+      [
+        "uv",
+        "run",
+        "--no-dev",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "backend",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--proxy-headers",
+        "--forwarded-allow-ips",
+        "${FORWARDED_ALLOW_IPS:-127.0.0.1}",
+      ]
     ports:
       - "8000:8000"
     volumes:

@@ -8,7 +8,7 @@
 5. `QaStreamBroker` broadcasts incoming chunks over the client's SSE connection in real time (`event: chunk` -> `event: complete`), and keeps bounded LRU history in memory.
 6. Users submit thumbs up/down feedback via `POST /api/v1/qa/{query_id}/feedback` (routed to `cache_candidates/` or `review_queue/`).
 7. Additional REST endpoints: `GET /health` (DB ping + queue depth telemetry), `GET /api/v1/games`, `GET /api/v1/recipes/{game_id}?player_count=`, `POST /api/v1/games/recommend`, and local-only (`APP_ENV=local`) `GET /api/v1/dev/rulebooks/{game_id}` & `PUT /api/v1/dev/recipes/{game_id}` (atomic recipe save + live reload).
-8. Per-client sliding-window rate limiting (`SlidingWindowRateLimiter`) guards `POST /api/v1/qa/ask` and `POST /api/v1/games/recommend`.
+8. Per-client sliding-window rate limiting (`SlidingWindowRateLimiter`) guards `POST /api/v1/qa/ask` and `POST /api/v1/games/recommend`. Production deployments MUST sit behind a reverse proxy setting `--proxy-headers --forwarded-allow-ips=<trusted-proxy-ip-or-cidr>` (never `*`); **프록시 없이 공개 배포 금지** (direct exposure without a trusted proxy collapses client IPs or allows `X-Forwarded-For` spoofing).
 
 ## 2. Pilot Games & Anchor Clusters
 - Engine Building / Resource Conversion: `splendor` <-> `century_spice_road`
