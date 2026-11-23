@@ -72,10 +72,12 @@ test.describe("Boardgame Assistant E2E", () => {
 
     // Move to Setup step so multi-boards are placed on the table
     await page.getByRole("button", { name: /다음/ }).click();
-    await expect(page.getByRole("button", { name: "연구 트랙 보드" })).toBeVisible();
+    const researchFocusBtn = page.getByRole("button", { name: "연구 트랙 보드", exact: true });
+    await expect(researchFocusBtn).toBeVisible();
+    await expect(page.getByLabel("배치된 기물 목록 및 선택 정보")).toContainText("연구 트랙 보드");
 
     // Manual camera focus pill zooms onto Research Board and resets to full table
-    await page.getByRole("button", { name: "연구 트랙 보드" }).click();
+    await researchFocusBtn.click();
     await expect(page.getByRole("button", { name: /초기화/ })).toBeVisible();
     await page.getByRole("button", { name: "전체 테이블" }).click();
 
