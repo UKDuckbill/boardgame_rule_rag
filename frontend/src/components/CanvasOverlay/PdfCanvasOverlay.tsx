@@ -4,6 +4,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { ExternalLink, FileUp, Layers, Sparkles, X } from "lucide-react";
 
 import { useByodPdf, type UseByodPdfReturn } from "@/hooks/useByodPdf";
+import {
+  computeCropGridLayout,
+  CROP_LOGICAL_HEIGHT,
+  CROP_LOGICAL_WIDTH,
+} from "@/lib/tabletop-scene";
 import type { OfficialPdfInfo, OverlayRef } from "@/types/recipe";
 
 interface PdfCanvasOverlayProps {
@@ -44,8 +49,8 @@ export function PdfCanvasOverlay({
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        const logicalWidth = 760;
-        const logicalHeight = 400;
+        const logicalWidth = CROP_LOGICAL_WIDTH;
+        const logicalHeight = CROP_LOGICAL_HEIGHT;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         if (canvas.width !== logicalWidth * dpr || canvas.height !== logicalHeight * dpr) {
           canvas.width = logicalWidth * dpr;
@@ -101,39 +106,35 @@ export function PdfCanvasOverlay({
                 },
               ];
 
+        const pageCanvasMap = new Map<number, HTMLCanvasElement>();
+        const pageDimsByRefId: Record<string, { sw: number; sh: number }> = {};
+
         for (const ref of refsToRender) {
           if (cancelled) return;
-          const pageCanvas = await renderPageToCanvas(ref.source_bbox.page_index, 2.5);
-          if (!pageCanvas || cancelled) continue;
+          const pIdx = ref.source_bbox.page_index;
+          let pageCanvas = pageCanvasMap.get(pIdx) ?? null;
+          if (!pageCanvas) {
+            pageCanvas = await renderPageToCanvas(pIdx, 2.5);
+            if (!pageCanvas || cancelled) continue;
+            pageCanvasMap.set(pIdx, pageCanvas);
+          }
+          pageDimsByRefId[ref.ref_id] = {
+            sw: Math.max(16, ref.source_bbox.w * pageCanvas.width),
+            sh: Math.max(16, ref.source_bbox.h * pageCanvas.height),
+          };
+        }
+
+        const cropBoxes = computeCropGridLayout(refsToRender, pageDimsByRefId);
+        for (const box of cropBoxes) {
+          if (cancelled) return;
+          const { ref, dx, dy, dw, dh, labelX, labelY, labelMaxW } = box;
+          const pageCanvas = pageCanvasMap.get(ref.source_bbox.page_index);
+          if (!pageCanvas) continue;
 
           const sx = ref.source_bbox.x * pageCanvas.width;
           const sy = ref.source_bbox.y * pageCanvas.height;
           const sw = Math.max(16, ref.source_bbox.w * pageCanvas.width);
           const sh = Math.max(16, ref.source_bbox.h * pageCanvas.height);
-
-          const layerFallback =
-            ref.placement.layer === "token"
-              ? { w: 0.14, h: 0.18 }
-              : ref.placement.layer === "zone"
-                ? { w: 0.22, h: 0.24 }
-                : ref.placement.layer === "piece"
-                  ? { w: 0.16, h: 0.2 }
-                  : { w: 0.32, h: 0.36 };
-          const maxW = ref.placement.w
-            ? Math.max(48, ref.placement.w * width * 0.94)
-            : refsToRender.length === 1
-              ? width * 0.72
-              : width * layerFallback.w;
-          const maxH = ref.placement.h
-            ? Math.max(24, ref.placement.h * height - 26)
-            : refsToRender.length === 1
-              ? height * 0.72
-              : Math.max(24, height * layerFallback.h - 10);
-          const fitScale = Math.min(maxW / sw, maxH / sh) * ref.placement.scale;
-          const dw = sw * fitScale;
-          const dh = sh * fitScale;
-          const dx = Math.max(6, Math.min(width - dw - 6, ref.placement.x * width - dw / 2));
-          const dy = Math.max(26, Math.min(height - dh - 6, ref.placement.y * height - dh / 2));
 
           ctx.save();
           if (useMultiply && ref.source_bbox.blend_mode === "multiply") {
@@ -156,11 +157,11 @@ export function PdfCanvasOverlay({
 
           ctx.save();
           ctx.font = "600 11px system-ui, sans-serif";
-          const labelW = Math.min(Math.max(dw, maxW), ctx.measureText(ref.label).width + 12);
+          const labelW = Math.min(labelMaxW, ctx.measureText(ref.label).width + 12);
           ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-          ctx.fillRect(dx, Math.max(4, dy - 22), labelW, 20);
+          ctx.fillRect(labelX, labelY, labelW, 20);
           ctx.fillStyle = "#fde68a";
-          ctx.fillText(ref.label.slice(0, 20), dx + 6, Math.max(18, dy - 8));
+          ctx.fillText(ref.label.slice(0, 24), labelX + 6, labelY + 14);
           ctx.restore();
         }
       } finally {

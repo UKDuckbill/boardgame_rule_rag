@@ -12,6 +12,10 @@ import {
   focusOnItem,
   hitTestTabletopItem,
   resolveStepCamera,
+  SEAT_BADGE_HEIGHT,
+  SEAT_BADGE_WIDTH,
+  TABLETOP_LOGICAL_HEIGHT,
+  TABLETOP_LOGICAL_WIDTH,
   type TabletopCamera,
 } from "@/lib/tabletop-scene";
 import type { OfficialPdfInfo, SlideStep } from "@/types/recipe";
@@ -37,9 +41,13 @@ export function TabletopStage({
 }: TabletopStageProps) {
   const [viewMode, setViewMode] = useState<"tabletop" | "rulebook">("tabletop");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dragRef = useRef<{ startX: number; startY: number; camX: number; camY: number; moved: boolean } | null>(
-    null,
-  );
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    camX: number;
+    camY: number;
+    moved: boolean;
+  } | null>(null);
 
   const activeStep = steps[activeIndex];
 
@@ -71,8 +79,8 @@ export function TabletopStage({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const logicalW = 960;
-      const logicalH = 560;
+      const logicalW = TABLETOP_LOGICAL_WIDTH;
+      const logicalH = TABLETOP_LOGICAL_HEIGHT;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (canvas.width !== logicalW * dpr || canvas.height !== logicalH * dpr) {
         canvas.width = logicalW * dpr;
@@ -115,37 +123,10 @@ export function TabletopStage({
       ctx.fillText("SHARED TABLE ZONE", 170, 148);
       ctx.restore();
 
-      // 2. Dynamic Player Seats around the table
-      for (const seat of scene.seats) {
-        const sx = seat.x * logicalW;
-        const sy = seat.y * logicalH;
-        const seatW = 86;
-        const seatH = 34;
-        ctx.save();
-        if (camera.dimOthers && camera.focusedItemId) {
-          ctx.globalAlpha = 0.55;
-        }
-        ctx.fillStyle =
-          seat.seatNumber === 1 ? "rgba(245, 158, 11, 0.24)" : "rgba(15, 23, 42, 0.85)";
-        ctx.strokeStyle = seat.seatNumber === 1 ? "#f59e0b" : "rgba(148, 163, 184, 0.55)";
-        ctx.lineWidth = (seat.seatNumber === 1 ? 2 : 1.5) / camera.zoom;
-        ctx.beginPath();
-        ctx.roundRect(sx - seatW / 2, sy - seatH / 2, seatW, seatH, 10);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = seat.seatNumber === 1 ? "#fde68a" : "#f1f5f9";
-        ctx.font = "700 14px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(seat.label, sx, sy);
-        ctx.restore();
-      }
-
       // Render PDF at higher resolution when camera is zoomed in
       const pdfScale = camera.zoom > 1.3 ? 3.5 : 2.5;
 
-      // 3. Cumulative Layered Components (boards -> zones -> pieces -> tokens)
+      // 2. Cumulative Layered Components (boards -> zones -> pieces -> tokens)
       for (const item of scene.items) {
         if (cancelled) return;
         const cx = item.x * logicalW;
@@ -187,7 +168,7 @@ export function TabletopStage({
             const padding = isBoard ? 8 : 10;
             const fit = Math.max(
               0.01,
-              Math.min((Math.max(4, boxW - padding)) / sw, (Math.max(4, boxH - padding)) / sh),
+              Math.min(Math.max(4, boxW - padding) / sw, Math.max(4, boxH - padding) / sh),
             );
             const dw = sw * fit;
             const dh = sh * fit;
@@ -277,6 +258,33 @@ export function TabletopStage({
         ctx.restore();
       }
 
+      // 3. Dynamic Player Seats drawn above boards/pieces to prevent edge occlusion
+      for (const seat of scene.seats) {
+        const sx = seat.x * logicalW;
+        const sy = seat.y * logicalH;
+        const seatW = SEAT_BADGE_WIDTH;
+        const seatH = SEAT_BADGE_HEIGHT;
+        ctx.save();
+        if (camera.dimOthers && camera.focusedItemId) {
+          ctx.globalAlpha = 0.55;
+        }
+        ctx.fillStyle =
+          seat.seatNumber === 1 ? "rgba(245, 158, 11, 0.24)" : "rgba(15, 23, 42, 0.85)";
+        ctx.strokeStyle = seat.seatNumber === 1 ? "#f59e0b" : "rgba(148, 163, 184, 0.55)";
+        ctx.lineWidth = (seat.seatNumber === 1 ? 2 : 1.5) / camera.zoom;
+        ctx.beginPath();
+        ctx.roundRect(sx - seatW / 2, sy - seatH / 2, seatW, seatH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = seat.seatNumber === 1 ? "#fde68a" : "#f1f5f9";
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(seat.label, sx, sy);
+        ctx.restore();
+      }
+
       // 4. Action Flow Arrows
       for (const arrow of scene.arrows) {
         const fx = arrow.fromX * logicalW;
@@ -298,8 +306,14 @@ export function TabletopStage({
         ctx.fillStyle = "#38bdf8";
         ctx.beginPath();
         ctx.moveTo(tx, ty);
-        ctx.lineTo(tx - 12 * Math.cos(angle - Math.PI / 6), ty - 12 * Math.sin(angle - Math.PI / 6));
-        ctx.lineTo(tx - 12 * Math.cos(angle + Math.PI / 6), ty - 12 * Math.sin(angle + Math.PI / 6));
+        ctx.lineTo(
+          tx - 12 * Math.cos(angle - Math.PI / 6),
+          ty - 12 * Math.sin(angle - Math.PI / 6),
+        );
+        ctx.lineTo(
+          tx - 12 * Math.cos(angle + Math.PI / 6),
+          ty - 12 * Math.sin(angle + Math.PI / 6),
+        );
         ctx.closePath();
         ctx.fill();
 
@@ -513,7 +527,9 @@ export function TabletopStage({
               }`}
             />
             <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-500">
-              <span>보드/기물을 클릭하면 해당 영역으로 줌인되며, 다시 클릭하면 전체 뷰로 복귀합니다.</span>
+              <span>
+                보드/기물을 클릭하면 해당 영역으로 줌인되며, 다시 클릭하면 전체 뷰로 복귀합니다.
+              </span>
               {camera.zoom > 1.05 ? <span>드래그하여 이동 가능</span> : null}
             </div>
           </div>

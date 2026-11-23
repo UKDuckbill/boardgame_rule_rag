@@ -47,6 +47,130 @@ export interface TabletopCamera {
   dimOthers: boolean;
 }
 
+export const TABLETOP_LOGICAL_WIDTH = 960;
+export const TABLETOP_LOGICAL_HEIGHT = 560;
+export const SEAT_BADGE_WIDTH = 86;
+export const SEAT_BADGE_HEIGHT = 34;
+export const CROP_LOGICAL_WIDTH = 760;
+export const CROP_LOGICAL_HEIGHT = 400;
+
+export interface NormalizedRect {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface CropLayoutBox {
+  ref: OverlayRef;
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+  labelX: number;
+  labelY: number;
+  labelMaxW: number;
+  normRect: NormalizedRect;
+}
+
+export function computeRectIoU(a: NormalizedRect, b: NormalizedRect): number {
+  const ix0 = Math.max(a.x, b.x);
+  const iy0 = Math.max(a.y, b.y);
+  const ix1 = Math.min(a.x + a.w, b.x + b.w);
+  const iy1 = Math.min(a.y + a.h, b.y + b.h);
+  const iw = Math.max(0, ix1 - ix0);
+  const ih = Math.max(0, iy1 - iy0);
+  const inter = iw * ih;
+  if (inter <= 0) return 0;
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+export function computeSeatBadgeRects(seats: TabletopSeat[]): NormalizedRect[] {
+  const badgeW = SEAT_BADGE_WIDTH / TABLETOP_LOGICAL_WIDTH;
+  const badgeH = SEAT_BADGE_HEIGHT / TABLETOP_LOGICAL_HEIGHT;
+  return seats.map((seat) => ({
+    id: `seat_badge_${seat.seatNumber}`,
+    x: Math.max(0, seat.x - badgeW / 2),
+    y: Math.max(0, seat.y - badgeH / 2),
+    w: badgeW,
+    h: badgeH,
+  }));
+}
+
+export function computeTabletopItemRect(item: TabletopItem): NormalizedRect {
+  return {
+    id: item.id,
+    x: Math.max(0, item.x - item.w / 2),
+    y: Math.max(0, item.y - item.h / 2),
+    w: item.w,
+    h: item.h,
+  };
+}
+
+/**
+ * Compute non-overlapping grid cells for Rulebook Crop View so each crop fills
+ * the maximum aspect-preserved area inside its assigned grid tile.
+ */
+export function computeCropGridLayout(
+  refs: OverlayRef[],
+  pageDimsByRefId?: Record<string, { sw: number; sh: number }>,
+): CropLayoutBox[] {
+  const count = refs.length;
+  if (count === 0) return [];
+
+  const cols = count === 1 ? 1 : count <= 4 ? 2 : Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  const outerPad = 12;
+  const gap = 10;
+  const labelH = 22;
+
+  const usableW = CROP_LOGICAL_WIDTH - outerPad * 2 - gap * (cols - 1);
+  const usableH = CROP_LOGICAL_HEIGHT - outerPad * 2 - gap * (rows - 1);
+  const cellW = usableW / cols;
+  const cellH = usableH / rows;
+
+  return refs.map((ref, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const cellX = outerPad + col * (cellW + gap);
+    const cellY = outerPad + row * (cellH + gap);
+
+    const dims = pageDimsByRefId?.[ref.ref_id];
+    const sw = dims ? Math.max(16, dims.sw) : Math.max(16, ref.source_bbox.w * 850);
+    const sh = dims ? Math.max(16, dims.sh) : Math.max(16, ref.source_bbox.h * 1100);
+
+    const maxDrawW = Math.max(24, cellW - 8);
+    const maxDrawH = Math.max(24, cellH - labelH - 6);
+    const fitScale = Math.min(maxDrawW / sw, maxDrawH / sh);
+    const dw = sw * fitScale;
+    const dh = sh * fitScale;
+
+    const dx = cellX + (cellW - dw) / 2;
+    const dy = cellY + labelH + (maxDrawH - dh) / 2;
+    const labelY = Math.max(4, dy - labelH);
+
+    return {
+      ref,
+      dx,
+      dy,
+      dw,
+      dh,
+      labelX: cellX + 4,
+      labelY,
+      labelMaxW: cellW - 8,
+      normRect: {
+        id: ref.ref_id,
+        x: dx / CROP_LOGICAL_WIDTH,
+        y: dy / CROP_LOGICAL_HEIGHT,
+        w: dw / CROP_LOGICAL_WIDTH,
+        h: dh / CROP_LOGICAL_HEIGHT,
+      },
+    };
+  });
+}
+
 export const DEFAULT_CAMERA: TabletopCamera = {
   centerX: 0.5,
   centerY: 0.5,
@@ -246,7 +370,14 @@ export function resolveZoneAnchor(
 function projectSeatBoardPosition(seat: TabletopSeat): { x: number; y: number } {
   // Position personal boards clearly inside seat badges while keeping shared center clear
   const cx = seat.x < 0.12 ? 0.185 : seat.x > 0.88 ? 0.815 : seat.x;
-  const cy = seat.y > 0.88 ? 0.82 : seat.y < 0.12 ? (seat.x < 0.12 || seat.x > 0.88 ? 0.215 : 0.185) : seat.y;
+  const cy =
+    seat.y > 0.88
+      ? 0.82
+      : seat.y < 0.12
+        ? seat.x < 0.12 || seat.x > 0.88
+          ? 0.215
+          : 0.185
+        : seat.y;
   return {
     x: cx,
     y: cy,
