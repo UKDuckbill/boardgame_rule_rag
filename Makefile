@@ -18,10 +18,10 @@ audit:
 	cd frontend && pnpm exec eslint . --max-warnings=0 && pnpm exec tsc --noEmit
 
 local-api:
-	uv run uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
+	APP_ENV=local uv run uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 
 local-watcher:
-	PYTHONPATH=backend uv run python -m app.agent.watcher --base-url http://127.0.0.1:8000
+	APP_ENV=local PYTHONPATH=backend uv run python -m app.agent.watcher --base-url http://127.0.0.1:8000
 
 local-web:
 	cd frontend && pnpm dev

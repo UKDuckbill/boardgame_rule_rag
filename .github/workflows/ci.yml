@@ -37,6 +37,8 @@ jobs:
       - name: Boot Postgres + pgvector + Apache AGE container
         run: docker compose up -d --build postgres --wait
       - name: Seed ontology and run Postgres integration tests
+        env:
+          APP_ENV: local
         run: |
           PYTHONPATH=backend uv run python -m app.graph.seed_postgres
           uv run pytest backend/tests/test_postgres_integration.py -v
@@ -85,6 +87,9 @@ jobs:
           pnpm --dir frontend exec playwright install --with-deps chromium
           pnpm --dir frontend build
       - name: Run full E2E suite against live Next.js + FastAPI + Watcher
+        env:
+          APP_ENV: local
+          INTERNAL_API_TOKEN: ci-e2e-internal-token-12345
         run: |
           uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 &
           API_PID=$!

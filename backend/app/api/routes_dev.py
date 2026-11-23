@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi import Path as ApiPath
 from fastapi.responses import FileResponse
 
@@ -9,8 +9,26 @@ from app.agent.queue import validate_safe_id
 from app.api.dependencies import ContainerDep
 from app.schemas.recipe import DevRecipeSaveResponse, GameRecipe
 
-router = APIRouter(prefix="/api/v1/dev/rulebooks", tags=["dev-only"])
-recipes_router = APIRouter(prefix="/api/v1/dev/recipes", tags=["dev-only"])
+
+def verify_local_dev_env(container: ContainerDep) -> None:
+    """Fail closed with 404 if dev routers are mounted outside APP_ENV=local."""
+    if container.settings.app_env != "local":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Dev endpoints are only available when APP_ENV=local",
+        )
+
+
+router = APIRouter(
+    prefix="/api/v1/dev/rulebooks",
+    tags=["dev-only"],
+    dependencies=[Depends(verify_local_dev_env)],
+)
+recipes_router = APIRouter(
+    prefix="/api/v1/dev/recipes",
+    tags=["dev-only"],
+    dependencies=[Depends(verify_local_dev_env)],
+)
 SafeGameId = Annotated[str, ApiPath(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
 

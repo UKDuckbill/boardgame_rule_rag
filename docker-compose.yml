@@ -32,7 +32,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       GRAPH_BACKEND: postgres
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-boardgame}
-      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-local-internal-token-change-me}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN before starting production services}
       DATA_DIR: /app/data
       PROMPTS_DIR: /app/backend/prompts
     ports:
@@ -54,7 +54,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       GRAPH_BACKEND: postgres
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-boardgame}
-      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-local-internal-token-change-me}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN before starting production services}
       DATA_DIR: /app/data
       PROMPTS_DIR: /app/backend/prompts
     command:

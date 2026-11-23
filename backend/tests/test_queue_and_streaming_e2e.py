@@ -282,7 +282,19 @@ async def test_dev_rulebook_endpoint_only_enabled_in_local_env(tmp_path: Path) -
     (raw_dir / "splendor_en.pdf").write_bytes(b"%PDF-1.4\n%test\n")
 
     local_app = create_app(Settings(app_env="local", data_dir=data_dir))
-    prod_app = create_app(Settings(app_env="production", data_dir=data_dir))
+    prod_app = create_app(
+        Settings(
+            app_env="production",
+            data_dir=data_dir,
+            internal_api_token="prod-secret-token",
+        )
+    )
+
+    # Default Settings must fail closed outside local env when default token is left untouched
+    with pytest.raises(ValueError, match="INTERNAL_API_TOKEN"):
+        Settings(_env_file=None)
+    with pytest.raises(ValueError, match="INTERNAL_API_TOKEN"):
+        Settings(_env_file=None, app_env="production")
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=local_app), base_url="http://testserver"
@@ -296,6 +308,25 @@ async def test_dev_rulebook_endpoint_only_enabled_in_local_env(tmp_path: Path) -
     ) as client:
         blocked = await client.get("/api/v1/dev/rulebooks/splendor")
         assert blocked.status_code == 404
+
+    # Defense-in-depth: dev routers stay 404 even if mounted on non-local app
+    from app.api.routes_dev import recipes_router as dev_recipes_router
+    from app.api.routes_dev import router as dev_router
+
+    prod_app.include_router(dev_router)
+    prod_app.include_router(dev_recipes_router)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=prod_app), base_url="http://testserver"
+    ) as client:
+        rb_blocked = await client.get("/api/v1/dev/rulebooks/splendor")
+        assert rb_blocked.status_code == 404
+        sample = prod_app.state.container.recipes.get("splendor")
+        assert sample is not None
+        rec_blocked = await client.put(
+            "/api/v1/dev/recipes/splendor",
+            json=sample.model_dump(mode="json"),
+        )
+        assert rec_blocked.status_code == 404
 
 
 def test_file_queue_and_broker_hardening(tmp_path: Path) -> None:

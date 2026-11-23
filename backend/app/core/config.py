@@ -2,8 +2,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_LOCAL_INTERNAL_TOKEN = "dev-local-internal-token-change-me"
 
 
 class Settings(BaseSettings):
@@ -15,13 +17,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_env: str = "local"
+    app_env: str = "production"
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
-    internal_api_token: str = "dev-local-internal-token-change-me"
+    internal_api_token: str = DEFAULT_LOCAL_INTERNAL_TOKEN
 
     graph_backend: Literal["memory", "postgres"] = "memory"
     database_url: str = "postgresql://postgres:postgres@localhost:5432/boardgame"
@@ -47,6 +49,17 @@ class Settings(BaseSettings):
     @property
     def queue_dir(self) -> Path:
         return self.data_dir / "queue"
+
+    @model_validator(mode="after")
+    def _reject_default_internal_token_in_non_local(self) -> "Settings":
+        if self.app_env != "local" and (
+            not self.internal_api_token.strip()
+            or self.internal_api_token == DEFAULT_LOCAL_INTERNAL_TOKEN
+        ):
+            raise ValueError(
+                "INTERNAL_API_TOKEN must be set to a non-default secret when APP_ENV != 'local'"
+            )
+        return self
 
 
 @lru_cache(maxsize=1)

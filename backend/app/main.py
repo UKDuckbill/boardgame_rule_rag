@@ -79,4 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return application
 
 
-app = create_app()
+def __getattr__(name: str) -> FastAPI:
+    """Lazily instantiate default ASGI `app` on attribute access (preserving fail-closed checks)."""
+    if name == "app":
+        return create_app()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
