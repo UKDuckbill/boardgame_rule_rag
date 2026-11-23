@@ -197,26 +197,26 @@ function resolveDimensions(ref: OverlayRef, layer: TableLayer): { w: number; h: 
 export function getSeatLayout(playerCount: number): TabletopSeat[] {
   const presets: Record<number, Array<{ x: number; y: number }>> = {
     2: [
-      { x: 0.5, y: 0.93 },
-      { x: 0.5, y: 0.07 },
+      { x: 0.5, y: 0.945 },
+      { x: 0.5, y: 0.055 },
     ],
     3: [
-      { x: 0.5, y: 0.93 },
-      { x: 0.09, y: 0.14 },
-      { x: 0.91, y: 0.14 },
+      { x: 0.5, y: 0.945 },
+      { x: 0.075, y: 0.09 },
+      { x: 0.925, y: 0.09 },
     ],
     4: [
-      { x: 0.5, y: 0.93 },
-      { x: 0.08, y: 0.5 },
-      { x: 0.5, y: 0.07 },
-      { x: 0.92, y: 0.5 },
+      { x: 0.5, y: 0.945 },
+      { x: 0.056, y: 0.5 },
+      { x: 0.5, y: 0.055 },
+      { x: 0.944, y: 0.5 },
     ],
     5: [
-      { x: 0.5, y: 0.93 },
-      { x: 0.08, y: 0.64 },
-      { x: 0.16, y: 0.09 },
-      { x: 0.84, y: 0.09 },
-      { x: 0.92, y: 0.64 },
+      { x: 0.5, y: 0.945 },
+      { x: 0.056, y: 0.62 },
+      { x: 0.18, y: 0.055 },
+      { x: 0.82, y: 0.055 },
+      { x: 0.944, y: 0.62 },
     ],
   };
 
@@ -244,12 +244,12 @@ export function resolveZoneAnchor(
 }
 
 function projectSeatBoardPosition(seat: TabletopSeat): { x: number; y: number } {
-  // Nudge personal player board slightly inward from seat label toward center of table
-  const dx = (0.5 - seat.x) * 0.2;
-  const dy = (0.5 - seat.y) * 0.26;
+  // Position personal boards clearly inside seat badges while keeping shared center clear
+  const cx = seat.x < 0.12 ? 0.185 : seat.x > 0.88 ? 0.815 : seat.x;
+  const cy = seat.y > 0.88 ? 0.82 : seat.y < 0.12 ? (seat.x < 0.12 || seat.x > 0.88 ? 0.215 : 0.185) : seat.y;
   return {
-    x: Math.round((seat.x + dx) * 1000) / 1000,
-    y: Math.round((seat.y + dy) * 1000) / 1000,
+    x: cx,
+    y: cy,
   };
 }
 
@@ -296,8 +296,8 @@ export function buildTabletopScene(
             layer,
             x: pos.x,
             y: pos.y,
-            w: ref.placement.w ?? 0.18,
-            h: ref.placement.h ?? 0.17,
+            w: Math.min(ref.placement.w ?? 0.14, 0.14),
+            h: Math.min(ref.placement.h ?? 0.14, 0.14),
             label: `${seat.seatNumber}P ${ref.label}`,
             isCurrentStep: isCurrent,
             countBadge: seat.seatNumber === 1 ? countBadge : null,
@@ -321,6 +321,56 @@ export function buildTabletopScene(
         isCurrentStep: isCurrent,
         countBadge,
       });
+    }
+  }
+
+  // If initial overview step has no refs, show dimmed setup preview so tabletop isn't blank
+  if (clampedIndex === 0 && itemByKey.size === 0) {
+    const previewStep = steps.find((s) => (s.overlay_refs ?? []).length > 0);
+    if (previewStep) {
+      for (const ref of previewStep.overlay_refs ?? []) {
+        const zone = ref.placement.zone ?? "center";
+        const layer = inferLayer(ref);
+        const dims = resolveDimensions(ref, layer);
+        const countBadge = ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null;
+        if (zone === "all_players") {
+          for (const seat of seats) {
+            const pos = projectSeatBoardPosition(seat);
+            const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
+            itemByKey.set(itemId, {
+              id: itemId,
+              ref,
+              stepId: previewStep.step_id,
+              stepTitle: previewStep.title,
+              zone: seat.zone,
+              layer,
+              x: pos.x,
+              y: pos.y,
+              w: Math.min(ref.placement.w ?? 0.14, 0.14),
+              h: Math.min(ref.placement.h ?? 0.14, 0.14),
+              label: `${seat.seatNumber}P ${ref.label}`,
+              isCurrentStep: false,
+              countBadge: seat.seatNumber === 1 ? countBadge : null,
+            });
+          }
+        } else {
+          itemByKey.set(ref.ref_id, {
+            id: ref.ref_id,
+            ref,
+            stepId: previewStep.step_id,
+            stepTitle: previewStep.title,
+            zone,
+            layer,
+            x: ref.placement.x,
+            y: ref.placement.y,
+            w: dims.w,
+            h: dims.h,
+            label: ref.label,
+            isCurrentStep: false,
+            countBadge,
+          });
+        }
+      }
     }
   }
 

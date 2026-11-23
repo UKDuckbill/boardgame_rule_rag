@@ -156,8 +156,13 @@ export async function submitFeedback(
 export async function fetchRecommendations(
   playedGameIds: string[],
   limit = 3,
+  excludeGameIds: string[] = [],
 ): Promise<RecommendationItem[]> {
-  const body: RecommendRequest = { played_game_ids: playedGameIds, limit };
+  const body: RecommendRequest = {
+    played_game_ids: playedGameIds,
+    exclude_game_ids: excludeGameIds,
+    limit,
+  };
   const res = await fetch(`${getApiBaseUrl()}/api/v1/games/recommend`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

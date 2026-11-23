@@ -109,8 +109,10 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
       setRecommendations([]);
       return;
     }
-    void fetchRecommendations(played, 3).then(setRecommendations);
-  }, [player_profile]);
+    void fetchRecommendations(played, 3, [initialRecipe.game_id]).then((recs) =>
+      setRecommendations(recs.filter((r) => r.game_id !== initialRecipe.game_id)),
+    );
+  }, [player_profile, initialRecipe.game_id]);
 
   const handlePlayerCountChange = (nextCount: number) => {
     setSelectedCount(nextCount);

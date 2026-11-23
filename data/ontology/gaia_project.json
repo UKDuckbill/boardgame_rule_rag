@@ -67,8 +67,8 @@
       "node_type": "Ruling",
       "game_id": "gaia_project",
       "title": "QIC 항해 거리 +2 중복 사용 가능",
-      "description": "한 개척 액션에서 여러 개의 QIC를 지불해 항해 거리를 +2씩 여러 번 늘릴 수 있습니다(단, 가이아 포머가 이미 있는 행성에는 추가 항해 불필요).",
-      "page_number": 12,
+      "description": "한 개척 액션에서 여러 개의 QIC를 지불해 항해 거리를 +2씩 여러 번 늘릴 수 있습니다(단, 가이아 포머가 이미 있는 행성에는 추가 QIC 가이아 비용 불필요).",
+      "page_number": 11,
       "source_url": "https://www.feuerland-spiele.de/spiele/gaia_project.php"
     },
     {
@@ -91,14 +91,16 @@
       "node_id": "gp:chunk:p12",
       "node_type": "RuleChunk",
       "game_id": "gaia_project",
-      "title": "가이아 프로젝트 룰북 p.12 항해 & 연방",
-      "description": "QIC 1개로 항해 거리 +2, 파워 합 7 이상 연결 시 연방 타일을 획득합니다.",
-      "page_number": 12
+      "title": "가이아 프로젝트 룰북 p.11~12 항해 & 연방",
+      "description": "QIC 1개로 항해 거리 +2(중복 사용 가능, p.11), 파워 합 7 이상 연결 시 연방 타일을 획득합니다(p.12).",
+      "page_number": 11
     }
   ],
   "edges": [
     { "source_id": "gp:exc:terrans_gaia_bowl2", "target_id": "gp:mech:gaia_forming", "edge_type": "OVERRIDES" },
+    { "source_id": "gp:exc:terrans_gaia_bowl2", "target_id": "gp:chunk:p10", "edge_type": "GROUNDED_IN" },
     { "source_id": "gp:ruling:qic_navigation_range", "target_id": "gp:mech:power_bowls", "edge_type": "CLARIFIES" },
+    { "source_id": "gp:ruling:qic_navigation_range", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
     { "source_id": "gp:mech:gaia_forming", "target_id": "gp:mech:power_bowls", "edge_type": "DEPENDS_ON" },
     { "source_id": "gp:setup:map_2p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },
     { "source_id": "gp:setup:map_34p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },

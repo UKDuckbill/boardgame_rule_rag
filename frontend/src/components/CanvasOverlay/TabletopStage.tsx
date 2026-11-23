@@ -119,23 +119,23 @@ export function TabletopStage({
       for (const seat of scene.seats) {
         const sx = seat.x * logicalW;
         const sy = seat.y * logicalH;
-        const seatW = 104;
-        const seatH = 38;
+        const seatW = 86;
+        const seatH = 34;
         ctx.save();
         if (camera.dimOthers && camera.focusedItemId) {
           ctx.globalAlpha = 0.55;
         }
         ctx.fillStyle =
-          seat.seatNumber === 1 ? "rgba(245, 158, 11, 0.2)" : "rgba(15, 23, 42, 0.72)";
-        ctx.strokeStyle = seat.seatNumber === 1 ? "#f59e0b" : "rgba(148, 163, 184, 0.4)";
-        ctx.lineWidth = (seat.seatNumber === 1 ? 2 : 1) / camera.zoom;
+          seat.seatNumber === 1 ? "rgba(245, 158, 11, 0.24)" : "rgba(15, 23, 42, 0.85)";
+        ctx.strokeStyle = seat.seatNumber === 1 ? "#f59e0b" : "rgba(148, 163, 184, 0.55)";
+        ctx.lineWidth = (seat.seatNumber === 1 ? 2 : 1.5) / camera.zoom;
         ctx.beginPath();
         ctx.roundRect(sx - seatW / 2, sy - seatH / 2, seatW, seatH, 10);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = seat.seatNumber === 1 ? "#fde68a" : "#e2e8f0";
-        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillStyle = seat.seatNumber === 1 ? "#fde68a" : "#f1f5f9";
+        ctx.font = "700 14px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(seat.label, sx, sy);
@@ -252,27 +252,27 @@ export function TabletopStage({
           ctx.stroke();
         }
 
-        const labelW = Math.min(boxW, Math.max(84, item.label.length * 10 + 16));
+        const labelW = Math.min(boxW, Math.max(92, item.label.length * 10 + 18));
         const labelX = isBoard ? dx + 8 : cx - labelW / 2;
         const labelY = isBoard ? dy + 8 : dy + boxH + 4;
-        ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+        ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
         ctx.beginPath();
-        ctx.roundRect(labelX, labelY, labelW, 20, 6);
+        ctx.roundRect(labelX, labelY, labelW, 22, 6);
         ctx.fill();
-        ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#cbd5e1";
-        ctx.font = "600 10px system-ui, sans-serif";
+        ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#e2e8f0";
+        ctx.font = "700 12px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 13);
+        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 15);
 
         if (item.countBadge) {
           ctx.fillStyle = item.isCurrentStep ? "#f59e0b" : "#334155";
           ctx.beginPath();
-          ctx.roundRect(dx + boxW - 52, dy - 10, 56, 20, 999);
+          ctx.roundRect(dx + boxW - 58, dy - 11, 62, 22, 999);
           ctx.fill();
           ctx.fillStyle = item.isCurrentStep ? "#020617" : "#f8fafc";
-          ctx.font = "700 10px system-ui, sans-serif";
+          ctx.font = "700 11px system-ui, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(item.countBadge, dx + boxW - 24, dy + 3);
+          ctx.fillText(item.countBadge, dx + boxW - 27, dy + 4);
         }
         ctx.restore();
       }

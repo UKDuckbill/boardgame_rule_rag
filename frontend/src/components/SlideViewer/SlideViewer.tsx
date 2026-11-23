@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -28,6 +28,7 @@ interface SlideViewerProps {
 }
 
 interface FlatStepItem {
+  chapterId: string;
   chapterIndex: number;
   chapterTitle: string;
   step: SlideStep;
@@ -56,6 +57,7 @@ export function SlideViewer({
     recipe.chapters.forEach((chapter, chapterIndex) => {
       chapter.steps.forEach((step) => {
         items.push({
+          chapterId: chapter.chapter_id,
           chapterIndex,
           chapterTitle: chapter.title,
           step,
@@ -66,18 +68,44 @@ export function SlideViewer({
   }, [recipe]);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const lastLocationRef = useRef<{ gameId: string; stepId: string; chapterId: string }>({
+    gameId: recipe.game_id,
+    stepId: "",
+    chapterId: "",
+  });
 
   useEffect(() => {
-    setActiveIndex(0);
-  }, [recipe.game_id, player_count]);
+    const prev = lastLocationRef.current;
+    if (prev.gameId !== recipe.game_id) {
+      setActiveIndex(0);
+      return;
+    }
+    if (flatSteps.length === 0) return;
+    const exactIdx = flatSteps.findIndex((item) => item.step.step_id === prev.stepId);
+    if (exactIdx !== -1) {
+      setActiveIndex(exactIdx);
+      return;
+    }
+    const chapterIdx = flatSteps.findIndex((item) => item.chapterId === prev.chapterId);
+    if (chapterIdx !== -1) {
+      setActiveIndex(chapterIdx);
+      return;
+    }
+    setActiveIndex((idx) => Math.min(idx, flatSteps.length - 1));
+  }, [recipe.game_id, flatSteps]);
 
   const currentItem = flatSteps[activeIndex] ?? flatSteps[0];
 
   useEffect(() => {
     if (currentItem) {
+      lastLocationRef.current = {
+        gameId: recipe.game_id,
+        stepId: currentItem.step.step_id,
+        chapterId: currentItem.chapterId,
+      };
       setCurrentSlideContext(currentItem.step.step_id, currentItem.step.linked_node_ids ?? []);
     }
-  }, [currentItem, setCurrentSlideContext]);
+  }, [recipe.game_id, currentItem, setCurrentSlideContext]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -196,20 +224,25 @@ export function SlideViewer({
             아는 게임(비유 앵커):
           </span>
           {otherGames.map((g) => {
-            const active = player_profile.some((p) => p.game_id === g.game_id);
+            const matched = player_profile.find((p) => p.game_id === g.game_id);
+            const isMastered = matched?.skill_level === "mastered";
+            const isPlayed = matched?.skill_level === "played";
             return (
               <button
                 key={g.game_id}
                 type="button"
                 onClick={() => togglePlayedGame(g.game_id, g.title_ko, "mastered")}
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
-                  active
+                  isMastered
                     ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                    : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
+                    : isPlayed
+                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
+                      : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
                 }`}
               >
-                {active ? "★ " : "+ "}
+                {isMastered ? "★ " : isPlayed ? "○ " : "+ "}
                 {g.title_ko}
+                {isPlayed ? " (해봄)" : ""}
               </button>
             );
           })}

@@ -88,6 +88,7 @@ export interface RecommendationItem {
 
 export interface RecommendRequest {
   played_game_ids: string[];
+  exclude_game_ids?: string[];
   limit: number;
 }
 

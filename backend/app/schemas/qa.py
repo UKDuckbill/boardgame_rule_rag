@@ -143,6 +143,7 @@ class RecommendRequest(BaseModel):
     """Request payload for cross-game CanonicalMechanic recommendation."""
 
     played_game_ids: list[str] = Field(default_factory=list, max_length=100)
+    exclude_game_ids: list[str] = Field(default_factory=list, max_length=64)
     limit: int = Field(default=3, ge=1, le=10)
 
 

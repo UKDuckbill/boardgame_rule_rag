@@ -51,15 +51,15 @@
       "game_id": "orleans",
       "title": "개인 시장 8칸 초과 드로우 불가",
       "description": "지난 라운드에 남긴 타일 때문에 개인 시장(최대 8칸)이 가득 차면 기사 트랙 수치와 무관하게 빈 칸만큼만 뽑을 수 있습니다.",
-      "page_number": 5
+      "page_number": 4
     },
     {
       "node_id": "orl:ruling:monk_joker",
       "node_type": "Ruling",
       "game_id": "orleans",
-      "title": "수도사(조커) 공익 사업 파견 제한",
-      "description": "수도사는 일반 행동 칸에서는 모든 추종자를 대체하지만, 공익 사업 보드의 특정 추종자 칸에도 조커로 파견할 수 있는지 여부는 룰북 6페이지를 따릅니다(가능).",
-      "page_number": 6,
+      "title": "수도사(조커) 공익 사업 파견 불가",
+      "description": "수도사는 일반 행동 칸에서는 모든 추종자를 대체하는 조커로 사용하지만, 공익 사업 보드(Beneficial Deeds)에서는 조커로 대체할 수 없으며 반드시 표시된 정확한 추종자 타일만 파견해야 합니다.",
+      "page_number": 8,
       "source_url": "https://www.dlp-games.de/en/games/orleans"
     },
     {
@@ -74,22 +74,24 @@
       "node_id": "orl:chunk:p5",
       "node_type": "RuleChunk",
       "game_id": "orleans",
-      "title": "오를레앙 룰북 p.5 추종자 뽑기 및 유지",
-      "description": "행동 칸에 남겨둔 타일은 다음 라운드까지 유지되며 개인 시장은 최대 8칸입니다.",
-      "page_number": 5
+      "title": "오를레앙 룰북 PDF p.4 추종자 뽑기 및 유지",
+      "description": "행동 칸에 남겨둔 타일은 다음 라운드까지 유지되며 개인 시장은 최대 8칸을 넘겨 뽑을 수 없습니다.",
+      "page_number": 4
     },
     {
       "node_id": "orl:chunk:p6",
       "node_type": "RuleChunk",
       "game_id": "orleans",
-      "title": "오를레앙 룰북 p.6 공익 사업 보드",
-      "description": "공익 사업 보드에 파견한 추종자는 주머니로 돌아가지 않고 영구히 제외됩니다.",
-      "page_number": 6
+      "title": "오를레앙 룰북 PDF p.8 공익 사업 보드",
+      "description": "공익 사업 보드에 파견한 추종자는 영구 제외되며 수도사(조커)로 다른 추종자를 대체할 수 없습니다.",
+      "page_number": 8
     }
   ],
   "edges": [
     { "source_id": "orl:exc:market_full_stop", "target_id": "orl:mech:bag_draw", "edge_type": "OVERRIDES" },
+    { "source_id": "orl:exc:market_full_stop", "target_id": "orl:chunk:p5", "edge_type": "GROUNDED_IN" },
     { "source_id": "orl:ruling:monk_joker", "target_id": "orl:mech:beneficial_deeds", "edge_type": "CLARIFIES" },
+    { "source_id": "orl:ruling:monk_joker", "target_id": "orl:chunk:p6", "edge_type": "GROUNDED_IN" },
     { "source_id": "orl:setup:supply_2p", "target_id": "orl:chunk:p2", "edge_type": "GROUNDED_IN" },
     { "source_id": "orl:setup:supply_34p", "target_id": "orl:chunk:p2", "edge_type": "GROUNDED_IN" },
     { "source_id": "orl:mech:bag_draw", "target_id": "orl:chunk:p5", "edge_type": "GROUNDED_IN" },

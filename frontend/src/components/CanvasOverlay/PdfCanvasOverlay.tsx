@@ -111,13 +111,29 @@ export function PdfCanvasOverlay({
           const sw = Math.max(16, ref.source_bbox.w * pageCanvas.width);
           const sh = Math.max(16, ref.source_bbox.h * pageCanvas.height);
 
-          const maxW = refsToRender.length === 1 ? width * 0.72 : width * 0.42;
-          const maxH = refsToRender.length === 1 ? height * 0.72 : height * 0.48;
+          const layerFallback =
+            ref.placement.layer === "token"
+              ? { w: 0.14, h: 0.18 }
+              : ref.placement.layer === "zone"
+                ? { w: 0.22, h: 0.24 }
+                : ref.placement.layer === "piece"
+                  ? { w: 0.16, h: 0.2 }
+                  : { w: 0.32, h: 0.36 };
+          const maxW = ref.placement.w
+            ? Math.max(48, ref.placement.w * width * 0.94)
+            : refsToRender.length === 1
+              ? width * 0.72
+              : width * layerFallback.w;
+          const maxH = ref.placement.h
+            ? Math.max(24, ref.placement.h * height - 26)
+            : refsToRender.length === 1
+              ? height * 0.72
+              : Math.max(24, height * layerFallback.h - 10);
           const fitScale = Math.min(maxW / sw, maxH / sh) * ref.placement.scale;
           const dw = sw * fitScale;
           const dh = sh * fitScale;
-          const dx = ref.placement.x * width - dw / 2;
-          const dy = ref.placement.y * height - dh / 2;
+          const dx = Math.max(6, Math.min(width - dw - 6, ref.placement.x * width - dw / 2));
+          const dy = Math.max(26, Math.min(height - dh - 6, ref.placement.y * height - dh / 2));
 
           ctx.save();
           if (useMultiply && ref.source_bbox.blend_mode === "multiply") {
@@ -139,12 +155,12 @@ export function PdfCanvasOverlay({
           }
 
           ctx.save();
-          ctx.font = "600 12px system-ui, sans-serif";
-          const labelW = ctx.measureText(ref.label).width + 16;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-          ctx.fillRect(dx, Math.max(8, dy - 26), labelW, 22);
+          ctx.font = "600 11px system-ui, sans-serif";
+          const labelW = Math.min(Math.max(dw, maxW), ctx.measureText(ref.label).width + 12);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.fillRect(dx, Math.max(4, dy - 22), labelW, 20);
           ctx.fillStyle = "#fde68a";
-          ctx.fillText(ref.label, dx + 8, Math.max(23, dy - 11));
+          ctx.fillText(ref.label.slice(0, 20), dx + 6, Math.max(18, dy - 8));
           ctx.restore();
         }
       } finally {

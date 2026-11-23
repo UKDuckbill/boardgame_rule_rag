@@ -137,22 +137,43 @@ def test_overlay_bboxes_match_real_rulebooks_when_present() -> None:
             doc.close()
 
 
-def _seat_board_centers(player_count: int) -> list[tuple[str, float, float]]:
+def _seat_layout_and_boards(
+    player_count: int,
+) -> tuple[list[tuple[str, NormalizedBBox]], list[tuple[str, float, float]]]:
     presets: dict[int, list[tuple[float, float]]] = {
-        2: [(0.5, 0.93), (0.5, 0.07)],
-        3: [(0.5, 0.93), (0.09, 0.14), (0.91, 0.14)],
-        4: [(0.5, 0.93), (0.08, 0.5), (0.5, 0.07), (0.92, 0.5)],
-        5: [(0.5, 0.93), (0.08, 0.64), (0.16, 0.09), (0.84, 0.09), (0.92, 0.64)],
+        2: [(0.5, 0.945), (0.5, 0.055)],
+        3: [(0.5, 0.945), (0.075, 0.09), (0.925, 0.09)],
+        4: [(0.5, 0.945), (0.056, 0.5), (0.5, 0.055), (0.944, 0.5)],
+        5: [(0.5, 0.945), (0.056, 0.62), (0.18, 0.055), (0.82, 0.055), (0.944, 0.62)],
     }
     coords = presets.get(player_count, presets[4])[:player_count]
-    return [
-        (f"seat_{idx}", sx + (0.5 - sx) * 0.2, sy + (0.5 - sy) * 0.26)
-        for idx, (sx, sy) in enumerate(coords, start=1)
-    ]
+    seat_w = 86.0 / 960.0
+    seat_h = 34.0 / 540.0
+    seat_boxes: list[tuple[str, NormalizedBBox]] = []
+    board_centers: list[tuple[str, float, float]] = []
+    for idx, (sx, sy) in enumerate(coords, start=1):
+        seat_boxes.append(
+            (
+                f"seat_badge_{idx}",
+                NormalizedBBox(
+                    page_index=0,
+                    x=max(0.0, sx - seat_w / 2),
+                    y=max(0.0, sy - seat_h / 2),
+                    w=seat_w,
+                    h=seat_h,
+                ),
+            )
+        )
+        cx = 0.185 if sx < 0.12 else 0.815 if sx > 0.88 else sx
+        cy = (
+            0.82 if sy > 0.88 else (0.215 if sx < 0.12 or sx > 0.88 else 0.185) if sy < 0.12 else sy
+        )
+        board_centers.append((f"seat_{idx}", cx, cy))
+    return seat_boxes, board_centers
 
 
 def test_tabletop_placements_and_source_boxes_do_not_collide() -> None:
-    """Enforce Set-of-Mark source IoU <= 0.35 and collision-free tabletop placements."""
+    """Enforce source IoU <= 0.35, tabletop seat/board IoU <= 0.01, and crop-view IoU <= 0.01."""
     catalog = RecipeCatalog(DATA_DIR / "recipes")
     for recipe in catalog.list_recipes():
         for pc in recipe.supported_player_counts:
@@ -162,10 +183,43 @@ def test_tabletop_placements_and_source_boxes_do_not_collide() -> None:
 
             for ch in filtered.chapters:
                 for step in ch.steps:
+                    # 0. Rulebook Crop View placement check for simultaneous overlays on one slide
+                    crop_boxes: list[tuple[str, NormalizedBBox]] = []
                     for ref in step.overlay_refs:
                         by_page.setdefault(ref.source_bbox.page_index, []).append(ref)
                         if ref.placement.persist:
                             by_component[ref.component_id] = ref
+                        fallback_dims = (
+                            (0.14, 0.18)
+                            if ref.placement.layer.value == "token"
+                            else (0.22, 0.24)
+                            if ref.placement.layer.value == "zone"
+                            else (0.16, 0.20)
+                            if ref.placement.layer.value == "piece"
+                            else (0.32, 0.36)
+                        )
+                        pw = (ref.placement.w or fallback_dims[0]) * 0.94
+                        ph = max(
+                            24.0 / 400.0,
+                            (ref.placement.h or fallback_dims[1]) - 26.0 / 400.0,
+                        )
+                        dx = max(6.0 / 760.0, min(1.0 - pw - 6.0 / 760.0, ref.placement.x - pw / 2))
+                        dy = max(
+                            26.0 / 400.0, min(1.0 - ph - 6.0 / 400.0, ref.placement.y - ph / 2)
+                        )
+                        crop_boxes.append(
+                            (
+                                ref.ref_id,
+                                NormalizedBBox(page_index=0, x=dx, y=dy, w=pw, h=ph),
+                            )
+                        )
+                    for i in range(len(crop_boxes)):
+                        for j in range(i + 1, len(crop_boxes)):
+                            crop_iou = compute_iou(crop_boxes[i][1], crop_boxes[j][1])
+                            assert crop_iou <= 0.01, (
+                                f"{recipe.game_id} ({pc}P) crop view overlap IoU={crop_iou:.3f} "
+                                f"between {crop_boxes[i][0]} and {crop_boxes[j][0]}"
+                            )
 
             # 1. Spatial Critic rule: distinct components on same page must not overlap > 0.35 IoU
             for refs_on_page in by_page.values():
@@ -179,23 +233,26 @@ def test_tabletop_placements_and_source_boxes_do_not_collide() -> None:
                             f"{refs_on_page[i].ref_id} and {refs_on_page[j].ref_id}"
                         )
 
-            # 2. Live tabletop rule: replicated player boards must not overlap shared boards
-            boxes: list[tuple[str, NormalizedBBox]] = []
+            # 2. Live tabletop: seat badges, personal boards, and shared boards avoid collisions
+            seat_boxes, board_centers = _seat_layout_and_boards(pc)
+            boxes: list[tuple[str, NormalizedBBox]] = list(seat_boxes)
             for ref in by_component.values():
                 p = ref.placement
                 w = p.w if p.w is not None else 0.14
                 h = p.h if p.h is not None else 0.14
                 if p.zone == TableZone.ALL_PLAYERS:
-                    for seat_tag, cx, cy in _seat_board_centers(pc):
+                    pw = min(w, 0.14)
+                    ph = min(h, 0.14)
+                    for seat_tag, cx, cy in board_centers:
                         boxes.append(
                             (
                                 f"{ref.ref_id}__{seat_tag}",
                                 NormalizedBBox(
                                     page_index=0,
-                                    x=max(0.0, cx - w / 2),
-                                    y=max(0.0, cy - h / 2),
-                                    w=w,
-                                    h=h,
+                                    x=max(0.0, cx - pw / 2),
+                                    y=max(0.0, cy - ph / 2),
+                                    w=pw,
+                                    h=ph,
                                 ),
                             )
                         )

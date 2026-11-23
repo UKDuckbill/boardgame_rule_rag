@@ -51,16 +51,16 @@
       "node_type": "ExceptionRule",
       "game_id": "age_of_innovation",
       "title": "파워 리치 시 (충전량 - 1) 승점 지불",
-      "description": "상대가 내 건물과 인접한 칸에 건설/업그레이드 시 파워를 충전하려면 (얻는 파워 - 1)만큼 승점을 잃습니다(1파워는 무료, 승점 0 미만 하락 불가 시 충전 불가).",
-      "page_number": 11
+      "description": "상대가 내 건물과 인접한 칸에 건설/업그레이드 시 파워를 충전하려면 (얻는 파워 - 1)만큼 승점을 잃습니다(1파워는 무료). 보유 승점이 부족하면 0점까지만 잃고 (실제 잃은 승점 + 1)만큼만 파워를 충전합니다.",
+      "page_number": 8
     },
     {
       "node_id": "aoi:ruling:bowl3_burn_power",
       "node_type": "Ruling",
       "game_id": "age_of_innovation",
       "title": "파워 소각(2→3그릇 강제 이동)",
-      "description": "2번 그릇 토큰 2개를 게임에서 영구 제거(1개 소각)하면 1개는 3번 그릇으로 즉시 옮길 수 있습니다.",
-      "page_number": 8,
+      "description": "2번 그릇 토큰이 2개 이상이면 1개를 공급처로 영구 제거(소각)하고 다른 1개를 3번 그릇으로 즉시 옮길 수 있습니다.",
+      "page_number": 16,
       "source_url": "https://www.feuerland-spiele.de"
     },
     {
@@ -75,14 +75,16 @@
       "node_id": "aoi:chunk:p11",
       "node_type": "RuleChunk",
       "game_id": "age_of_innovation",
-      "title": "혁신의 시대 룰북 p.11 파워 충전 및 책 행동",
-      "description": "인접 건설 시 인접 내 건물 파워 합만큼 충전 가능하며 (충전량-1) 승점을 지불합니다.",
-      "page_number": 11
+      "title": "혁신의 시대 룰북 p.8~9 파워 충전 & p.16 파워 소각",
+      "description": "인접 건설 시 인접 건물 파워 합만큼 충전 가능하며 (충전량-1) 승점을 지불(0점 미만 시 감산분+1 충전)하고, 2번 그릇 소각은 p.16 규칙을 따릅니다.",
+      "page_number": 8
     }
   ],
   "edges": [
     { "source_id": "aoi:exc:power_leech_cost", "target_id": "aoi:mech:power_bowls", "edge_type": "OVERRIDES" },
+    { "source_id": "aoi:exc:power_leech_cost", "target_id": "aoi:chunk:p11", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:ruling:bowl3_burn_power", "target_id": "aoi:mech:power_bowls", "edge_type": "CLARIFIES" },
+    { "source_id": "aoi:ruling:bowl3_burn_power", "target_id": "aoi:chunk:p11", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:setup:map_23p", "target_id": "aoi:chunk:p3", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:setup:map_45p", "target_id": "aoi:chunk:p3", "edge_type": "GROUNDED_IN" },
     { "source_id": "aoi:mech:power_bowls", "target_id": "aoi:chunk:p11", "edge_type": "GROUNDED_IN" },

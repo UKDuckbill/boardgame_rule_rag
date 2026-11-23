@@ -55,7 +55,10 @@ async def recommend_games(
         key=f"rec:{client_host}",
         limit=container.settings.rate_limit_recommend_per_minute,
     )
-    candidate_ids = [r.game_id for r in container.recipes.list_recipes()]
+    excluded = set(body.exclude_game_ids)
+    candidate_ids = [
+        r.game_id for r in container.recipes.list_recipes() if r.game_id not in excluded
+    ]
     recs = await asyncio.to_thread(
         container.graph_repo.recommend_games,
         body.played_game_ids,

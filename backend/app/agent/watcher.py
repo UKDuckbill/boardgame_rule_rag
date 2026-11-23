@@ -1,8 +1,12 @@
 import argparse
 import asyncio
+import fcntl
 import logging
+import os
 import shlex
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -196,35 +200,61 @@ class _InboxEventHandler(FileSystemEventHandler):
             self._schedule_if_json(str(event.dest_path))
 
 
+@contextmanager
+def acquire_watcher_lock(queue_root: Path) -> Iterator[Path]:
+    """Ensure only one watcher instance processes a given data/queue directory."""
+    queue_root.mkdir(parents=True, exist_ok=True)
+    lock_path = queue_root / ".watcher.lock"
+    handle = lock_path.open("a+", encoding="utf-8")
+    try:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(
+                f"Another watcher instance is already holding lock: {lock_path}"
+            ) from exc
+        handle.seek(0)
+        handle.truncate()
+        handle.write(f"{os.getpid()}\n")
+        handle.flush()
+        yield lock_path
+    finally:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        finally:
+            handle.close()
+
+
 async def watch_forever(base_url: str, subagent_cmd: str | None = None) -> None:
     """Run watchdog observer over data/queue/inbox/ until interrupted."""
     settings = get_settings()
     queue = FileQueueAdapter(settings.queue_dir)
     graph_repo = build_graph_repository(settings)
-    processor = LocalQaProcessor(
-        settings=settings,
-        queue=queue,
-        graph_repo=graph_repo,
-        base_url=base_url,
-        subagent_cmd=subagent_cmd,
-    )
+    with acquire_watcher_lock(settings.queue_dir):
+        processor = LocalQaProcessor(
+            settings=settings,
+            queue=queue,
+            graph_repo=graph_repo,
+            base_url=base_url,
+            subagent_cmd=subagent_cmd,
+        )
 
-    drained = await processor.drain_existing_inbox()
-    logger.info("Drained %d pending inbox queries on startup", drained)
+        drained = await processor.drain_existing_inbox()
+        logger.info("Drained %d pending inbox queries on startup", drained)
 
-    loop = asyncio.get_running_loop()
-    handler = _InboxEventHandler(loop=loop, processor=processor)
-    observer = Observer()
-    observer.schedule(handler, str(queue.inbox_dir), recursive=False)
-    observer.start()
-    logger.info("Watching inbox directory: %s", queue.inbox_dir)
+        loop = asyncio.get_running_loop()
+        handler = _InboxEventHandler(loop=loop, processor=processor)
+        observer = Observer()
+        observer.schedule(handler, str(queue.inbox_dir), recursive=False)
+        observer.start()
+        logger.info("Watching inbox directory: %s", queue.inbox_dir)
 
-    stop_event = asyncio.Event()
-    try:
-        await stop_event.wait()
-    finally:
-        observer.stop()
-        observer.join(timeout=5.0)
+        stop_event = asyncio.Event()
+        try:
+            await stop_event.wait()
+        finally:
+            observer.stop()
+            observer.join(timeout=5.0)
 
 
 def main() -> None:

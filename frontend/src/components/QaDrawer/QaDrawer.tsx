@@ -15,6 +15,62 @@ interface QaDrawerProps {
   sampleQuestions: string[];
 }
 
+interface QaTurnRecord {
+  queryId: string;
+  question: string;
+  answer: AnswerPayload;
+  feedbackStatus: string | null;
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-slate-50">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-slate-800 px-1 py-0.5 text-[11px] text-amber-200">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedMarkdown({ content }: { content: string }) {
+  const lines = content.split("\n");
+  return (
+    <div className="space-y-1.5 text-xs leading-relaxed text-slate-200">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-0.5" />;
+        if (line.startsWith("### ")) {
+          return (
+            <div key={idx} className="pt-1 font-semibold text-amber-300">
+              {renderInlineMarkdown(line.slice(4))}
+            </div>
+          );
+        }
+        if (line.startsWith("- ")) {
+          return (
+            <div key={idx} className="flex gap-1.5 pl-0.5">
+              <span className="shrink-0 text-amber-400">•</span>
+              <span className="min-w-0 flex-1">{renderInlineMarkdown(line.slice(2))}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineMarkdown(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDrawerProps) {
   const { game_id, player_count, current_slide, linked_node_ids, density_mode, player_profile } =
     useAssistant();
@@ -22,10 +78,10 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
   const [question, setQuestion] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
-  const [answer, setAnswer] = useState<AnswerPayload | null>(null);
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [qaTurns, setQaTurns] = useState<QaTurnRecord[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<ChatTurn[]>([]);
-  const [feedbackStatus, setFeedbackStatus] = useState<string | null>(null);
 
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -34,10 +90,10 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
     setQuestion("");
     setIsStreaming(false);
     setStreamingText("");
-    setAnswer(null);
+    setPendingQuestion(null);
+    setQaTurns([]);
     setErrorMsg(null);
     setHistory([]);
-    setFeedbackStatus(null);
   }, [game_id]);
 
   useEffect(() => {
@@ -54,9 +110,9 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
 
     cleanupRef.current?.();
     setErrorMsg(null);
-    setAnswer(null);
+    setPendingQuestion(trimmed);
     setStreamingText("");
-    setFeedbackStatus(null);
+    setQuestion("");
     setIsStreaming(true);
 
     try {
@@ -76,8 +132,17 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
           setStreamingText((prev) => prev + delta);
         },
         onComplete: (completedAnswer) => {
-          setAnswer(completedAnswer);
           setIsStreaming(false);
+          setPendingQuestion(null);
+          setQaTurns((prev) => [
+            ...prev,
+            {
+              queryId: completedAnswer.query_id,
+              question: trimmed,
+              answer: completedAnswer,
+              feedbackStatus: null,
+            },
+          ]);
           setHistory((prev) => [
             ...prev,
             { role: "user", content: trimmed },
@@ -86,32 +151,40 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
         },
         onTimeout: (detail) => {
           setIsStreaming(false);
+          setPendingQuestion(null);
           setErrorMsg(
             `${detail} (로컬 테스트 시 'make local-watcher' 또는 서브에이전트가 inbox를 처리해야 합니다.)`,
           );
         },
         onError: (err) => {
           setIsStreaming(false);
+          setPendingQuestion(null);
           setErrorMsg(err.message);
         },
       });
     } catch (err) {
       setIsStreaming(false);
+      setPendingQuestion(null);
       setErrorMsg(err instanceof Error ? err.message : "질문 전송 중 오류가 발생했습니다.");
     }
   };
 
-  const handleFeedback = async (rating: "up" | "down") => {
-    if (!answer) return;
+  const handleFeedback = async (queryId: string, rating: "up" | "down") => {
     try {
-      const res = await submitFeedback(answer.query_id, { rating });
-      setFeedbackStatus(
+      const res = await submitFeedback(queryId, { rating });
+      const msg =
         res.routed_to === "review_queue"
           ? "오답/개선 의견으로 검수 큐(review_queue)에 기록되었습니다."
-          : "긍정 피드백이 캐시 승격 후보(cache_candidates)에 기록되었습니다.",
+          : "긍정 피드백이 캐시 승격 후보(cache_candidates)에 기록되었습니다.";
+      setQaTurns((prev) =>
+        prev.map((turn) => (turn.queryId === queryId ? { ...turn, feedbackStatus: msg } : turn)),
       );
     } catch {
-      setFeedbackStatus("피드백 저장에 실패했습니다.");
+      setQaTurns((prev) =>
+        prev.map((turn) =>
+          turn.queryId === queryId ? { ...turn, feedbackStatus: "피드백 저장에 실패했습니다." } : turn,
+        ),
+      );
     }
   };
 
@@ -124,6 +197,7 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
         </div>
         <button
           type="button"
+          aria-label="Q&A 닫기"
           onClick={onClose}
           className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
         >
@@ -156,10 +230,7 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
               <button
                 key={sq}
                 type="button"
-                onClick={() => {
-                  setQuestion(sq);
-                  void handleSubmit(sq);
-                }}
+                onClick={() => void handleSubmit(sq)}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-left text-xs text-slate-300 hover:border-amber-500/50 hover:text-amber-200"
               >
                 {sq}
@@ -168,103 +239,123 @@ export function QaDrawer({ isOpen, onClose, gameTitleKo, sampleQuestions }: QaDr
           </div>
         </div>
 
-        {isStreaming ? (
-          <div className="rounded-xl border border-amber-500/30 bg-slate-900 p-3.5 text-sm text-slate-200">
-            <div className="mb-2 flex items-center gap-2 text-xs text-amber-300">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              서브에이전트/워커가 온톨로지 근거를 스트리밍 중입니다...
+        {qaTurns.map((turn, turnIndex) => {
+          const { answer } = turn;
+          const isLatest = turnIndex === qaTurns.length - 1;
+          return (
+            <div key={turn.queryId} className="space-y-2.5 border-t border-slate-800/80 pt-3">
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-100">
+                  {turn.question}
+                </div>
+              </div>
+
+              <AiDisclosureBadge notice={answer.ai_disclosure.notice_ko} />
+
+              {answer.structured.anchor ? (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-950/30 p-3.5">
+                  <div className="text-xs font-semibold text-sky-300">
+                    비유 (Anchor · 유사도{" "}
+                    {answer.structured.anchor_similarity !== null &&
+                    answer.structured.anchor_similarity !== undefined
+                      ? `${Math.round(answer.structured.anchor_similarity * 100)}%`
+                      : "-"}
+                    )
+                  </div>
+                  <div className="mt-1">
+                    <FormattedMarkdown content={answer.structured.anchor} />
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
+                <div className="text-xs font-semibold text-amber-300">
+                  정석 동작 (Mechanics · {answer.player_count}인 기준)
+                </div>
+                <div className="mt-1.5">
+                  <FormattedMarkdown content={answer.structured.mechanics} />
+                </div>
+              </div>
+
+              {answer.structured.delta ? (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
+                  <div className="text-xs font-semibold text-amber-300">차이점 및 예외 규칙 (Delta)</div>
+                  <div className="mt-1.5">
+                    <FormattedMarkdown content={answer.structured.delta} />
+                  </div>
+                </div>
+              ) : null}
+
+              {answer.citations.length > 0 ? (
+                <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                    <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
+                    참고 출처 ({answer.judge_passed ? "형식 검증 통과" : "검수 필요"})
+                  </div>
+                  <ul className="space-y-1 text-xs text-slate-400">
+                    {answer.citations.map((cite, idx) => (
+                      <li key={`${cite.label}-${idx}`}>
+                        • {cite.label} {cite.page_number ? `(p.${cite.page_number})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {isLatest || turn.feedbackStatus ? (
+                <>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs text-slate-400">답변이 도움이 되었나요?</span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleFeedback(turn.queryId, "up")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" /> 정확함
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleFeedback(turn.queryId, "down")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300"
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" /> 오답 제보
+                      </button>
+                    </div>
+                  </div>
+                  {turn.feedbackStatus ? (
+                    <div className="rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300">
+                      {turn.feedbackStatus}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
             </div>
-            <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
-              {streamingText || "inbox 큐에서 질의를 확인하고 있습니다..."}
-            </pre>
+          );
+        })}
+
+        {isStreaming ? (
+          <div className="space-y-2 border-t border-slate-800/80 pt-3">
+            {pendingQuestion ? (
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-100">
+                  {pendingQuestion}
+                </div>
+              </div>
+            ) : null}
+            <div className="rounded-xl border border-amber-500/30 bg-slate-900 p-3.5 text-sm text-slate-200">
+              <div className="mb-2 flex items-center gap-2 text-xs text-amber-300">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                서브에이전트/워커가 온톨로지 근거를 스트리밍 중입니다...
+              </div>
+              <FormattedMarkdown content={streamingText || "inbox 큐에서 질의를 확인하고 있습니다..."} />
+            </div>
           </div>
         ) : null}
 
         {errorMsg ? (
           <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
             {errorMsg}
-          </div>
-        ) : null}
-
-        {answer ? (
-          <div className="space-y-3">
-            <AiDisclosureBadge notice={answer.ai_disclosure.notice_ko} />
-
-            {answer.structured.anchor ? (
-              <div className="rounded-xl border border-sky-500/30 bg-sky-950/30 p-3.5">
-                <div className="text-xs font-semibold text-sky-300">
-                  비유 (Anchor · 유사도{" "}
-                  {answer.structured.anchor_similarity !== null &&
-                  answer.structured.anchor_similarity !== undefined
-                    ? `${Math.round(answer.structured.anchor_similarity * 100)}%`
-                    : "-"}
-                  )
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-200">
-                  {answer.structured.anchor}
-                </p>
-              </div>
-            ) : null}
-
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
-              <div className="text-xs font-semibold text-amber-300">
-                정석 동작 (Mechanics · {answer.player_count}인 기준)
-              </div>
-              <pre className="mt-1.5 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
-                {answer.structured.mechanics}
-              </pre>
-            </div>
-
-            {answer.structured.delta ? (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5">
-                <div className="text-xs font-semibold text-amber-300">차이점 및 예외 규칙 (Delta)</div>
-                <pre className="mt-1.5 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
-                  {answer.structured.delta}
-                </pre>
-              </div>
-            ) : null}
-
-            {answer.citations.length > 0 ? (
-              <div className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                  <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
-                  검증된 출처 ({answer.judge_passed ? "Judge 통과" : "검수 필요"})
-                </div>
-                <ul className="space-y-1 text-xs text-slate-400">
-                  {answer.citations.map((cite, idx) => (
-                    <li key={`${cite.label}-${idx}`}>
-                      • {cite.label} {cite.page_number ? `(p.${cite.page_number})` : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-slate-400">답변이 도움이 되었나요?</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleFeedback("up")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" /> 정확함
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleFeedback("down")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300"
-                >
-                  <ThumbsDown className="h-3.5 w-3.5" /> 오답 제보
-                </button>
-              </div>
-            </div>
-
-            {feedbackStatus ? (
-              <div className="rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300">
-                {feedbackStatus}
-              </div>
-            ) : null}
           </div>
         ) : null}
       </div>

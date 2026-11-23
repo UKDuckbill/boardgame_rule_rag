@@ -30,6 +30,13 @@ test.describe("Boardgame Assistant E2E", () => {
     await expect(page.getByRole("button", { name: /4인 보석 토큰 세팅/ })).toBeVisible();
     await page.getByRole("button", { name: /4인 보석 토큰 세팅/ }).click();
 
+    // Switching player count preserves current Setup chapter instead of jumping back to Overview
+    await page.getByRole("button", { name: "2인", exact: true }).click();
+    await expect(page.getByRole("button", { name: /2인 보석 토큰 세팅/ })).toBeVisible();
+    await expect(page.getByText(/2인 · 줌/)).toBeVisible();
+    await page.getByRole("button", { name: "4인", exact: true }).click();
+    await expect(page.getByRole("button", { name: /4인 보석 토큰 세팅/ })).toBeVisible();
+
     // Subtitle density toggle (No TTS)
     await page.getByRole("button", { name: "핵심만 빠르게" }).click();
     await expect(page.getByText(/일반 보석 색당 7개/)).toBeVisible();
@@ -76,7 +83,7 @@ test.describe("Boardgame Assistant E2E", () => {
     await page.getByRole("button", { name: /테라너스 종족도 가이아 구역 파워가/ }).click();
 
     await expect(page.getByText(/정석 동작 \(Mechanics/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/검증된 출처/)).toBeVisible();
+    await expect(page.getByText(/형식 검증 통과/)).toBeVisible();
 
     await page.getByRole("button", { name: "정확함" }).click();
     await expect(page.getByText(/cache_candidates/)).toBeVisible();

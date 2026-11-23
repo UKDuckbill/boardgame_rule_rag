@@ -40,15 +40,15 @@
       "node_type": "ExceptionRule",
       "game_id": "quacks_of_quedlinburg",
       "title": "하얀 칩 합계 7 초과 시 즉시 폭발",
-      "description": "솥에 놓인 하얀 칩 합계가 8 이상이 되면 즉시 멈추며, 보너스 주사위 불가 및 승점 또는 구매 중 하나만 선택해야 합니다.",
-      "page_number": 5
+      "description": "솥에 놓인 하얀 칩 합계가 7을 초과(8 이상)하면 즉시 폭발해 뽑기를 중단하며(p.4), 평가 시 보너스 주사위 불가 및 승점 또는 구매 중 하나만 선택해야 합니다(p.6).",
+      "page_number": 4
     },
     {
       "node_id": "qck:ruling:flask_white_only",
       "node_type": "Ruling",
       "game_id": "quacks_of_quedlinburg",
       "title": "플라스크는 폭발 전 하얀 칩만 회수 가능",
-      "description": "플라스크는 방금 뽑은 하얀 칩 1개만 주머니로 되돌리며, 8 이상으로 이미 폭발한 칩에는 사용할 수 없습니다.",
+      "description": "플라스크는 방금 뽑은 하얀 칩 1개만 주머니로 되돌리며, 8 이상으로 이미 폭발을 일으킨 칩에는 사용할 수 없습니다(p.5).",
       "page_number": 5,
       "source_url": "https://www.schmidtspiele.de"
     },
@@ -64,14 +64,15 @@
       "node_id": "qck:chunk:p5",
       "node_type": "RuleChunk",
       "game_id": "quacks_of_quedlinburg",
-      "title": "돌팔이 약장수 룰북 p.5 폭발 및 플라스크",
-      "description": "하얀 칩 합계 8 이상이면 폭발하며 점수 또는 구매 중 택1해야 하고, 플라스크는 폭발 전 하얀 칩에만 씁니다.",
+      "title": "돌팔이 약장수 룰북 p.4~6 폭발 및 플라스크",
+      "description": "하얀 칩 합계 7 초과 시 폭발(p.4)하며 점수 또는 구매 중 택1(p.6)해야 하고, 플라스크는 폭발 전 하얀 칩에만 씁니다(p.5).",
       "page_number": 5
     }
   ],
   "edges": [
     { "source_id": "qck:exc:explosion_over_seven", "target_id": "qck:mech:pot_draw", "edge_type": "OVERRIDES" },
     { "source_id": "qck:ruling:flask_white_only", "target_id": "qck:mech:pot_draw", "edge_type": "CLARIFIES" },
+    { "source_id": "qck:ruling:flask_white_only", "target_id": "qck:chunk:p5", "edge_type": "GROUNDED_IN" },
     { "source_id": "qck:setup:starting_bag", "target_id": "qck:chunk:p2", "edge_type": "GROUNDED_IN" },
     { "source_id": "qck:mech:pot_draw", "target_id": "qck:chunk:p5", "edge_type": "GROUNDED_IN" },
     { "source_id": "qck:exc:explosion_over_seven", "target_id": "qck:chunk:p5", "edge_type": "GROUNDED_IN" },

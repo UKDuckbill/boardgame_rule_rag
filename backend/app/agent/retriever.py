@@ -1,3 +1,5 @@
+import re
+
 from app.core.compliance import build_ai_disclosure
 from app.graph.base import GraphRepository, RetrievedContext
 from app.schemas.graph import GraphNode, NodeType
@@ -8,6 +10,46 @@ from app.schemas.qa import (
     QueryPayload,
     StructuredAnswer,
 )
+
+_Q_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
+
+
+def _q_tokens(text: str) -> set[str]:
+    return {t.lower() for t in _Q_TOKEN_RE.findall(text) if len(t) >= 2}
+
+
+def _scope_tag(node: GraphNode, kind_label: str) -> str:
+    if node.player_counts:
+        joined = "·".join(str(pc) for pc in node.player_counts)
+        return f"[{joined}인/{kind_label}]"
+    return f"[{kind_label}]"
+
+
+def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | None:
+    candidates = [
+        *context.override_exceptions,
+        *context.clarifying_rulings,
+        *context.primary_nodes,
+        *context.rule_chunks,
+    ]
+    if not candidates:
+        return None
+    q_toks = _q_tokens(question)
+    q_nums = set(re.findall(r"\d+", question))
+    best: GraphNode | None = None
+    best_score = 0
+    for idx, node in enumerate(candidates):
+        haystack = f"{node.title} {node.description}"
+        n_toks = _q_tokens(haystack)
+        n_nums = set(re.findall(r"\d+", haystack))
+        overlap = len(q_toks & n_toks) * 2 + len(q_nums & n_nums) * 3
+        if overlap > best_score:
+            best_score = overlap
+            best = node
+        elif overlap == best_score and best is None and idx == 0:
+            best = node
+    return best if best_score > 0 else candidates[0]
+
 
 GAME_TITLE_KO: dict[str, str] = {
     "splendor": "스플렌더",
@@ -57,11 +99,19 @@ class LocalGraphRagSynthesizer:
             anchor_similarity = match.similarity
 
         mechanics_parts: list[str] = []
+        lead_node = _pick_direct_node(query.question, context)
+        if lead_node is not None:
+            mechanics_parts.append(f"- **핵심 요약 ({lead_node.title})**: {lead_node.description}")
+        lead_id = lead_node.node_id if lead_node is not None else None
+
         if query.density_mode == DensityMode.DENSE:
             for node in context.primary_nodes:
-                mechanics_parts.append(f"- **{node.title}**: {node.description}")
+                if node.node_id != lead_id:
+                    mechanics_parts.append(f"- **{node.title}**: {node.description}")
             for chunk in context.rule_chunks[:3]:
-                if chunk.node_id not in {n.node_id for n in context.primary_nodes}:
+                if chunk.node_id != lead_id and chunk.node_id not in {
+                    n.node_id for n in context.primary_nodes
+                }:
                     mechanics_parts.append(
                         f"- (근거 p.{chunk.page_number or '?'}) {chunk.description}"
                     )
@@ -69,7 +119,8 @@ class LocalGraphRagSynthesizer:
             # Concise mode prioritizes primary action summary & key numeric rule chunks
             top_nodes = context.primary_nodes[:2] or context.rule_chunks[:2]
             for node in top_nodes:
-                mechanics_parts.append(f"- **{node.title}**: {node.description}")
+                if node.node_id != lead_id:
+                    mechanics_parts.append(f"- **{node.title}**: {node.description}")
 
         if not mechanics_parts:
             mechanics_parts.append(
@@ -83,11 +134,11 @@ class LocalGraphRagSynthesizer:
         if context.anchor_match and context.anchor_match.delta_note:
             delta_parts.append(f"- **앵커 게임과의 차이점**: {context.anchor_match.delta_note}")
         for exc in context.override_exceptions:
-            delta_parts.append(
-                f"- **[{query.player_count}인/예외 규칙] {exc.title}**: {exc.description}"
-            )
+            tag = _scope_tag(exc, "예외 규칙")
+            delta_parts.append(f"- **{tag} {exc.title}**: {exc.description}")
         for ruling in context.clarifying_rulings:
-            delta_parts.append(f"- **[공식 FAQ/재정] {ruling.title}**: {ruling.description}")
+            tag = _scope_tag(ruling, "공식 FAQ/재정")
+            delta_parts.append(f"- **{tag} {ruling.title}**: {ruling.description}")
 
         delta_text = "\n".join(delta_parts) if delta_parts else None
 

@@ -131,9 +131,13 @@
   ],
   "edges": [
     { "source_id": "spl:exc:same_color_four", "target_id": "spl:mech:take_gems", "edge_type": "OVERRIDES" },
+    { "source_id": "spl:exc:same_color_four", "target_id": "spl:chunk:p3", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:exc:token_limit_ten", "target_id": "spl:mech:take_gems", "edge_type": "OVERRIDES" },
+    { "source_id": "spl:exc:token_limit_ten", "target_id": "spl:chunk:p3", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:exc:noble_once_per_turn", "target_id": "spl:mech:purchase_card", "edge_type": "OVERRIDES" },
+    { "source_id": "spl:exc:noble_once_per_turn", "target_id": "spl:chunk:p4", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:ruling:reserve_without_gold", "target_id": "spl:mech:reserve_card", "edge_type": "CLARIFIES" },
+    { "source_id": "spl:ruling:reserve_without_gold", "target_id": "spl:chunk:p3", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:setup:gems_2p", "target_id": "spl:chunk:p2", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:setup:gems_3p", "target_id": "spl:chunk:p2", "edge_type": "GROUNDED_IN" },
     { "source_id": "spl:setup:gems_4p", "target_id": "spl:chunk:p2", "edge_type": "GROUNDED_IN" },

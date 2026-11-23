@@ -131,3 +131,32 @@ def test_explainable_canonical_mechanic_recommendations() -> None:
 
     recs_gp = repo.recommend_games(["gaia_project"], limit=2)
     assert recs_gp[0].game_id == "age_of_innovation"
+
+
+def test_global_exception_label_and_rulebook_accuracy_fixes() -> None:
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synthesizer = LocalGraphRagSynthesizer(repo)
+    judge = JudgeValidator()
+
+    # Global caravan limit must NOT be mislabeled "[5인/예외 규칙]" and must allow mid-turn >10
+    cen_q = QueryPayload(
+        query_id="cen-global-exc",
+        created_at=datetime.now(UTC),
+        game_id="century_spice_road",
+        player_count=5,
+        slide_id="cen_act_2",
+        linked_node_ids=["cen:mech:spice_upgrade"],
+        question="캐러밴 큐브가 10개를 넘으면 어떻게 되나요?",
+    )
+    cen_ctx = synthesizer.retrieve(cen_q)
+    cen_ans = judge.validate(synthesizer.synthesize(cen_q, cen_ctx), cen_ctx)
+    assert cen_ans.judge_passed is True
+    assert "[5인/예외 규칙]" not in (cen_ans.structured.delta or "")
+    assert "[예외 규칙]" in (cen_ans.structured.delta or "")
+    assert "일시적으로 10개를 넘길 수 있으나" in cen_ans.rendered_markdown
+    assert cen_ans.structured.mechanics.startswith("- **핵심 요약")
+
+    # Orléans Monk ruling must state Beneficial Deeds joker substitution is forbidden
+    monk_node = repo.get_node("orl:ruling:monk_joker")
+    assert monk_node is not None
+    assert "불가" in monk_node.title and "대체할 수 없으며" in monk_node.description

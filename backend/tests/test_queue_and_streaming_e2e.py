@@ -528,3 +528,26 @@ async def test_dev_recipe_save_rate_limiter_and_health_telemetry(tmp_path: Path)
         hdata = health.json()
         assert hdata["db_ok"] is True
         assert hdata["queue_counts"]["inbox"] == 2
+
+        rec_resp = await client.post(
+            "/api/v1/games/recommend",
+            json={
+                "played_game_ids": ["splendor"],
+                "exclude_game_ids": ["century_spice_road"],
+                "limit": 3,
+            },
+        )
+        assert rec_resp.status_code == 200
+        rec_ids = [item["game_id"] for item in rec_resp.json()]
+        assert "century_spice_road" not in rec_ids
+
+
+def test_watcher_instance_lock_prevents_duplicate_workers(tmp_path: Path) -> None:
+    from app.agent.watcher import acquire_watcher_lock
+
+    with (
+        acquire_watcher_lock(tmp_path),
+        pytest.raises(RuntimeError, match="Another watcher instance"),
+        acquire_watcher_lock(tmp_path),
+    ):
+        pass
