@@ -58,8 +58,31 @@ def test_spatial_reflection_merges_overlapping_and_rejects_degenerate_boxes() ->
 
 
 def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
+    from app.core.recipes import RecipeCatalog
+    from app.schemas.graph import EdgeType, GameOntologyBundle, GraphEdge
+    from app.schemas.qa import ChatTurn, PlayedGameEntry, SkillLevel
+
     repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
-    synth = LocalGraphRagSynthesizer(repo)
+    repo.load_bundle(
+        GameOntologyBundle(
+            game_id="splendor",
+            nodes=[],
+            edges=[
+                GraphEdge(
+                    source_id="spl:mech:purchase_card",
+                    target_id="gp:mech:power_bowls",
+                    edge_type=EdgeType.SIMILAR_TO,
+                    similarity=0.88,
+                    delta_note=(
+                        "가이아 프로젝트 파워 엔진과 달리 스플렌더는 카드 보석 할인으로 "
+                        "비용을 줄입니다."
+                    ),
+                )
+            ],
+        )
+    )
+    titles = RecipeCatalog(RAW_DIR.parent / "recipes").title_map()
+    synth = LocalGraphRagSynthesizer(repo, game_titles=titles)
     judge = JudgeValidator()
 
     q_2p = QueryPayload(
@@ -75,7 +98,11 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
     ans = judge.validate(synth.synthesize(q_2p, ctx), ctx)
     assert ans.judge_passed is True
 
-    cache = TwoStageSemanticCache(similarity_threshold=0.95)
+    cache = TwoStageSemanticCache(
+        similarity_threshold=0.95,
+        graph_repo=repo,
+        game_titles=titles,
+    )
     cache.put(q_2p, ans)
 
     # Near-identical question with same player_count & numbers hits cache
@@ -85,6 +112,8 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
     hit = cache.lookup(q_hit)
     assert hit is not None
     assert hit.query_id == "cache-q2"
+    assert hit.ai_disclosure.model_or_worker == "semantic-cache"
+    assert hit.judge_passed is True
 
     # Different number ("5개" vs "4개") must NOT hit cache
     q_num_diff = q_2p.model_copy(
@@ -95,6 +124,85 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
     # Different player_count (3 vs 2) must NOT hit cache
     q_count_diff = q_2p.model_copy(update={"query_id": "cache-q4", "player_count": 3})
     assert cache.lookup(q_count_diff) is None
+
+    # Cross-profile sharing: User A (Century) puts -> User B (Gaia) hits same fact with OWN Anchor
+    q_user_a = QueryPayload(
+        query_id="cache-user-a",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=3,
+        slide_id="spl_act_purchase",
+        linked_node_ids=["spl:mech:purchase_card"],
+        player_profile=[
+            PlayedGameEntry(
+                game_id="century_spice_road",
+                title="센추리: 향신료의 길",
+                skill_level=SkillLevel.MASTERED,
+                play_count=5,
+            )
+        ],
+        question="3인 카드 구매 할인은 어떻게 적용되나요?",
+    )
+    ctx_a = synth.retrieve(q_user_a)
+    ans_a = judge.validate(synth.synthesize(q_user_a, ctx_a), ctx_a)
+    assert ans_a.judge_passed is True
+    assert ans_a.structured.anchor_game_id == "century_spice_road"
+    cache.put(q_user_a, ans_a)
+
+    q_user_b = q_user_a.model_copy(
+        update={
+            "query_id": "cache-user-b",
+            "player_profile": [
+                PlayedGameEntry(
+                    game_id="gaia_project",
+                    title="가이아 프로젝트",
+                    skill_level=SkillLevel.MASTERED,
+                    play_count=4,
+                )
+            ],
+        }
+    )
+    hit_b = cache.lookup(q_user_b)
+    assert hit_b is not None
+    assert hit_b.structured.anchor_game_id == "gaia_project"
+    assert "가이아 프로젝트" in (hit_b.structured.anchor or "")
+    assert "센추리" not in (hit_b.structured.anchor or "")
+    assert hit_b.judge_passed is True
+    assert hit_b.ai_disclosure.model_or_worker == "semantic-cache"
+    assert hit_b.ai_disclosure.generated_at >= ans_a.ai_disclosure.generated_at
+
+    # Multi-turn follow-up queries must skip both lookup and put inside cache.py
+    q_multi = q_user_a.model_copy(
+        update={
+            "query_id": "cache-multi",
+            "question": "3인 카드 구매 할인 세부 조건이 뭔가요?",
+            "recent_history": [ChatTurn(role="user", content="이전 턴")],
+        }
+    )
+    cache.put(q_multi, ans_a)
+    assert cache.lookup(q_multi) is None
+    assert cache.lookup(q_user_a.model_copy(update={"question": q_multi.question})) is None
+
+    # Regression set (>=10 pairs): differing negation, phase, action, or numbers must MISS
+    mismatched_pairs = [
+        ("2인 보석 4개 가져갈 수 있나요?", "2인 보석 4개 가져갈 수 없나요?"),
+        ("턴 시작 시 큐브를 버리나요?", "턴 종료 시 큐브를 버리나요?"),
+        ("라운드 종료 시 정산하나요?", "턴 종료 시 정산하나요?"),
+        ("카드를 획득할 수 있나요?", "카드를 반납해야 하나요?"),
+        ("보석 3개를 가져가나요?", "보석 2개를 가져가나요?"),
+        ("파워를 충전하나요?", "파워를 소각하나요?"),
+        ("행동이 가능하나요?", "행동이 불가한가요?"),
+        ("교환해도 되나요?", "교환하면 안 되나요?"),
+        ("규칙을 적용하지 않나요?", "규칙을 적용하나요?"),
+        ("토큰을 못 받나요?", "토큰을 받나요?"),
+        ("추가 이동이 허용되나요?", "추가 이동이 금지되나요?"),
+    ]
+    for idx, (q_base_text, q_diff_text) in enumerate(mismatched_pairs):
+        pair_cache = TwoStageSemanticCache(similarity_threshold=0.80)
+        q_base = q_2p.model_copy(update={"query_id": f"pair-a-{idx}", "question": q_base_text})
+        q_diff = q_2p.model_copy(update={"query_id": f"pair-b-{idx}", "question": q_diff_text})
+        pair_cache.put(q_base, ans)
+        assert pair_cache.lookup(q_diff) is None, f"False cache hit: {q_base_text} vs {q_diff_text}"
 
 
 def test_batch_cache_promotion_respects_judge_and_feedback(tmp_path: Path) -> None:

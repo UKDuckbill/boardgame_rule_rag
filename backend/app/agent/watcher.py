@@ -64,7 +64,12 @@ class LocalQaProcessor:
             if allow_realtime_cache_put is None
             else allow_realtime_cache_put
         )
-        self.semantic_cache = semantic_cache or TwoStageSemanticCache(graph_repo=graph_repo)
+        self.semantic_cache = semantic_cache or TwoStageSemanticCache(
+            graph_repo=graph_repo,
+            game_titles=catalog.title_map(),
+            similarity_analogy_threshold=settings.similarity_analogy_threshold,
+            judge=self.judge,
+        )
         self._in_flight: set[str] = set()
         self.promoted_cache_path = settings.queue_dir / "promoted_cache.json"
         if semantic_cache is None and self.promoted_cache_path.is_file():

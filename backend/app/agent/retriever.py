@@ -2,7 +2,7 @@ import re
 from collections.abc import Mapping
 
 from app.core.compliance import build_ai_disclosure
-from app.graph.base import GraphRepository, RetrievedContext
+from app.graph.base import AnchorMatch, GraphRepository, RetrievedContext
 from app.schemas.graph import GraphNode, NodeType
 from app.schemas.qa import (
     AnswerPayload,
@@ -13,6 +13,37 @@ from app.schemas.qa import (
 )
 
 _Q_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
+
+
+def format_anchor_text(match: AnchorMatch, game_titles: Mapping[str, str]) -> str:
+    """Format cross-game SIMILAR_TO anchor sentence for user's prior game."""
+    anchor_title = game_titles.get(match.anchor_game_id, match.anchor_game_id)
+    return (
+        f"기존에 경험하신 **{anchor_title}**의 '{match.anchor_node.title}' 감각과 "
+        f"연결됩니다(유사도 {match.similarity:.0%}). {match.anchor_node.description}"
+    )
+
+
+def render_answer_markdown(
+    player_count: int,
+    anchor_text: str | None,
+    mechanics_text: str,
+    delta_text: str | None,
+    citations: list[Citation],
+) -> str:
+    """Render standardized Anchor -> Mechanics -> Delta -> Citations markdown."""
+    sections: list[str] = []
+    if anchor_text:
+        sections.append(f"### 비유 (Anchor)\n{anchor_text}")
+    sections.append(f"### 정석 동작 (Mechanics · {player_count}인 기준)\n{mechanics_text}")
+    if delta_text:
+        sections.append(f"### 차이점 및 예외 규칙 (Delta)\n{delta_text}")
+    if citations:
+        cite_lines = [
+            f"- {c.label}" + (f" (p.{c.page_number})" if c.page_number else "") for c in citations
+        ]
+        sections.append("### 출처\n" + "\n".join(cite_lines))
+    return "\n\n".join(sections)
 
 
 def _q_tokens(text: str) -> set[str]:
@@ -87,11 +118,7 @@ class LocalGraphRagSynthesizer:
 
         if context.anchor_match is not None:
             match = context.anchor_match
-            anchor_title = self.game_titles.get(match.anchor_game_id, match.anchor_game_id)
-            anchor_text = (
-                f"기존에 경험하신 **{anchor_title}**의 '{match.anchor_node.title}' 감각과 "
-                f"연결됩니다(유사도 {match.similarity:.0%}). {match.anchor_node.description}"
-            )
+            anchor_text = format_anchor_text(match, self.game_titles)
             anchor_game_id = match.anchor_game_id
             anchor_similarity = match.similarity
 
@@ -162,22 +189,13 @@ class LocalGraphRagSynthesizer:
             )
         ]
 
-        sections: list[str] = []
-        if anchor_text:
-            sections.append(f"### 비유 (Anchor)\n{anchor_text}")
-        sections.append(
-            f"### 정석 동작 (Mechanics · {query.player_count}인 기준)\n{mechanics_text}"
+        rendered_markdown = render_answer_markdown(
+            player_count=query.player_count,
+            anchor_text=anchor_text,
+            mechanics_text=mechanics_text,
+            delta_text=delta_text,
+            citations=citations,
         )
-        if delta_text:
-            sections.append(f"### 차이점 및 예외 규칙 (Delta)\n{delta_text}")
-        if citations:
-            cite_lines = [
-                f"- {c.label}" + (f" (p.{c.page_number})" if c.page_number else "")
-                for c in citations
-            ]
-            sections.append("### 출처\n" + "\n".join(cite_lines))
-
-        rendered_markdown = "\n\n".join(sections)
 
         return AnswerPayload(
             query_id=query.query_id,

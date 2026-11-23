@@ -3,7 +3,12 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.agent.cache import extract_guard_tokens, make_cache_id, normalize_question
+from app.agent.cache import (
+    extract_guard_tokens,
+    make_cache_id,
+    normalize_question,
+    strip_anchor_for_cache,
+)
 from app.agent.queue import atomic_write_json
 from app.graph.base import GraphRepository
 from app.schemas.qa import AnswerPayload, QueryPayload
@@ -63,30 +68,40 @@ def run_batch_cache_promotion(
                 continue
 
             query = queries_by_id.get(answer.query_id)
+            if query is not None and query.recent_history:
+                continue
             repeat_count = 0
             if query is not None:
                 key = (query.game_id, query.player_count, " ".join(query.question.lower().split()))
                 repeat_count = question_counts[key]
 
             if answer.query_id in positive_ids or repeat_count >= min_repeat_count:
+                canonical_answer = strip_anchor_for_cache(answer)
+                canonical_query = (
+                    query.model_copy(update={"player_profile": [], "recent_history": []})
+                    if query is not None
+                    else None
+                )
                 promoted_ids.append(answer.query_id)
                 promoted_records.append(
                     {
                         "query_id": answer.query_id,
                         "game_id": answer.game_id,
                         "player_count": answer.player_count,
-                        "question": query.question if query else "",
-                        "query": query.model_dump(mode="json") if query else None,
-                        "answer": answer.model_dump(mode="json"),
+                        "question": canonical_query.question if canonical_query else "",
+                        "query": canonical_query.model_dump(mode="json")
+                        if canonical_query
+                        else None,
+                        "answer": canonical_answer.model_dump(mode="json"),
                     }
                 )
-                if graph_repo is not None and query is not None:
-                    q_norm = normalize_question(query.question)
+                if graph_repo is not None and canonical_query is not None:
+                    q_norm = normalize_question(canonical_query.question)
                     numbers, _ = extract_guard_tokens(q_norm)
                     graph_repo.upsert_semantic_cache(
-                        cache_id=make_cache_id(query, q_norm),
-                        query=query,
-                        answer=answer,
+                        cache_id=make_cache_id(canonical_query, q_norm),
+                        query=canonical_query,
+                        answer=canonical_answer,
                         question_norm=q_norm,
                         numeric_tokens=sorted(numbers),
                     )
