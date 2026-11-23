@@ -1,0 +1,533 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Focus, Layers, RotateCcw, Table2, ZoomIn, ZoomOut } from "lucide-react";
+
+import { PdfCanvasOverlay } from "@/components/CanvasOverlay/PdfCanvasOverlay";
+import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
+import {
+  buildTabletopScene,
+  clampCamera,
+  DEFAULT_CAMERA,
+  focusOnItem,
+  hitTestTabletopItem,
+  resolveStepCamera,
+  type TabletopCamera,
+} from "@/lib/tabletop-scene";
+import type { OfficialPdfInfo, SlideStep } from "@/types/recipe";
+
+interface TabletopStageProps {
+  gameTitle: string;
+  chapterTitle: string;
+  steps: SlideStep[];
+  activeIndex: number;
+  playerCount: number;
+  officialPdf: OfficialPdfInfo;
+  pdfController: UseByodPdfReturn;
+}
+
+export function TabletopStage({
+  gameTitle,
+  chapterTitle,
+  steps,
+  activeIndex,
+  playerCount,
+  officialPdf,
+  pdfController,
+}: TabletopStageProps) {
+  const [viewMode, setViewMode] = useState<"tabletop" | "rulebook">("tabletop");
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; camX: number; camY: number; moved: boolean } | null>(
+    null,
+  );
+
+  const activeStep = steps[activeIndex];
+
+  const scene = useMemo(
+    () => buildTabletopScene(steps, activeIndex, playerCount),
+    [steps, activeIndex, playerCount],
+  );
+
+  const [camera, setCamera] = useState<TabletopCamera>(DEFAULT_CAMERA);
+
+  useEffect(() => {
+    setCamera(resolveStepCamera(activeStep, scene));
+  }, [activeStep, scene]);
+
+  const { pdfDoc, renderPageToCanvas } = pdfController;
+
+  const focusableBoards = useMemo(
+    () => scene.items.filter((item) => item.layer === "board" || item.layer === "zone"),
+    [scene.items],
+  );
+
+  useEffect(() => {
+    if (viewMode !== "tabletop") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let cancelled = false;
+    const drawTable = async () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const logicalW = 960;
+      const logicalH = 560;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== logicalW * dpr || canvas.height !== logicalH * dpr) {
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+      }
+
+      // Base background
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#1c1917";
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      // Apply camera transform around viewport center
+      ctx.save();
+      ctx.translate(logicalW / 2, logicalH / 2);
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.centerX * logicalW, -camera.centerY * logicalH);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // 1. Virtual Tabletop Surface (wood rim + dark felt playmat)
+      const pad = 16;
+      ctx.fillStyle = "#0b3b2e";
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, logicalW - pad * 2, logicalH - pad * 2, 22);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.25)";
+      ctx.lineWidth = 2 / camera.zoom;
+      ctx.stroke();
+
+      // Center Shared Play Zone ring
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1.5 / camera.zoom;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.roundRect(156, 130, 648, 286, 18);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.fillText("SHARED TABLE ZONE", 170, 148);
+      ctx.restore();
+
+      // 2. Dynamic Player Seats around the table
+      for (const seat of scene.seats) {
+        const sx = seat.x * logicalW;
+        const sy = seat.y * logicalH;
+        const seatW = 104;
+        const seatH = 38;
+        ctx.save();
+        if (camera.dimOthers && camera.focusedItemId) {
+          ctx.globalAlpha = 0.55;
+        }
+        ctx.fillStyle =
+          seat.seatNumber === 1 ? "rgba(245, 158, 11, 0.2)" : "rgba(15, 23, 42, 0.72)";
+        ctx.strokeStyle = seat.seatNumber === 1 ? "#f59e0b" : "rgba(148, 163, 184, 0.4)";
+        ctx.lineWidth = (seat.seatNumber === 1 ? 2 : 1) / camera.zoom;
+        ctx.beginPath();
+        ctx.roundRect(sx - seatW / 2, sy - seatH / 2, seatW, seatH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = seat.seatNumber === 1 ? "#fde68a" : "#e2e8f0";
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(seat.label, sx, sy);
+        ctx.restore();
+      }
+
+      // Render PDF at higher resolution when camera is zoomed in
+      const pdfScale = camera.zoom > 1.3 ? 3.5 : 2.5;
+
+      // 3. Cumulative Layered Components (boards -> zones -> pieces -> tokens)
+      for (const item of scene.items) {
+        if (cancelled) return;
+        const cx = item.x * logicalW;
+        const cy = item.y * logicalH;
+        const boxW = item.w * logicalW;
+        const boxH = item.h * logicalH;
+        const dx = cx - boxW / 2;
+        const dy = cy - boxH / 2;
+        const isBoard = item.layer === "board";
+        const isFocused = camera.focusedItemId === item.id;
+        const isDimmed = Boolean(camera.dimOthers && camera.focusedItemId && !isFocused);
+
+        ctx.save();
+        if (isDimmed) {
+          ctx.globalAlpha = 0.34;
+        } else if (!item.isCurrentStep) {
+          ctx.globalAlpha = isBoard ? 0.96 : 0.86;
+        }
+
+        ctx.shadowColor = "rgba(0, 0, 0, 0.52)";
+        ctx.shadowBlur = isBoard ? 16 : 10;
+        ctx.shadowOffsetY = isBoard ? 6 : 4;
+        ctx.fillStyle =
+          isBoard && item.ref.source_bbox.blend_mode === "normal" ? "#0f172a" : "#f8fafc";
+        ctx.beginPath();
+        ctx.roundRect(dx, dy, boxW, boxH, isBoard ? 14 : 10);
+        ctx.fill();
+        ctx.restore();
+
+        let drewSprite = false;
+        if (pdfDoc) {
+          const pageCanvas = await renderPageToCanvas(item.ref.source_bbox.page_index, pdfScale);
+          if (pageCanvas && !cancelled) {
+            const sx = item.ref.source_bbox.x * pageCanvas.width;
+            const sy = item.ref.source_bbox.y * pageCanvas.height;
+            const sw = Math.max(12, item.ref.source_bbox.w * pageCanvas.width);
+            const sh = Math.max(12, item.ref.source_bbox.h * pageCanvas.height);
+
+            const padding = isBoard ? 8 : 10;
+            const fit = Math.max(
+              0.01,
+              Math.min((Math.max(4, boxW - padding)) / sw, (Math.max(4, boxH - padding)) / sh),
+            );
+            const dw = sw * fit;
+            const dh = sh * fit;
+            const drawX = cx - dw / 2;
+            const drawY = cy - dh / 2;
+
+            ctx.save();
+            if (isDimmed) {
+              ctx.globalAlpha = 0.36;
+            } else if (!item.isCurrentStep) {
+              ctx.globalAlpha = isBoard ? 0.96 : 0.88;
+            }
+            if (item.ref.source_bbox.blend_mode === "multiply") {
+              ctx.globalCompositeOperation = "multiply";
+            }
+            ctx.drawImage(pageCanvas, sx, sy, sw, sh, drawX, drawY, dw, dh);
+            ctx.restore();
+            drewSprite = true;
+          }
+        }
+
+        if (!drewSprite) {
+          ctx.save();
+          if (isDimmed) ctx.globalAlpha = 0.36;
+          ctx.fillStyle = item.ref.fallback_icon.color_hex;
+          ctx.beginPath();
+          const innerW = Math.max(4, boxW - 12);
+          const innerH = Math.max(4, boxH - 12);
+          ctx.roundRect(dx + 6, dy + 6, innerW, innerH, Math.min(8, innerW / 2, innerH / 2));
+          ctx.fill();
+          ctx.fillStyle = "#020617";
+          ctx.font = isBoard ? "700 13px system-ui, sans-serif" : "700 11px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(item.ref.fallback_icon.short_label, cx, cy + 3);
+          ctx.restore();
+        }
+
+        // Spotlight / Active Ring + Labels
+        ctx.save();
+        if (isDimmed) ctx.globalAlpha = 0.45;
+        if (isFocused) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 3 / camera.zoom;
+          ctx.shadowColor = "rgba(56, 189, 248, 0.8)";
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.roundRect(dx, dy, boxW, boxH, isBoard ? 14 : 10);
+          ctx.stroke();
+        } else if (item.isCurrentStep) {
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = (isBoard ? 3 : 2.5) / camera.zoom;
+          ctx.shadowColor = "rgba(245, 158, 11, 0.7)";
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.roundRect(dx, dy, boxW, boxH, isBoard ? 14 : 10);
+          ctx.stroke();
+        } else if (isBoard) {
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1.5 / camera.zoom;
+          ctx.beginPath();
+          ctx.roundRect(dx, dy, boxW, boxH, 14);
+          ctx.stroke();
+        }
+
+        const labelW = Math.min(boxW, Math.max(84, item.label.length * 10 + 16));
+        const labelX = isBoard ? dx + 8 : cx - labelW / 2;
+        const labelY = isBoard ? dy + 8 : dy + boxH + 4;
+        ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+        ctx.beginPath();
+        ctx.roundRect(labelX, labelY, labelW, 20, 6);
+        ctx.fill();
+        ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#cbd5e1";
+        ctx.font = "600 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 13);
+
+        if (item.countBadge) {
+          ctx.fillStyle = item.isCurrentStep ? "#f59e0b" : "#334155";
+          ctx.beginPath();
+          ctx.roundRect(dx + boxW - 52, dy - 10, 56, 20, 999);
+          ctx.fill();
+          ctx.fillStyle = item.isCurrentStep ? "#020617" : "#f8fafc";
+          ctx.font = "700 10px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(item.countBadge, dx + boxW - 24, dy + 3);
+        }
+        ctx.restore();
+      }
+
+      // 4. Action Flow Arrows
+      for (const arrow of scene.arrows) {
+        const fx = arrow.fromX * logicalW;
+        const fy = arrow.fromY * logicalH;
+        const tx = arrow.toX * logicalW;
+        const ty = arrow.toY * logicalH;
+
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3 / camera.zoom;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        const angle = Math.atan2(ty - fy, tx - fx);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - 12 * Math.cos(angle - Math.PI / 6), ty - 12 * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(tx - 12 * Math.cos(angle + Math.PI / 6), ty - 12 * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        const mx = (fx + tx) / 2;
+        const my = (fy + ty) / 2;
+        ctx.font = "600 11px system-ui, sans-serif";
+        const tw = ctx.measureText(arrow.label).width + 14;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.beginPath();
+        ctx.roundRect(mx - tw / 2, my - 12, tw, 22, 6);
+        ctx.fill();
+        ctx.fillStyle = "#7dd3fc";
+        ctx.textAlign = "center";
+        ctx.fillText(arrow.label, mx, my + 3);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
+
+    void drawTable();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMode, scene, camera, pdfDoc, renderPageToCanvas]);
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      camX: camera.centerX,
+      camY: camera.centerY,
+      moved: false,
+    };
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    const canvas = canvasRef.current;
+    if (!drag || !canvas || camera.zoom <= 1.01) return;
+    const dxPx = e.clientX - drag.startX;
+    const dyPx = e.clientY - drag.startY;
+    if (Math.hypot(dxPx, dyPx) > 5) {
+      drag.moved = true;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      setCamera((prev) =>
+        clampCamera({
+          ...prev,
+          centerX: drag.camX - dxPx / (rect.width * prev.zoom),
+          centerY: drag.camY - dyPx / (rect.height * prev.zoom),
+        }),
+      );
+    }
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || viewMode !== "tabletop") return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < 2) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setCamera((prev) => clampCamera({ ...prev, zoom: prev.zoom + delta }));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+    };
+  }, [viewMode]);
+
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag?.moved) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const normX = (e.clientX - rect.left) / rect.width;
+    const normY = (e.clientY - rect.top) / rect.height;
+    const hit = hitTestTabletopItem(scene, normX, normY, camera);
+    if (!hit) {
+      setCamera(DEFAULT_CAMERA);
+      return;
+    }
+    if (camera.focusedItemId === hit.id && camera.zoom > 1.2) {
+      setCamera(DEFAULT_CAMERA);
+    } else {
+      setCamera(focusOnItem(hit));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs text-slate-400">
+          {chapterTitle} · <span className="font-semibold text-slate-200">{activeStep?.title}</span>
+          <span className="ml-2 text-slate-500">
+            (기물 {scene.items.length}개 · {playerCount}인 · 줌 {camera.zoom.toFixed(1)}x)
+          </span>
+        </div>
+
+        <div className="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode("tabletop")}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium transition ${
+              viewMode === "tabletop"
+                ? "bg-emerald-500 text-slate-950"
+                : "text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <Table2 className="h-3.5 w-3.5" />
+            테이블탑 세팅 뷰
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("rulebook")}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium transition ${
+              viewMode === "rulebook"
+                ? "bg-amber-500 text-slate-950"
+                : "text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            룰북 원본 크롭 뷰
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "tabletop" ? (
+        <>
+          {/* Camera Focus & Zoom Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-slate-400">
+                <Focus className="h-3.5 w-3.5 text-sky-400" />
+                카메라 포커스:
+              </span>
+              <button
+                type="button"
+                onClick={() => setCamera(DEFAULT_CAMERA)}
+                className={`rounded-lg px-2 py-0.5 font-medium transition ${
+                  camera.zoom <= 1.05
+                    ? "bg-sky-500 text-slate-950"
+                    : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+                }`}
+              >
+                전체 테이블
+              </button>
+              {focusableBoards.map((board) => (
+                <button
+                  key={board.id}
+                  type="button"
+                  onClick={() => setCamera(focusOnItem(board))}
+                  className={`rounded-lg px-2 py-0.5 font-medium transition ${
+                    camera.focusedItemId === board.id
+                      ? "bg-sky-500 text-slate-950"
+                      : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-500/50"
+                  }`}
+                >
+                  {board.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="축소"
+                onClick={() =>
+                  setCamera((prev) => clampCamera({ ...prev, zoom: prev.zoom - 0.35 }))
+                }
+                className="rounded border border-slate-700 bg-slate-950 p-1 text-slate-300 hover:text-white"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="확대"
+                onClick={() =>
+                  setCamera((prev) => clampCamera({ ...prev, zoom: prev.zoom + 0.35 }))
+                }
+                className="rounded border border-slate-700 bg-slate-950 p-1 text-slate-300 hover:text-white"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+              {camera.zoom > 1.05 ? (
+                <button
+                  type="button"
+                  aria-label="카메라 초기화"
+                  onClick={() => setCamera(DEFAULT_CAMERA)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-slate-300 hover:text-white"
+                >
+                  <RotateCcw className="h-3 w-3" /> 초기화
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 p-2 shadow-xl">
+            <canvas
+              ref={canvasRef}
+              onPointerDown={handleCanvasPointerDown}
+              onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              className={`block h-auto w-full rounded-xl ${
+                camera.zoom > 1.05 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
+              }`}
+            />
+            <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-500">
+              <span>보드/기물을 클릭하면 해당 영역으로 줌인되며, 다시 클릭하면 전체 뷰로 복귀합니다.</span>
+              {camera.zoom > 1.05 ? <span>드래그하여 이동 가능</span> : null}
+            </div>
+          </div>
+        </>
+      ) : (
+        <PdfCanvasOverlay
+          gameTitle={gameTitle}
+          stepTitle={`${chapterTitle} · ${activeStep?.title ?? ""}`}
+          overlayRefs={activeStep?.overlay_refs ?? []}
+          officialPdf={officialPdf}
+          rulebookPage={activeStep?.rulebook_page}
+          pdfController={pdfController}
+        />
+      )}
+    </div>
+  );
+}

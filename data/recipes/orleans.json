@@ -1,0 +1,173 @@
+{
+  "game_id": "orleans",
+  "slug": "orleans",
+  "title_ko": "오를레앙",
+  "title_en": "Orléans",
+  "bgg_id": 164928,
+  "wikidata_qid": "Q21034375",
+  "supported_player_counts": [2, 3, 4],
+  "weight": 3.03,
+  "canonical_mechanics": ["cm:bag_building", "cm:worker_placement", "cm:area_control"],
+  "tagline_ko": "주머니에서 추종자 타일을 뽑아 행동 칸에 배치하고 프랑스 지도를 개척하는 백 빌딩 전략 게임",
+  "official_pdf": {
+    "publisher": "dlp games / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://www.dlp-games.de/en/games/orleans",
+    "cors_friendly": false,
+    "notes": "오를레앙 공식 룰북 PDF를 선택하면 인원수별 지도/모래시계 배치 영역을 안내합니다."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "18라운드 동안 백 빌딩으로 행동력을 키워 발전 트랙, 교역소, 시민 타일을 통해 최고 점수를 노립니다.",
+      "steps": [
+        {
+          "step_id": "orl_ov_1",
+          "title": "백 빌딩 핵심 루프",
+          "subtitle_dense": "매 라운드 주머니에서 추종자를 뽑아 개인 보드 행동 칸을 채우고, 행동을 실행해 더 좋은 추종자와 톱니바퀴(영구 칸 고정)를 확보합니다.",
+          "subtitle_concise": "주머니 드로우 → 개인 보드 배치 → 행동 실행 및 덱 강화.",
+          "linked_node_ids": ["orl:mech:bag_draw"],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "인원수에 따라 추종자 시장 매수와 상인·농부·배 등 공급처 수량이 조정됩니다.",
+      "steps": [
+        {
+          "step_id": "orl_setup_2p",
+          "title": "2인 추종자 공급처 조정",
+          "player_counts": [2],
+          "subtitle_dense": "2인 플레이에서는 선박·마차·장인·학자·상인·기사·수도사를 각각 정해진 소량(장인/학자/상인/기사 각 3개 등)만 놓고, 무역 상품 22개를 제외합니다.",
+          "subtitle_concise": "2인: 추종자 공급처 축소 배치 & 상품 타일 무작위 일부 제거.",
+          "linked_node_ids": ["orl:setup:supply_2p"],
+          "overlay_refs": [
+            {
+              "ref_id": "orl_ref_board_2p",
+              "component_id": "orl:comp:market_board",
+              "label": "프랑스 지도 & 공급처 보드 (2인)",
+              "source_bbox": { "page_index": 1, "x": 0.54, "y": 0.43, "w": 0.44, "h": 0.28, "blend_mode": "normal" },
+              "placement": { "x": 0.38, "y": 0.47, "w": 0.38, "h": 0.42, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "2인 축소" },
+              "fallback_icon": { "shape": "board", "color_hex": "#8B5CF6", "short_label": "추종자 시장(2인)", "quantity_label": "축소 세팅" }
+            },
+            {
+              "ref_id": "orl_ref_deeds_2p",
+              "component_id": "orl:comp:deeds_board",
+              "label": "공익 사업 보드",
+              "source_bbox": { "page_index": 2, "x": 0.01, "y": 0.73, "w": 0.20, "h": 0.14, "blend_mode": "normal" },
+              "placement": { "x": 0.70, "y": 0.47, "w": 0.22, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "영구 파견" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0D9488", "short_label": "공익 사업", "quantity_label": "시의회" }
+            },
+            {
+              "ref_id": "orl_ref_player_board_2p",
+              "component_id": "orl:comp:player_board",
+              "label": "개인 행동 보드",
+              "source_bbox": { "page_index": 1, "x": 0.47, "y": 0.11, "w": 0.20, "h": 0.10, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.79, "w": 0.20, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작 4타일" },
+              "fallback_icon": { "shape": "board", "color_hex": "#3B82F6", "short_label": "개인 보드", "quantity_label": "4타일" }
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "orl_setup_34p",
+          "title": "3~4인 추종자 공급처 세팅",
+          "player_counts": [3, 4],
+          "subtitle_dense": "3~4인 플레이에서는 룰북 2페이지 표에 따라 인원수별 추종자 타일을 준비하고, 각 플레이어는 농부·장인·선원·상인 각 1개씩 총 4개를 주머니에 넣고 시작합니다.",
+          "subtitle_concise": "3~4인: 인원별 추종자 수량 세팅 + 시작 타일 4개 주머니 투입.",
+          "linked_node_ids": ["orl:setup:supply_34p"],
+          "overlay_refs": [
+            {
+              "ref_id": "orl_ref_board_34p",
+              "component_id": "orl:comp:market_board",
+              "label": "프랑스 지도 & 공급처 보드",
+              "source_bbox": { "page_index": 1, "x": 0.54, "y": 0.43, "w": 0.44, "h": 0.28, "blend_mode": "normal" },
+              "placement": { "x": 0.38, "y": 0.47, "w": 0.38, "h": 0.42, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "풀 세팅" },
+              "fallback_icon": { "shape": "board", "color_hex": "#8B5CF6", "short_label": "추종자 시장", "quantity_label": "시작 타일 4개" }
+            },
+            {
+              "ref_id": "orl_ref_deeds_34p",
+              "component_id": "orl:comp:deeds_board",
+              "label": "공익 사업 보드",
+              "source_bbox": { "page_index": 2, "x": 0.01, "y": 0.73, "w": 0.20, "h": 0.14, "blend_mode": "normal" },
+              "placement": { "x": 0.70, "y": 0.47, "w": 0.22, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "영구 파견" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0D9488", "short_label": "공익 사업", "quantity_label": "시의회" }
+            },
+            {
+              "ref_id": "orl_ref_player_board_34p",
+              "component_id": "orl:comp:player_board",
+              "label": "개인 행동 보드",
+              "source_bbox": { "page_index": 1, "x": 0.47, "y": 0.11, "w": 0.20, "h": 0.10, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.79, "w": 0.20, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작 4타일" },
+              "fallback_icon": { "shape": "board", "color_hex": "#3B82F6", "short_label": "개인 보드", "quantity_label": "4타일" }
+            }
+          ],
+          "rulebook_page": 2
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "모래시계 공개 → 인구 조사 → 추종자 뽑기 → 계획 → 행동 → 이벤트 순으로 진행합니다.",
+      "steps": [
+        {
+          "step_id": "orl_rf_1",
+          "title": "7단계 라운드 순서",
+          "subtitle_dense": "1) 모래시계 타일 공개, 2) 농부 트랙 선두 +1코인 / 꼴찌 -1코인, 3) 기사 트랙 한도만큼 추종자 드로우, 4) 동시 계획 배치, 5) 선부터 1액션씩 교대 실행, 6) 이벤트 적용, 7) 선 마커 넘김.",
+          "subtitle_concise": "모래시계 → 인구조사 → 동시 드로우/배치 → 순차 행동 → 이벤트.",
+          "linked_node_ids": ["orl:mech:bag_draw", "orl:mech:beneficial_deeds"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "계획 칸에 남은 타일 유지 규칙과 톱니바퀴(기술 타일), 공익 사업 보드 파견이 중요합니다.",
+      "steps": [
+        {
+          "step_id": "orl_act_1",
+          "title": "추종자 배치 및 미사용 타일",
+          "subtitle_dense": "행동을 실행하지 않고 개인 보드 행동 칸에 남겨둔 추종자는 다음 라운드에도 그 자리에 그대로 유지할 수 있습니다. 단, 드로우 한도 초과 시 추가 뽑기는 불가합니다.",
+          "subtitle_concise": "미실행 행동 칸 타일은 다음 라운드 유지 가능.",
+          "linked_node_ids": ["orl:mech:bag_draw", "orl:exc:market_full_stop"],
+          "rulebook_page": 5
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "실행 완료된 행동 칸의 추종자만 주머니로 돌려보내고, 공익 사업으로 보낸 타일은 게임에서 제외됩니다.",
+      "steps": [
+        {
+          "step_id": "orl_cl_1",
+          "title": "주머니 반환 vs 공익 사업 제외",
+          "subtitle_dense": "일반 행동을 완료한 추종자는 주머니로 돌아가지만, 시의회(공익 사업 보드)에 파견한 추종자는 주머니가 아닌 공익 사업 보드에 영구 고정됩니다.",
+          "subtitle_concise": "일반 사용 타일 → 주머니 반환 / 공익 사업 파견 → 덱 압축(영구 배치).",
+          "linked_node_ids": ["orl:mech:beneficial_deeds"],
+          "rulebook_page": 6
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "18번째 모래시계 라운드 완료 후 돈, 상품, 교역소+시민 점수(발전 트랙 배수)를 합산합니다.",
+      "steps": [
+        {
+          "step_id": "orl_end_1",
+          "title": "발전 트랙 배수 계산",
+          "subtitle_dense": "건설한 교역소 수와 획득한 시민 타일 수의 합계에 현재 발전 트랙 단계(1~6배)를 곱하고, 보유 코인(1원=1점) 및 상품 점수를 더합니다.",
+          "subtitle_concise": "(교역소 + 시민 수) × 발전 트랙 배수 + 코인 + 상품.",
+          "linked_node_ids": ["orl:mech:end_scoring"],
+          "rulebook_page": 8
+        }
+      ]
+    }
+  ]
+}

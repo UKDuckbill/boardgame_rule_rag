@@ -1,0 +1,358 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  MessageSquare,
+  Subtitles,
+  Users,
+  WifiOff,
+} from "lucide-react";
+
+import { AiDisclosureBadge } from "@/components/AiDisclosureBadge";
+import { TabletopStage } from "@/components/CanvasOverlay/TabletopStage";
+import { useAssistant } from "@/context/AssistantContext";
+import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
+import type { GameRecipe, GameSummary, SlideStep } from "@/types/recipe";
+
+interface SlideViewerProps {
+  recipe: GameRecipe;
+  allGames: GameSummary[];
+  fromOfflineCache: boolean;
+  pdfController?: UseByodPdfReturn;
+  onChangePlayerCount: (count: number) => void;
+  onOpenQa: () => void;
+  onOpenOnboarding?: () => void;
+}
+
+interface FlatStepItem {
+  chapterIndex: number;
+  chapterTitle: string;
+  step: SlideStep;
+}
+
+export function SlideViewer({
+  recipe,
+  allGames,
+  fromOfflineCache,
+  pdfController,
+  onChangePlayerCount,
+  onOpenQa,
+  onOpenOnboarding,
+}: SlideViewerProps) {
+  const {
+    player_count,
+    density_mode,
+    player_profile,
+    setCurrentSlideContext,
+    setDensityMode,
+    togglePlayedGame,
+  } = useAssistant();
+
+  const flatSteps = useMemo<FlatStepItem[]>(() => {
+    const items: FlatStepItem[] = [];
+    recipe.chapters.forEach((chapter, chapterIndex) => {
+      chapter.steps.forEach((step) => {
+        items.push({
+          chapterIndex,
+          chapterTitle: chapter.title,
+          step,
+        });
+      });
+    });
+    return items;
+  }, [recipe]);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [recipe.game_id, player_count]);
+
+  const currentItem = flatSteps[activeIndex] ?? flatSteps[0];
+
+  useEffect(() => {
+    if (currentItem) {
+      setCurrentSlideContext(currentItem.step.step_id, currentItem.step.linked_node_ids ?? []);
+    }
+  }, [currentItem, setCurrentSlideContext]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "ArrowRight") {
+        setActiveIndex((idx) => Math.min(flatSteps.length - 1, idx + 1));
+      } else if (e.key === "ArrowLeft") {
+        setActiveIndex((idx) => Math.max(0, idx - 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [flatSteps.length]);
+
+  const otherGames = useMemo(
+    () => allGames.filter((g) => g.game_id !== recipe.game_id),
+    [allGames, recipe.game_id],
+  );
+
+  const activeStepsOnly = useMemo(() => flatSteps.map((item) => item.step), [flatSteps]);
+
+  if (!currentItem || !pdfController) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+        선택한 인원수에 해당하는 슬라이드가 없습니다.
+      </div>
+    );
+  }
+
+  const subtitleText =
+    density_mode === "dense" ? currentItem.step.subtitle_dense : currentItem.step.subtitle_concise;
+  const progressPercent = Math.round(((activeIndex + 1) / Math.max(1, flatSteps.length)) * 100);
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      {/* Sticky Top Command Bar */}
+      <div className="sticky top-2 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/90 bg-slate-900/95 p-3.5 shadow-xl backdrop-blur">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-slate-50 sm:text-xl">
+              {recipe.title_ko}
+            </h1>
+            <span className="hidden text-xs text-slate-400 sm:inline">{recipe.title_en}</span>
+            <AiDisclosureBadge compact />
+            {fromOfflineCache ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+                <WifiOff className="h-3 w-3 text-amber-400" /> 오프라인 캐시
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{recipe.tagline_ko}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Player Count Selector */}
+          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1">
+            <Users className="ml-1.5 h-3.5 w-3.5 text-slate-400" />
+            {recipe.supported_player_counts.map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                onClick={() => onChangePlayerCount(cnt)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  player_count === cnt
+                    ? "bg-amber-500 text-slate-950 shadow"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {cnt}인
+              </button>
+            ))}
+          </div>
+
+          {/* Subtitle Density Toggle */}
+          <div className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-950 p-1">
+            <button
+              type="button"
+              onClick={() => setDensityMode("dense")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                density_mode === "dense"
+                  ? "bg-sky-500 text-slate-950"
+                  : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              꼼꼼하게
+            </button>
+            <button
+              type="button"
+              onClick={() => setDensityMode("concise")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                density_mode === "concise"
+                  ? "bg-sky-500 text-slate-950"
+                  : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              핵심만 빠르게
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenQa}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            현재 슬라이드 Q&amp;A
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Anchor Profile Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-900/50 px-3.5 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 font-medium text-sky-300">
+            <Compass className="h-3.5 w-3.5" />
+            아는 게임(비유 앵커):
+          </span>
+          {otherGames.map((g) => {
+            const active = player_profile.some((p) => p.game_id === g.game_id);
+            return (
+              <button
+                key={g.game_id}
+                type="button"
+                onClick={() => togglePlayedGame(g.game_id, g.title_ko, "mastered")}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                  active
+                    ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                    : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {active ? "★ " : "+ "}
+                {g.title_ko}
+              </button>
+            );
+          })}
+        </div>
+        {onOpenOnboarding ? (
+          <button
+            type="button"
+            onClick={onOpenOnboarding}
+            className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/20"
+          >
+            CSV / BG Stats 온보딩
+          </button>
+        ) : null}
+      </div>
+
+      {/* Mobile Horizontal Step Pill Strip */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+        {flatSteps.map((item, idx) => (
+          <button
+            key={item.step.step_id}
+            type="button"
+            onClick={() => setActiveIndex(idx)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              idx === activeIndex
+                ? "bg-amber-500 text-slate-950"
+                : "border border-slate-800 bg-slate-900 text-slate-300"
+            }`}
+          >
+            {idx + 1}. {item.step.title}
+          </button>
+        ))}
+      </div>
+
+      {/* Main Studio Layout: Left TOC (Desktop) + Center Hero Stage & Subtitle Deck */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <nav className="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 lg:col-span-3 lg:block">
+          <div className="mb-2 flex items-center justify-between px-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              6대 표준 챕터
+            </span>
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300">
+              {player_count}인
+            </span>
+          </div>
+          <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+            <div
+              className="h-full bg-amber-500 transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <div className="space-y-2.5">
+            {recipe.chapters.map((chapter) => (
+              <div key={chapter.chapter_id} className="space-y-1">
+                <div className="px-2 text-xs font-semibold text-slate-200">{chapter.title}</div>
+                {chapter.steps.map((step) => {
+                  const stepIdx = flatSteps.findIndex((item) => item.step.step_id === step.step_id);
+                  const isCurrent = stepIdx === activeIndex;
+                  return (
+                    <button
+                      key={step.step_id}
+                      type="button"
+                      onClick={() => setActiveIndex(stepIdx)}
+                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
+                        isCurrent
+                          ? "bg-amber-500/20 font-semibold text-amber-200 ring-1 ring-amber-500/40"
+                          : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
+                      }`}
+                    >
+                      <span className="truncate">{step.title}</span>
+                      {step.rulebook_page ? (
+                        <span className="ml-1 shrink-0 text-[10px] text-slate-500">
+                          p.{step.rulebook_page}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </nav>
+
+        <div className="flex flex-col gap-3.5 lg:col-span-9">
+          <TabletopStage
+            gameTitle={recipe.title_ko}
+            chapterTitle={currentItem.chapterTitle}
+            steps={activeStepsOnly}
+            activeIndex={activeIndex}
+            playerCount={player_count}
+            officialPdf={recipe.official_pdf}
+            pdfController={pdfController}
+          />
+
+          {/* Cinema Subtitle Deck (No TTS) */}
+          <div className="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 p-4 sm:p-5 shadow-xl">
+            <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                <Subtitles className="h-4 w-4" />
+                자막 가이드 · {density_mode === "dense" ? "꼼꼼하게" : "핵심만 빠르게"}
+              </span>
+              <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300 ring-1 ring-slate-800">
+                {activeIndex + 1} / {flatSteps.length}
+              </span>
+            </div>
+
+            <p className="min-h-[3.5rem] text-base font-medium leading-relaxed text-slate-50 sm:text-lg">
+              {subtitleText}
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+              <div className="flex flex-wrap gap-1">
+                {(currentItem.step.linked_node_ids ?? []).map((nid) => (
+                  <span
+                    key={nid}
+                    className="rounded bg-slate-900 px-2 py-0.5 text-[11px] text-slate-400 ring-1 ring-slate-800"
+                  >
+                    {nid}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={activeIndex === 0}
+                  onClick={() => setActiveIndex((idx) => Math.max(0, idx - 1))}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" /> 이전
+                </button>
+                <button
+                  type="button"
+                  disabled={activeIndex >= flatSteps.length - 1}
+                  onClick={() => setActiveIndex((idx) => Math.min(flatSteps.length - 1, idx + 1))}
+                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-white disabled:opacity-40"
+                >
+                  다음 <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

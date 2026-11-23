@@ -1,0 +1,116 @@
+{
+  "game_id": "gaia_project",
+  "nodes": [
+    {
+      "node_id": "gp:setup:map_2p",
+      "node_type": "SetupStep",
+      "game_id": "gaia_project",
+      "title": "2인 7섹터 지도 및 5부스터 세팅",
+      "description": "2인 게임에서는 1~7번 우주 섹터만 사용하고 8~10번 섹터는 제거합니다.",
+      "player_counts": [2],
+      "page_number": 4
+    },
+    {
+      "node_id": "gp:setup:map_34p",
+      "node_type": "SetupStep",
+      "game_id": "gaia_project",
+      "title": "3~4인 10섹터 지도 세팅",
+      "description": "3~4인 게임에서는 1~10번 우주 섹터 전체와 인원수+3장의 부스터를 사용합니다.",
+      "player_counts": [3, 4],
+      "page_number": 4
+    },
+    {
+      "node_id": "gp:mech:power_bowls",
+      "node_type": "GameMechanic",
+      "game_id": "gaia_project",
+      "title": "3단 파워 그릇 & 수동 충전",
+      "description": "1→2→3번 그릇 순환과 인접 2칸 이내 건물 건설 시 수동 파워 충전을 수행합니다.",
+      "canonical_mechanic_id": "cm:variable_player_powers",
+      "page_number": 12
+    },
+    {
+      "node_id": "gp:mech:gaia_forming",
+      "node_type": "GameMechanic",
+      "game_id": "gaia_project",
+      "title": "가이아 프로젝트 & 가이아 구역",
+      "description": "필요 파워를 가이아 구역으로 이동시켜 차원 변형 행성에 가이아 포머를 배치하고 다음 라운드 가이아 단계에 복귀시킵니다.",
+      "canonical_mechanic_id": "cm:tech_tree",
+      "page_number": 10
+    },
+    {
+      "node_id": "gp:mech:federation",
+      "node_type": "GameMechanic",
+      "game_id": "gaia_project",
+      "title": "위성 연결 및 연방 형성",
+      "description": "건물 파워 합 7 이상을 위성으로 연결하고 각 위성당 파워 토큰 1개씩 영구 제거해 연방 타일을 받습니다.",
+      "canonical_mechanic_id": "cm:area_control",
+      "page_number": 12
+    },
+    {
+      "node_id": "gp:mech:end_scoring",
+      "node_type": "GameMechanic",
+      "game_id": "gaia_project",
+      "title": "최종 점수 타일 & 기술 트랙 정산",
+      "description": "최종 점수 타일 2종 순위 + 기술 트랙 3단계부터 칸당 4점 + 잔여 자원 3개당 1점을 더합니다.",
+      "page_number": 17
+    },
+    {
+      "node_id": "gp:exc:terrans_gaia_bowl2",
+      "node_type": "ExceptionRule",
+      "game_id": "gaia_project",
+      "title": "테라너스 종족 가이아 구역 2번 그릇 복귀 예외",
+      "description": "일반 종족은 가이아 단계에 가이아 구역 토큰이 1번 그릇으로 돌아가지만, 테라너스 종족은 2번 그릇으로 돌아갑니다.",
+      "page_number": 10
+    },
+    {
+      "node_id": "gp:ruling:qic_navigation_range",
+      "node_type": "Ruling",
+      "game_id": "gaia_project",
+      "title": "QIC 항해 거리 +2 중복 사용 가능",
+      "description": "한 개척 액션에서 여러 개의 QIC를 지불해 항해 거리를 +2씩 여러 번 늘릴 수 있습니다(단, 가이아 포머가 이미 있는 행성에는 추가 항해 불필요).",
+      "page_number": 12,
+      "source_url": "https://www.feuerland-spiele.de/spiele/gaia_project.php"
+    },
+    {
+      "node_id": "gp:chunk:p4",
+      "node_type": "RuleChunk",
+      "game_id": "gaia_project",
+      "title": "가이아 프로젝트 룰북 p.4 2인/3~4인 지도 구성",
+      "description": "2인은 7개 섹터(1~7), 3~4인은 10개 섹터(1~10)를 배치합니다.",
+      "page_number": 4
+    },
+    {
+      "node_id": "gp:chunk:p10",
+      "node_type": "RuleChunk",
+      "game_id": "gaia_project",
+      "title": "가이아 프로젝트 룰북 p.10 가이아 단계",
+      "description": "가이아 구역의 파워는 1번 그릇으로 복귀(테라너스 예외: 2번 그릇)하며 가이아 포머 행성이 녹색 행성이 됩니다.",
+      "page_number": 10
+    },
+    {
+      "node_id": "gp:chunk:p12",
+      "node_type": "RuleChunk",
+      "game_id": "gaia_project",
+      "title": "가이아 프로젝트 룰북 p.12 항해 & 연방",
+      "description": "QIC 1개로 항해 거리 +2, 파워 합 7 이상 연결 시 연방 타일을 획득합니다.",
+      "page_number": 12
+    }
+  ],
+  "edges": [
+    { "source_id": "gp:exc:terrans_gaia_bowl2", "target_id": "gp:mech:gaia_forming", "edge_type": "OVERRIDES" },
+    { "source_id": "gp:ruling:qic_navigation_range", "target_id": "gp:mech:power_bowls", "edge_type": "CLARIFIES" },
+    { "source_id": "gp:mech:gaia_forming", "target_id": "gp:mech:power_bowls", "edge_type": "DEPENDS_ON" },
+    { "source_id": "gp:setup:map_2p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "gp:setup:map_34p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },
+    { "source_id": "gp:mech:gaia_forming", "target_id": "gp:chunk:p10", "edge_type": "GROUNDED_IN" },
+    { "source_id": "gp:mech:power_bowls", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
+    { "source_id": "gp:mech:federation", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
+    {
+      "source_id": "gp:mech:power_bowls",
+      "target_id": "aoi:mech:power_bowls",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.91,
+      "delta_note": "혁신의 시대의 3단 파워 그릇과 동일하지만, 가이아 프로젝트는 가이아 포밍 전용 4번째 구역과 위성 소모 연방·우주 거리(QIC) 시스템이 추가됩니다."
+    }
+  ]
+}

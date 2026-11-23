@@ -1,0 +1,99 @@
+import { promises as fs } from "fs";
+import path from "path";
+
+import type { GameRecipe, GameSummary } from "@/types/recipe";
+
+function getServerApiBase(): string {
+  return (
+    process.env.API_INTERNAL_URL ??
+    process.env.NEXT_PUBLIC_API_BASE_URL ??
+    "http://127.0.0.1:8000"
+  );
+}
+
+function getLocalRecipesDir(): string {
+  return path.resolve(process.cwd(), "..", "data", "recipes");
+}
+
+function hydrateRecipeDefaults(raw: GameRecipe): GameRecipe {
+  return {
+    ...raw,
+    recipe_version: raw.recipe_version ?? "1.0",
+    chapters: raw.chapters.map((chapter) => ({
+      ...chapter,
+      steps: chapter.steps.map((step) => ({
+        ...step,
+        linked_node_ids: step.linked_node_ids ?? [],
+        overlay_refs: step.overlay_refs ?? [],
+        action_arrows: step.action_arrows ?? [],
+      })),
+    })),
+  };
+}
+
+function toSummary(recipe: GameRecipe): GameSummary {
+  return {
+    game_id: recipe.game_id,
+    slug: recipe.slug,
+    title_ko: recipe.title_ko,
+    title_en: recipe.title_en,
+    bgg_id: recipe.bgg_id,
+    wikidata_qid: recipe.wikidata_qid,
+    supported_player_counts: recipe.supported_player_counts,
+    weight: recipe.weight,
+    canonical_mechanics: recipe.canonical_mechanics,
+    tagline_ko: recipe.tagline_ko,
+  };
+}
+
+export async function loadAllGamesServer(): Promise<GameSummary[]> {
+  try {
+    const res = await fetch(`${getServerApiBase()}/api/v1/games`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (res.ok) {
+      return (await res.json()) as GameSummary[];
+    }
+  } catch {
+    // Fall back to curated local JSON files when FastAPI isn't started during SSR/build
+  }
+
+  const recipesDir = getLocalRecipesDir();
+  const entries = await fs.readdir(recipesDir);
+  const summaries: GameSummary[] = [];
+  for (const file of entries.sort()) {
+    if (!file.endsWith(".json")) continue;
+    const raw = await fs.readFile(path.join(recipesDir, file), "utf-8");
+    const recipe = JSON.parse(raw) as GameRecipe;
+    summaries.push(toSummary(recipe));
+  }
+  return summaries;
+}
+
+export async function loadRecipeBySlugServer(slug: string): Promise<GameRecipe | null> {
+  const recipesDir = getLocalRecipesDir();
+  const entries = await fs.readdir(recipesDir);
+
+  for (const file of entries.sort()) {
+    if (!file.endsWith(".json")) continue;
+    const raw = await fs.readFile(path.join(recipesDir, file), "utf-8");
+    const recipe = hydrateRecipeDefaults(JSON.parse(raw) as GameRecipe);
+    if (recipe.slug === slug || recipe.game_id === slug) {
+      // Prefer live API version if FastAPI is online
+      try {
+        const res = await fetch(`${getServerApiBase()}/api/v1/recipes/${recipe.game_id}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(1500),
+        });
+        if (res.ok) {
+          return hydrateRecipeDefaults((await res.json()) as GameRecipe);
+        }
+      } catch {
+        // Use local JSON fallback
+      }
+      return recipe;
+    }
+  }
+  return null;
+}

@@ -1,0 +1,354 @@
+import type { ActionArrow, OverlayRef, SlideStep, TableLayer, TableZone } from "@/types/recipe";
+
+export interface TabletopSeat {
+  seatNumber: number;
+  zone: TableZone;
+  label: string;
+  x: number;
+  y: number;
+}
+
+export interface TabletopItem {
+  id: string;
+  ref: OverlayRef;
+  stepId: string;
+  stepTitle: string;
+  zone: TableZone;
+  layer: TableLayer;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  isCurrentStep: boolean;
+  countBadge: string | null;
+}
+
+export interface TabletopArrow {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  label: string;
+}
+
+export interface TabletopScene {
+  playerCount: number;
+  seats: TabletopSeat[];
+  items: TabletopItem[];
+  arrows: TabletopArrow[];
+}
+
+export interface TabletopCamera {
+  centerX: number;
+  centerY: number;
+  zoom: number;
+  focusedItemId: string | null;
+  dimOthers: boolean;
+}
+
+export const DEFAULT_CAMERA: TabletopCamera = {
+  centerX: 0.5,
+  centerY: 0.5,
+  zoom: 1.0,
+  focusedItemId: null,
+  dimOthers: false,
+};
+
+export function clampCamera(camera: TabletopCamera): TabletopCamera {
+  const rawZoom = Number.isFinite(camera.zoom) ? camera.zoom : 1.0;
+  const zoom = Math.min(3.5, Math.max(1.0, Math.round(rawZoom * 100) / 100));
+  if (zoom <= 1.01) {
+    return {
+      ...camera,
+      centerX: 0.5,
+      centerY: 0.5,
+      zoom: 1.0,
+    };
+  }
+  const halfSpan = 0.5 / zoom;
+  const rawCenterX = Number.isFinite(camera.centerX) ? camera.centerX : 0.5;
+  const rawCenterY = Number.isFinite(camera.centerY) ? camera.centerY : 0.5;
+  return {
+    ...camera,
+    zoom,
+    centerX: Math.min(1 - halfSpan, Math.max(halfSpan, rawCenterX)),
+    centerY: Math.min(1 - halfSpan, Math.max(halfSpan, rawCenterY)),
+  };
+}
+
+export function computeBoardZoom(item: TabletopItem): number {
+  const dominant = Math.max(item.w, item.h);
+  return Math.min(2.8, Math.max(1.5, Math.round((0.68 / Math.max(0.12, dominant)) * 10) / 10));
+}
+
+export function focusOnItem(item: TabletopItem, zoom?: number, dimOthers = true): TabletopCamera {
+  return clampCamera({
+    centerX: item.x,
+    centerY: item.y,
+    zoom: zoom ?? computeBoardZoom(item),
+    focusedItemId: item.id,
+    dimOthers,
+  });
+}
+
+export function resolveStepCamera(
+  step: SlideStep | undefined,
+  scene: TabletopScene,
+): TabletopCamera {
+  const focus = step?.camera_focus;
+  if (!focus) return DEFAULT_CAMERA;
+
+  if (focus.target_ref_id) {
+    const exact = scene.items.find(
+      (item) =>
+        item.id === focus.target_ref_id ||
+        item.ref.ref_id === focus.target_ref_id ||
+        item.id.startsWith(`${focus.target_ref_id}__seat_1`),
+    );
+    if (exact) {
+      return focusOnItem(exact, focus.zoom, focus.dim_others);
+    }
+  }
+
+  if (focus.target_zone) {
+    const zoneMatch = scene.items.find((item) => item.zone === focus.target_zone);
+    if (zoneMatch) {
+      return focusOnItem(zoneMatch, focus.zoom, focus.dim_others);
+    }
+    const anchor = resolveZoneAnchor(focus.target_zone, scene.seats);
+    return clampCamera({
+      centerX: anchor.x,
+      centerY: anchor.y,
+      zoom: focus.zoom,
+      focusedItemId: null,
+      dimOthers: focus.dim_others,
+    });
+  }
+
+  return DEFAULT_CAMERA;
+}
+
+export function screenToWorldNorm(
+  screenNormX: number,
+  screenNormY: number,
+  camera: TabletopCamera,
+): { x: number; y: number } {
+  return {
+    x: camera.centerX + (screenNormX - 0.5) / camera.zoom,
+    y: camera.centerY + (screenNormY - 0.5) / camera.zoom,
+  };
+}
+
+export function hitTestTabletopItem(
+  scene: TabletopScene,
+  screenNormX: number,
+  screenNormY: number,
+  camera: TabletopCamera,
+): TabletopItem | null {
+  const world = screenToWorldNorm(screenNormX, screenNormY, camera);
+  // Traverse top-most Z-order first
+  for (let i = scene.items.length - 1; i >= 0; i--) {
+    const item = scene.items[i];
+    if (
+      world.x >= item.x - item.w / 2 &&
+      world.x <= item.x + item.w / 2 &&
+      world.y >= item.y - item.h / 2 &&
+      world.y <= item.y + item.h / 2
+    ) {
+      return item;
+    }
+  }
+  return null;
+}
+
+const LAYER_ORDER: Record<TableLayer, number> = {
+  board: 0,
+  zone: 1,
+  piece: 2,
+  token: 3,
+};
+
+function inferLayer(ref: OverlayRef): TableLayer {
+  if (ref.placement.layer) return ref.placement.layer;
+  if (ref.fallback_icon.shape === "board") return "board";
+  if (ref.fallback_icon.shape === "token" || ref.fallback_icon.shape === "cube") return "token";
+  return "piece";
+}
+
+function resolveDimensions(ref: OverlayRef, layer: TableLayer): { w: number; h: number } {
+  const scale = ref.placement.scale ?? 1.0;
+  if (ref.placement.w && ref.placement.h) {
+    return { w: ref.placement.w, h: ref.placement.h };
+  }
+  switch (layer) {
+    case "board":
+      return { w: 0.38 * scale, h: 0.44 * scale };
+    case "zone":
+      return { w: 0.22 * scale, h: 0.24 * scale };
+    case "token":
+      return { w: 0.09 * scale, h: 0.12 * scale };
+    case "piece":
+    default:
+      return { w: 0.14 * scale, h: 0.18 * scale };
+  }
+}
+
+export function getSeatLayout(playerCount: number): TabletopSeat[] {
+  const presets: Record<number, Array<{ x: number; y: number }>> = {
+    2: [
+      { x: 0.5, y: 0.93 },
+      { x: 0.5, y: 0.07 },
+    ],
+    3: [
+      { x: 0.5, y: 0.93 },
+      { x: 0.09, y: 0.14 },
+      { x: 0.91, y: 0.14 },
+    ],
+    4: [
+      { x: 0.5, y: 0.93 },
+      { x: 0.08, y: 0.5 },
+      { x: 0.5, y: 0.07 },
+      { x: 0.92, y: 0.5 },
+    ],
+    5: [
+      { x: 0.5, y: 0.93 },
+      { x: 0.08, y: 0.64 },
+      { x: 0.16, y: 0.09 },
+      { x: 0.84, y: 0.09 },
+      { x: 0.92, y: 0.64 },
+    ],
+  };
+
+  const coords = presets[playerCount] ?? presets[4];
+  return coords.slice(0, playerCount).map((pos, idx) => ({
+    seatNumber: idx + 1,
+    zone: `player_${idx + 1}` as TableZone,
+    label: idx === 0 ? "1P (나)" : `${idx + 1}P`,
+    x: pos.x,
+    y: pos.y,
+  }));
+}
+
+export function resolveZoneAnchor(
+  zone: TableZone,
+  seats: TabletopSeat[],
+): { x: number; y: number } {
+  if (zone === "center") return { x: 0.46, y: 0.48 };
+  if (zone === "supply") return { x: 0.22, y: 0.48 };
+  if (zone === "all_players") {
+    return seats[0] ? { x: seats[0].x, y: seats[0].y - 0.12 } : { x: 0.5, y: 0.8 };
+  }
+  const seat = seats.find((s) => s.zone === zone);
+  return seat ? { x: seat.x, y: seat.y } : { x: 0.5, y: 0.5 };
+}
+
+function projectSeatBoardPosition(seat: TabletopSeat): { x: number; y: number } {
+  // Nudge personal player board slightly inward from seat label toward center of table
+  const dx = (0.5 - seat.x) * 0.2;
+  const dy = (0.5 - seat.y) * 0.26;
+  return {
+    x: Math.round((seat.x + dx) * 1000) / 1000,
+    y: Math.round((seat.y + dy) * 1000) / 1000,
+  };
+}
+
+/**
+ * Build a multi-board, layered Tabletop-Simulator-style scene:
+ * - Unfolds multiple shared boards simultaneously in the center/supply zones
+ * - Replicates `all_players` personal boards at every active seat (1..playerCount)
+ * - Sorts Z-order so boards/zones sit underneath pieces & tokens
+ */
+export function buildTabletopScene(
+  steps: SlideStep[],
+  activeIndex: number,
+  playerCount: number,
+): TabletopScene {
+  const seats = getSeatLayout(playerCount);
+  const clampedIndex = Math.max(0, Math.min(activeIndex, Math.max(0, steps.length - 1)));
+  const itemByKey = new Map<string, TabletopItem>();
+
+  for (let i = 0; i <= clampedIndex; i++) {
+    const step = steps[i];
+    if (!step) continue;
+    const isCurrent = i === clampedIndex;
+    const refs = step.overlay_refs ?? [];
+
+    for (const ref of refs) {
+      const persist = ref.placement.persist ?? true;
+      if (!isCurrent && !persist) continue;
+
+      const zone = ref.placement.zone ?? "center";
+      const layer = inferLayer(ref);
+      const dims = resolveDimensions(ref, layer);
+      const countBadge = ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null;
+
+      if (zone === "all_players") {
+        for (const seat of seats) {
+          const pos = projectSeatBoardPosition(seat);
+          const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
+          itemByKey.set(itemId, {
+            id: itemId,
+            ref,
+            stepId: step.step_id,
+            stepTitle: step.title,
+            zone: seat.zone,
+            layer,
+            x: pos.x,
+            y: pos.y,
+            w: ref.placement.w ?? 0.18,
+            h: ref.placement.h ?? 0.17,
+            label: `${seat.seatNumber}P ${ref.label}`,
+            isCurrentStep: isCurrent,
+            countBadge: seat.seatNumber === 1 ? countBadge : null,
+          });
+        }
+        continue;
+      }
+
+      itemByKey.set(ref.ref_id, {
+        id: ref.ref_id,
+        ref,
+        stepId: step.step_id,
+        stepTitle: step.title,
+        zone,
+        layer,
+        x: ref.placement.x,
+        y: ref.placement.y,
+        w: dims.w,
+        h: dims.h,
+        label: ref.label,
+        isCurrentStep: isCurrent,
+        countBadge,
+      });
+    }
+  }
+
+  const sortedItems = Array.from(itemByKey.values()).sort((a, b) => {
+    const layerDiff = LAYER_ORDER[a.layer] - LAYER_ORDER[b.layer];
+    if (layerDiff !== 0) return layerDiff;
+    if (a.isCurrentStep !== b.isCurrentStep) return a.isCurrentStep ? 1 : -1;
+    return 0;
+  });
+
+  const activeStep = steps[clampedIndex];
+  const rawArrows: ActionArrow[] = activeStep?.action_arrows ?? [];
+  const arrows: TabletopArrow[] = rawArrows.map((arrow) => {
+    const fromPt = resolveZoneAnchor(arrow.from_zone, seats);
+    const toPt = resolveZoneAnchor(arrow.to_zone, seats);
+    return {
+      fromX: fromPt.x,
+      fromY: fromPt.y,
+      toX: toPt.x,
+      toY: toPt.y,
+      label: arrow.label,
+    };
+  });
+
+  return {
+    playerCount,
+    seats,
+    items: sortedItems,
+    arrows,
+  };
+}

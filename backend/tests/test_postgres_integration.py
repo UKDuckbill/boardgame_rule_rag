@@ -1,0 +1,117 @@
+import os
+
+import psycopg
+import pytest
+
+from app.core.config import Settings
+from app.graph.postgres_repo import PostgresGraphRepository
+from app.main import create_app
+from app.schemas.qa import PlayedGameEntry, SkillLevel
+
+
+def _postgres_available(dsn: str) -> bool:
+    try:
+        with psycopg.connect(dsn, connect_timeout=2) as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1;")
+        return True
+    except Exception:
+        return False
+
+
+def test_postgres_hybrid_graphrag_and_app_factory() -> None:
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    settings = Settings(app_env="local", graph_backend="postgres", database_url=dsn)
+    app = create_app(settings=settings)
+    repo = app.state.container.graph_repo
+    assert isinstance(repo, PostgresGraphRepository)
+
+    ctx = repo.retrieve_context(
+        game_id="gaia_project",
+        linked_node_ids=["gp:mech:gaia_forming"],
+        player_count=2,
+        question="테라너스 종족 예외가 있나요?",
+        player_profile=[
+            PlayedGameEntry(
+                game_id="age_of_innovation",
+                title="혁신의 시대",
+                skill_level=SkillLevel.MASTERED,
+            )
+        ],
+        similarity_threshold=0.72,
+    )
+    assert any(n.node_id == "gp:exc:terrans_gaia_bowl2" for n in ctx.override_exceptions)
+    assert ctx.anchor_match is not None
+    assert ctx.anchor_match.anchor_game_id == "age_of_innovation"
+    assert ctx.anchor_match.similarity >= 0.90
+
+    recs = repo.recommend_games(["splendor"], limit=2)
+    assert recs and recs[0].game_id == "century_spice_road"
+    assert "엔진 빌딩" in recs[0].reason_ko
+
+    repo.record_feedback(
+        query_id="pg-test-fb-1",
+        game_id="splendor",
+        rating="up",
+        judge_passed=True,
+        comment="integration check",
+    )
+    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute("SELECT rating FROM public.qa_feedback_logs WHERE query_id = 'pg-test-fb-1';")
+        row = cur.fetchone()
+        assert row is not None and row[0] == "up"
+        cur.execute("DELETE FROM public.qa_feedback_logs WHERE query_id = 'pg-test-fb-1';")
+        conn.commit()
+
+
+def test_postgres_retrieve_context_does_not_open_nested_connections(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    repo = PostgresGraphRepository(dsn)
+    open_calls = 0
+    orig_connect = psycopg.connect
+
+    def _counting_connect(*args: object, **kwargs: object) -> object:
+        nonlocal open_calls
+        open_calls += 1
+        return orig_connect(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(psycopg, "connect", _counting_connect)
+    ctx = repo.retrieve_context(
+        game_id="gaia_project",
+        linked_node_ids=["gp:mech:gaia_forming"],
+        player_count=2,
+        question="테라너스 예외",
+        player_profile=[
+            PlayedGameEntry(
+                game_id="age_of_innovation",
+                title="혁신의 시대",
+                skill_level=SkillLevel.MASTERED,
+            )
+        ],
+        similarity_threshold=0.72,
+    )
+    assert ctx.anchor_match is not None
+    assert open_calls == 1
+
+
+def test_postgres_repo_cypher_escape_and_graph_name_guard() -> None:
+    from app.graph.postgres_repo import _cypher_escape
+
+    with pytest.raises(ValueError, match="Unsafe Apache AGE graph_name"):
+        PostgresGraphRepository("postgresql://localhost/db", graph_name="bad; DROP TABLE")
+
+    escaped = _cypher_escape(
+        "note with 'quote', $$dollar$$, $age_cypher$tag$age_cypher$\nand \\slash"
+    )
+    assert "\\'" in escaped
+    assert "$$" not in escaped
+    assert "$age_cypher$" not in escaped
+    assert "\n" not in escaped
+    assert "\\\\slash" in escaped

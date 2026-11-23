@@ -1,0 +1,86 @@
+{
+  "game_id": "quacks_of_quedlinburg",
+  "nodes": [
+    {
+      "node_id": "qck:setup:starting_bag",
+      "node_type": "SetupStep",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "시작 주머니 칩 9개 구성",
+      "description": "하얀1(4개), 하얀2(2개), 하얀3(1개), 주황1(1개), 초록1(1개) 총 9개를 주머니에 넣습니다.",
+      "page_number": 2
+    },
+    {
+      "node_id": "qck:mech:pot_draw",
+      "node_type": "GameMechanic",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "주머니 재료 뽑기 & 솥 채우기",
+      "description": "주머니에서 칩을 하나씩 뽑아 숫자만큼 솥 나선형 트랙을 전진시키며 언제 멈출지 결정합니다.",
+      "canonical_mechanic_id": "cm:bag_building",
+      "page_number": 4
+    },
+    {
+      "node_id": "qck:mech:rat_tails",
+      "node_type": "GameMechanic",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "쥐 꼬리 따라잡기 보정",
+      "description": "1등과의 점수 구간 내 쥐 꼬리 아이콘 수만큼 물방울 앞쪽으로 쥐 마커를 전진시킵니다.",
+      "canonical_mechanic_id": "cm:push_your_luck",
+      "page_number": 3
+    },
+    {
+      "node_id": "qck:mech:end_scoring",
+      "node_type": "GameMechanic",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "9라운드 최종 점수 환산",
+      "description": "9라운드에는 구매 대신 구매력 5당 1점, 루비 2개당 1점으로 점수를 얻습니다.",
+      "page_number": 7
+    },
+    {
+      "node_id": "qck:exc:explosion_over_seven",
+      "node_type": "ExceptionRule",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "하얀 칩 합계 7 초과 시 즉시 폭발",
+      "description": "솥에 놓인 하얀 칩 합계가 8 이상이 되면 즉시 멈추며, 보너스 주사위 불가 및 승점 또는 구매 중 하나만 선택해야 합니다.",
+      "page_number": 5
+    },
+    {
+      "node_id": "qck:ruling:flask_white_only",
+      "node_type": "Ruling",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "플라스크는 폭발 전 하얀 칩만 회수 가능",
+      "description": "플라스크는 방금 뽑은 하얀 칩 1개만 주머니로 되돌리며, 8 이상으로 이미 폭발한 칩에는 사용할 수 없습니다.",
+      "page_number": 5,
+      "source_url": "https://www.schmidtspiele.de"
+    },
+    {
+      "node_id": "qck:chunk:p2",
+      "node_type": "RuleChunk",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "돌팔이 약장수 룰북 p.2 세팅",
+      "description": "시작 칩 9개, 루비 1개, 플라스크 앞면을 준비합니다.",
+      "page_number": 2
+    },
+    {
+      "node_id": "qck:chunk:p5",
+      "node_type": "RuleChunk",
+      "game_id": "quacks_of_quedlinburg",
+      "title": "돌팔이 약장수 룰북 p.5 폭발 및 플라스크",
+      "description": "하얀 칩 합계 8 이상이면 폭발하며 점수 또는 구매 중 택1해야 하고, 플라스크는 폭발 전 하얀 칩에만 씁니다.",
+      "page_number": 5
+    }
+  ],
+  "edges": [
+    { "source_id": "qck:exc:explosion_over_seven", "target_id": "qck:mech:pot_draw", "edge_type": "OVERRIDES" },
+    { "source_id": "qck:ruling:flask_white_only", "target_id": "qck:mech:pot_draw", "edge_type": "CLARIFIES" },
+    { "source_id": "qck:setup:starting_bag", "target_id": "qck:chunk:p2", "edge_type": "GROUNDED_IN" },
+    { "source_id": "qck:mech:pot_draw", "target_id": "qck:chunk:p5", "edge_type": "GROUNDED_IN" },
+    { "source_id": "qck:exc:explosion_over_seven", "target_id": "qck:chunk:p5", "edge_type": "GROUNDED_IN" },
+    {
+      "source_id": "qck:mech:pot_draw",
+      "target_id": "orl:mech:bag_draw",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.81,
+      "delta_note": "오를레앙처럼 주머니를 강화하지만, 돌팔이 약장수는 하얀 칩 7 초과 시 폭발하는 푸시 유어 럭 정지 판단이 핵심입니다."
+    }
+  ]
+}

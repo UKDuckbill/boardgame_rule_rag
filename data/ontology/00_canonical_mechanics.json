@@ -1,0 +1,69 @@
+{
+  "game_id": "__canonical__",
+  "nodes": [
+    {
+      "node_id": "cm:engine_building",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "엔진 빌딩 (Engine Building)",
+      "description": "초반 자원/카드를 누적해 후반 액션 효율과 할인/생산력을 기하급수적으로 높이는 구조."
+    },
+    {
+      "node_id": "cm:set_collection",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "셋 컬렉션 (Set Collection)",
+      "description": "특정 조합의 카드나 자원을 모아 보너스 타일 또는 고득점을 달성하는 메커니즘."
+    },
+    {
+      "node_id": "cm:hand_management",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "핸드 매니지먼트 (Hand Management)",
+      "description": "손패 카드의 사용 순서와 회수(휴식) 타이밍을 최적화하는 메커니즘."
+    },
+    {
+      "node_id": "cm:bag_building",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "백 빌딩 (Bag Building)",
+      "description": "주머니 속 토큰/칩 구성을 강화·압축해 매 라운드 드로우 기댓값을 높이는 메커니즘."
+    },
+    {
+      "node_id": "cm:push_your_luck",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "푸시 유어 럭 (Push Your Luck)",
+      "description": "더 큰 보상을 노리고 계속 시도할지, 폭발(실패) 위험 전에 멈출지 결정하는 메커니즘."
+    },
+    {
+      "node_id": "cm:variable_player_powers",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "비대칭 종족 능력 (Variable Player Powers)",
+      "description": "플레이어마다 고유한 비대칭 특수 능력과 시작 조건을 가지고 경쟁하는 메커니즘."
+    },
+    {
+      "node_id": "cm:area_control",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "지역 영향력 / 네트워크 (Area Control & Network)",
+      "description": "지도 위 거점 연결과 인접 배치를 통해 영토 보너스와 순위 점수를 확보하는 메커니즘."
+    },
+    {
+      "node_id": "cm:tech_tree",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "기술 트랙 (Tech Tree / Science Tracks)",
+      "description": "다수의 연구 트랙을 전진시켜 해금 능력과 종료 시 순위 점수를 얻는 메커니즘."
+    },
+    {
+      "node_id": "cm:worker_placement",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "일꾼 배치 / 행동 공간 활성화 (Worker Placement)",
+      "description": "제한된 행동 칸에 말·추종자를 배치해 자원을 획득하거나 특수 액션을 발동하는 메커니즘."
+    }
+  ],
+  "edges": []
+}

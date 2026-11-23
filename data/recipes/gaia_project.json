@@ -1,0 +1,204 @@
+{
+  "game_id": "gaia_project",
+  "slug": "gaia-project",
+  "title_ko": "가이아 프로젝트",
+  "title_en": "Gaia Project",
+  "bgg_id": 220308,
+  "wikidata_qid": "Q47007919",
+  "supported_player_counts": [2, 3, 4],
+  "weight": 4.4,
+  "canonical_mechanics": ["cm:variable_player_powers", "cm:area_control", "cm:tech_tree"],
+  "tagline_ko": "14개 우주 종족이 모듈형 은하계를 테라포밍하고 6대 기술 트랙을 연구하는 SF 헤비 유로 전략 게임",
+  "official_pdf": {
+    "publisher": "Feuerland Spiele / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://www.feuerland-spiele.de/spiele/gaia_project.php",
+    "cors_friendly": false,
+    "notes": "2인용 우주 지도 배열(7섹터)과 3~4인용 배열(10섹터)이 완전히 다릅니다."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "광석·지식·크레딧·QIC와 3단 파워 그릇 + 가이아 구역을 활용해 행성을 개척하고 연방을 건설합니다.",
+      "steps": [
+        {
+          "step_id": "gp_ov_1",
+          "title": "가이아 포밍 & 3단+1 파워 구역",
+          "subtitle_dense": "테라 미스티카/혁신의 시대와 달리 강 대신 우주 거리가 적용되며, '가이아 프로젝트' 실행 시 파워 토큰이 별도의 가이아 구역으로 이동했다가 다음 라운드에 복귀합니다.",
+          "subtitle_concise": "행성 테라포밍 + 6대 기술 트랙 + 가이아 구역(일시 이탈 후 복귀).",
+          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:gaia_forming"],
+          "rulebook_page": 6
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "2인은 7개 섹터(중립 위성 1/2/3/4번만 사용), 3~4인은 10개 섹터를 배열합니다.",
+      "steps": [
+        {
+          "step_id": "gp_setup_2p",
+          "title": "2인 우주 지도(7섹터) 세팅",
+          "player_counts": [2],
+          "subtitle_dense": "2인 플레이에서는 1~4번 중앙 섹터와 5·6·7번 외곽 섹터 총 7개만 룰북 다이어그램 모양으로 배치하고, 8·9·10번 섹터는 상자에 넣습니다. 라운드 부스터는 5장만 공개합니다.",
+          "subtitle_concise": "2인: 우주 섹터 7개만 배치(8~10 제거) · 부스터 5장(2+3) 공개.",
+          "linked_node_ids": ["gp:setup:map_2p"],
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_map_2p",
+              "component_id": "gp:comp:space_sectors",
+              "label": "7섹터 우주 지도",
+              "source_bbox": { "page_index": 3, "x": 0.54, "y": 0.39, "w": 0.41, "h": 0.27, "blend_mode": "normal" },
+              "placement": { "x": 0.35, "y": 0.46, "w": 0.36, "h": 0.44, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "7섹터" },
+              "fallback_icon": { "shape": "board", "color_hex": "#1D4ED8", "short_label": "7섹터 지도(2인)", "quantity_label": "7섹터" }
+            },
+            {
+              "ref_id": "gp_ref_research_2p",
+              "component_id": "gp:comp:research_board",
+              "label": "연구 트랙 보드",
+              "source_bbox": { "page_index": 1, "x": 0.33, "y": 0.14, "w": 0.28, "h": 0.23, "blend_mode": "normal" },
+              "placement": { "x": 0.68, "y": 0.40, "w": 0.25, "h": 0.34, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6대 기술" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0F766E", "short_label": "연구 보드", "quantity_label": "6트랙" }
+            },
+            {
+              "ref_id": "gp_ref_scoring_2p",
+              "component_id": "gp:comp:scoring_board",
+              "label": "점수 & 부스터 보드",
+              "source_bbox": { "page_index": 1, "x": 0.08, "y": 0.40, "w": 0.23, "h": 0.16, "blend_mode": "multiply" },
+              "placement": { "x": 0.68, "y": 0.65, "w": 0.20, "h": 0.18, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "board", "persist": true, "count_badge": "부스터 5장" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "점수 보드", "quantity_label": "부스터 5장" }
+            },
+            {
+              "ref_id": "gp_ref_faction_2p",
+              "component_id": "gp:comp:faction_board",
+              "label": "종족 보드",
+              "source_bbox": { "page_index": 1, "x": 0.64, "y": 0.17, "w": 0.29, "h": 0.16, "blend_mode": "multiply" },
+              "placement": { "x": 0.50, "y": 0.80, "w": 0.19, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "3단 파워" },
+              "fallback_icon": { "shape": "board", "color_hex": "#B45309", "short_label": "종족 보드", "quantity_label": "개인 보드" }
+            }
+          ],
+          "rulebook_page": 4
+        },
+        {
+          "step_id": "gp_setup_34p",
+          "title": "3~4인 우주 지도(10섹터) 세팅",
+          "player_counts": [3, 4],
+          "subtitle_dense": "3~4인 플레이에서는 1~10번 섹터를 모두 사용해 은하계를 구성합니다. 라운드 부스터는 인원수 + 3장(3인 6장, 4인 7장)을 배치하고, 최종 점수 타일 2장을 공개합니다.",
+          "subtitle_concise": "3~4인: 10섹터 전체 배치 · 부스터 인원+3장 공개.",
+          "linked_node_ids": ["gp:setup:map_34p"],
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_map_34p",
+              "component_id": "gp:comp:space_sectors",
+              "label": "10섹터 우주 지도",
+              "source_bbox": { "page_index": 3, "x": 0.06, "y": 0.39, "w": 0.45, "h": 0.27, "blend_mode": "normal" },
+              "placement": { "x": 0.35, "y": 0.46, "w": 0.38, "h": 0.44, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "10섹터" },
+              "fallback_icon": { "shape": "board", "color_hex": "#1D4ED8", "short_label": "10섹터 지도", "quantity_label": "10섹터" }
+            },
+            {
+              "ref_id": "gp_ref_research_34p",
+              "component_id": "gp:comp:research_board",
+              "label": "연구 트랙 보드",
+              "source_bbox": { "page_index": 1, "x": 0.33, "y": 0.14, "w": 0.28, "h": 0.23, "blend_mode": "normal" },
+              "placement": { "x": 0.68, "y": 0.40, "w": 0.25, "h": 0.34, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6대 기술" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0F766E", "short_label": "연구 보드", "quantity_label": "6트랙" }
+            },
+            {
+              "ref_id": "gp_ref_scoring_34p",
+              "component_id": "gp:comp:scoring_board",
+              "label": "점수 & 부스터 보드",
+              "source_bbox": { "page_index": 1, "x": 0.08, "y": 0.40, "w": 0.23, "h": 0.16, "blend_mode": "multiply" },
+              "placement": { "x": 0.68, "y": 0.65, "w": 0.20, "h": 0.18, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "board", "persist": true, "count_badge": "부스터 인원+3" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "점수 보드", "quantity_label": "부스터" }
+            },
+            {
+              "ref_id": "gp_ref_faction_34p",
+              "component_id": "gp:comp:faction_board",
+              "label": "종족 보드",
+              "source_bbox": { "page_index": 1, "x": 0.64, "y": 0.17, "w": 0.29, "h": 0.16, "blend_mode": "multiply" },
+              "placement": { "x": 0.50, "y": 0.80, "w": 0.19, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "3단 파워" },
+              "fallback_icon": { "shape": "board", "color_hex": "#B45309", "short_label": "종족 보드", "quantity_label": "개인 보드" }
+            }
+          ],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "수입 → 가이아 단계(차원 변형 행성 가이아화 & 파워 복귀) → 행동 단계 → 정리 순으로 진행합니다.",
+      "steps": [
+        {
+          "step_id": "gp_rf_1",
+          "title": "가이아 단계 (Gaia Phase)",
+          "subtitle_dense": "행동 단계 시작 전, 가이아 구역에 있던 파워 토큰은 모두 1번 그릇으로 돌아옵니다(테라너스 종족 예외: 2번 그릇). 가이아 포머가 놓인 차원 변형 행성은 녹색 가이아 행성으로 바뀝니다.",
+          "subtitle_concise": "가이아 구역 토큰 1그릇 복귀 + 차원 변형 행성 → 가이아 행성 전환.",
+          "linked_node_ids": ["gp:mech:gaia_forming", "gp:exc:terrans_gaia_bowl2"],
+          "camera_focus": { "target_zone": "player_1", "zoom": 2.3, "dim_others": true },
+          "rulebook_page": 10
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "거리 계산과 QIC 부스트, 2인 거리 2 이내 수동 파워 충전(파워 리치)이 핵심입니다.",
+      "steps": [
+        {
+          "step_id": "gp_act_1",
+          "title": "항해 거리 & QIC 부스트 · 연방 구성",
+          "subtitle_dense": "내 건물에서 2칸(항해 기술에 따라 증가) 이내의 행성을 개척하며, QIC 1개를 쓰면 해당 액션 동안 항해 거리가 +2 증가합니다. 총 파워 가치 7 이상 건물을 위성으로 연결하면 연방을 형성합니다.",
+          "subtitle_concise": "QIC 1개 = 항해 거리 +2, 파워 가치 7+ 위성 연결 = 연방.",
+          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:federation"],
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_fed_token",
+              "component_id": "gp:comp:federation_token",
+              "label": "연방 타일 (지도 위 연결)",
+              "source_bbox": { "page_index": 3, "x": 0.83, "y": 0.77, "w": 0.12, "h": 0.06, "blend_mode": "multiply" },
+              "placement": { "x": 0.56, "y": 0.44, "w": 0.11, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": false, "count_badge": "파워 7+" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#F59E0B", "short_label": "연방 타일", "quantity_label": "파워 7+" }
+            }
+          ],
+          "action_arrows": [
+            { "from_zone": "player_1", "to_zone": "center", "label": "행성 개척 & 위성 연방 연결" }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.65, "dim_others": true },
+          "rulebook_page": 12
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "라운드 점수 타일을 뒤집고, 패스 순서대로 다음 라운드 부스터를 교체합니다.",
+      "steps": [
+        {
+          "step_id": "gp_cl_1",
+          "title": "부스터 교체 및 행동 토큰 회수",
+          "subtitle_dense": "사용한 파워·QIC 액션 칸과 종족 보드의 8각 액션 토큰을 치우고, 지난 라운드 점수 타일을 뒤집습니다.",
+          "subtitle_concise": "파워/QIC 액션 마커 초기화 및 라운드 타일 종료.",
+          "linked_node_ids": ["gp:mech:power_bowls"],
+          "rulebook_page": 16
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "6라운드 종료 후 2장의 최종 점수 타일 순위 점수 + 기술 트랙(3단계 이상) + 남은 자원 점수를 합산합니다.",
+      "steps": [
+        {
+          "step_id": "gp_end_1",
+          "title": "최종 점수 타일 & 기술 트랙 정산",
+          "subtitle_dense": "공개된 최종 점수 타일 2종에서 각각 1/2/3등 점수(18/12/6, 2인 시 18/12 또는 동점 분배)를 계산하고, 연구 트랙 3단계부터 칸당 4점, 남은 자원 3개당 1점을 더합니다.",
+          "subtitle_concise": "최종 타일 2종 순위 + 기술 3단계부터 칸당 4점 + 잔여 자원 3:1.",
+          "linked_node_ids": ["gp:mech:end_scoring"],
+          "rulebook_page": 17
+        }
+      ]
+    }
+  ]
+}

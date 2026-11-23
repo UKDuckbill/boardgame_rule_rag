@@ -1,0 +1,98 @@
+{
+  "game_id": "age_of_innovation",
+  "nodes": [
+    {
+      "node_id": "aoi:setup:map_23p",
+      "node_type": "SetupStep",
+      "game_id": "age_of_innovation",
+      "title": "2~3인 전용 축소 지도면 사용",
+      "description": "2~3인 플레이에서는 2~3인용 게임 보드 면을 사용하고 라운드 부스터는 인원수+3장을 놓습니다.",
+      "player_counts": [2, 3],
+      "page_number": 3
+    },
+    {
+      "node_id": "aoi:setup:map_45p",
+      "node_type": "SetupStep",
+      "game_id": "age_of_innovation",
+      "title": "4~5인 풀 지도면 사용",
+      "description": "4~5인 플레이에서는 풀 지도면과 혁신 타일 6장, 부스터 인원수+3장을 사용합니다.",
+      "player_counts": [4, 5],
+      "page_number": 3
+    },
+    {
+      "node_id": "aoi:mech:power_bowls",
+      "node_type": "GameMechanic",
+      "game_id": "age_of_innovation",
+      "title": "3단 파워 그릇 순환",
+      "description": "1번 그릇을 모두 2번으로 올린 뒤에야 2번 그릇 파워를 3번 그릇(사용 가능)으로 옮깁니다.",
+      "canonical_mechanic_id": "cm:variable_player_powers",
+      "page_number": 8
+    },
+    {
+      "node_id": "aoi:mech:book_innovation",
+      "node_type": "GameMechanic",
+      "game_id": "age_of_innovation",
+      "title": "책 자원 & 혁신 타일 / 과학 트랙",
+      "description": "책 자원을 소모해 혁신 타일을 획득하거나 공용 책 행동 칸을 선점합니다.",
+      "canonical_mechanic_id": "cm:tech_tree",
+      "page_number": 11
+    },
+    {
+      "node_id": "aoi:mech:end_scoring",
+      "node_type": "GameMechanic",
+      "game_id": "age_of_innovation",
+      "title": "네트워크 & 과학 트랙 최종 점수",
+      "description": "가장 큰 연결 건물 그룹(18/12/6)과 4대 과학 트랙 순위(8/4/2), 잔여 자원을 합산합니다.",
+      "canonical_mechanic_id": "cm:area_control",
+      "page_number": 17
+    },
+    {
+      "node_id": "aoi:exc:power_leech_cost",
+      "node_type": "ExceptionRule",
+      "game_id": "age_of_innovation",
+      "title": "파워 리치 시 (충전량 - 1) 승점 지불",
+      "description": "상대가 내 건물과 인접한 칸에 건설/업그레이드 시 파워를 충전하려면 (얻는 파워 - 1)만큼 승점을 잃습니다(1파워는 무료, 승점 0 미만 하락 불가 시 충전 불가).",
+      "page_number": 11
+    },
+    {
+      "node_id": "aoi:ruling:bowl3_burn_power",
+      "node_type": "Ruling",
+      "game_id": "age_of_innovation",
+      "title": "파워 소각(2→3그릇 강제 이동)",
+      "description": "2번 그릇 토큰 2개를 게임에서 영구 제거(1개 소각)하면 1개는 3번 그릇으로 즉시 옮길 수 있습니다.",
+      "page_number": 8,
+      "source_url": "https://www.feuerland-spiele.de"
+    },
+    {
+      "node_id": "aoi:chunk:p3",
+      "node_type": "RuleChunk",
+      "game_id": "age_of_innovation",
+      "title": "혁신의 시대 룰북 p.3 인원별 보드 세팅",
+      "description": "2~3인은 축소 지도면, 4~5인은 풀 지도면을 사용합니다.",
+      "page_number": 3
+    },
+    {
+      "node_id": "aoi:chunk:p11",
+      "node_type": "RuleChunk",
+      "game_id": "age_of_innovation",
+      "title": "혁신의 시대 룰북 p.11 파워 충전 및 책 행동",
+      "description": "인접 건설 시 인접 내 건물 파워 합만큼 충전 가능하며 (충전량-1) 승점을 지불합니다.",
+      "page_number": 11
+    }
+  ],
+  "edges": [
+    { "source_id": "aoi:exc:power_leech_cost", "target_id": "aoi:mech:power_bowls", "edge_type": "OVERRIDES" },
+    { "source_id": "aoi:ruling:bowl3_burn_power", "target_id": "aoi:mech:power_bowls", "edge_type": "CLARIFIES" },
+    { "source_id": "aoi:setup:map_23p", "target_id": "aoi:chunk:p3", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:setup:map_45p", "target_id": "aoi:chunk:p3", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:mech:power_bowls", "target_id": "aoi:chunk:p11", "edge_type": "GROUNDED_IN" },
+    { "source_id": "aoi:mech:book_innovation", "target_id": "aoi:chunk:p11", "edge_type": "GROUNDED_IN" },
+    {
+      "source_id": "aoi:mech:power_bowls",
+      "target_id": "gp:mech:power_bowls",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.91,
+      "delta_note": "가이아 프로젝트의 3단 파워 그릇·파워 리치와 거의 동일하지만, 혁신의 시대는 가이아 구역 없이 책(Books) 자원·혁신 타일과 고정 육각 지도를 사용합니다."
+    }
+  ]
+}

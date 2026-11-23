@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "보드게임 룰·세팅 어시스턴트",
+  "short_name": "BG Assistant",
+  "description": "온톨로지 기반 맞춤형 보드게임 룰·세팅 자막 가이드 및 테이블탑 2D 어시스턴트",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

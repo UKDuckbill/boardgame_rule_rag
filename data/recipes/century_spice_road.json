@@ -1,0 +1,149 @@
+{
+  "game_id": "century_spice_road",
+  "slug": "century-spice-road",
+  "title_ko": "센추리: 향신료의 길",
+  "title_en": "Century: Spice Road",
+  "bgg_id": 209685,
+  "wikidata_qid": "Q47496351",
+  "supported_player_counts": [2, 3, 4, 5],
+  "weight": 1.79,
+  "canonical_mechanics": ["cm:engine_building", "cm:hand_management", "cm:set_collection"],
+  "tagline_ko": "상인 카드로 향신료 큐브를 획득·변환·업그레이드해 승점 카드를 확보하는 경량 엔진 빌딩",
+  "official_pdf": {
+    "publisher": "Plan B Games / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://planbgames.com/en/century-spice-road",
+    "cors_friendly": false,
+    "notes": "공식 룰북 PDF 파일을 로컬에서 선택해 세팅 오버레이에 활용하세요."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "상인 카드를 손에 늘리고 연쇄 변환 엔진을 돌려 승점 카드 5장(2~3인 6장)을 먼저 채우면 종료됩니다.",
+      "steps": [
+        {
+          "step_id": "cen_ov_1",
+          "title": "향신료 가치 서열",
+          "subtitle_dense": "큐브는 노랑(강황, 가치1) → 빨강(사프란, 가치2) → 초록(카다멈, 가치3) → 갈색(계피, 가치4) 순으로 가치가 높으며, 대상 캐러밴에 최대 10개까지 보관합니다.",
+          "subtitle_concise": "노랑 < 빨강 < 초록 < 갈색 순 가치, 캐러밴 보관 한도 10개.",
+          "linked_node_ids": ["cen:mech:spice_upgrade"],
+          "rulebook_page": 2
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "플레이 순서에 따라 시작 향신료 큐브가 다르고, 인원수에 따라 게임 종료 카드 매수가 바뀝니다.",
+      "steps": [
+        {
+          "step_id": "cen_setup_23p",
+          "title": "2~3인 종료 조건 세팅",
+          "player_counts": [2, 3],
+          "subtitle_dense": "2~3인 게임에서는 누군가 승점 카드 6장을 획득하면 마지막 라운드 종료 트리거가 발동합니다. 동전 보너스는 인원수 x 2개씩 금화·은화를 쌓습니다.",
+          "subtitle_concise": "2~3인: 승점 카드 6장 달성 시 종료 / 금·은화 각 인원x2개.",
+          "linked_node_ids": ["cen:setup:end_threshold_23p"],
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_coins_23",
+              "component_id": "cen:comp:coins",
+              "label": "중앙 시장 & 향신료 보울",
+              "source_bbox": { "page_index": 0, "x": 0.14, "y": 0.24, "w": 0.68, "h": 0.28, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.49, "w": 0.58, "h": 0.50, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 6장 종료" },
+              "fallback_icon": { "shape": "board", "color_hex": "#F59E0B", "short_label": "중앙 시장", "quantity_label": "승점 6장" }
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "cen_setup_45p",
+          "title": "4~5인 종료 조건 세팅",
+          "player_counts": [4, 5],
+          "subtitle_dense": "4~5인 게임에서는 누군가 승점 카드 5장만 획득해도 종료 트리거가 발동합니다. 시작 시 1번은 노랑3, 2·3번은 노랑4, 4·5번은 노랑3+빨강1을 받습니다.",
+          "subtitle_concise": "4~5인: 승점 카드 5장 달성 시 종료 / 후공 보정 큐브 지급.",
+          "linked_node_ids": ["cen:setup:end_threshold_45p"],
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_coins_45",
+              "component_id": "cen:comp:coins",
+              "label": "중앙 시장 & 향신료 보울",
+              "source_bbox": { "page_index": 0, "x": 0.14, "y": 0.24, "w": 0.68, "h": 0.28, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.49, "w": 0.58, "h": 0.50, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 5장 종료" },
+              "fallback_icon": { "shape": "board", "color_hex": "#F59E0B", "short_label": "중앙 시장", "quantity_label": "승점 5장" }
+            }
+          ],
+          "rulebook_page": 2
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "턴마다 [플레이 / 획득 / 휴식 / 주장] 중 한 가지 행동을 선택합니다.",
+      "steps": [
+        {
+          "step_id": "cen_rf_1",
+          "title": "4가지 중 택 1 액션",
+          "subtitle_dense": "손의 상인 카드 1장을 쓰거나(플레이), 시장 상인 카드 1장을 가져오거나(획득), 버린 카드를 모두 회수하거나(휴식), 승점 카드를 구매합니다(주장).",
+          "subtitle_concise": "플레이 / 상인 획득 / 휴식(회수) / 승점 카드 주장 중 택 1.",
+          "linked_node_ids": ["cen:mech:merchant_play", "cen:mech:rest_recover"],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "시장 카드 건너뛰기 비용 배치와 업그레이드 카드의 다단계 변환이 핵심입니다.",
+      "steps": [
+        {
+          "step_id": "cen_act_acquire",
+          "title": "상인 카드 획득 및 건너뛰기",
+          "subtitle_dense": "시장 왼쪽 첫 카드는 무료로 가져오지만, 오른쪽 카드를 가져오려면 건너뛴 앞 카드들 위에 내 캐러밴의 향신료 큐브 1개씩을 올려놓아야 합니다.",
+          "subtitle_concise": "맨 앞 카드 무료, 뒤 카드 획득 시 앞 카드마다 큐브 1개 지불.",
+          "linked_node_ids": ["cen:mech:market_acquire"],
+          "rulebook_page": 3
+        },
+        {
+          "step_id": "cen_act_upgrade",
+          "title": "향신료 업그레이드 및 거래",
+          "subtitle_dense": "업그레이드 카드는 표시된 횟수만큼 큐브를 한 단계씩 올릴 수 있으며(한 큐브에 2회 이상 집중 가능), 거래 카드는 캐러밴 공간이 허용하면 여러 번 반복 실행 가능합니다.",
+          "subtitle_concise": "업그레이드(한 큐브 중복 가능) · 거래(원하는 만큼 반복 가능).",
+          "linked_node_ids": ["cen:mech:spice_upgrade"],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "캐러밴 10개 한도를 초과한 큐브를 정리하고, 시장을 왼쪽으로 밀어 빈칸을 채웁니다.",
+      "steps": [
+        {
+          "step_id": "cen_cl_1",
+          "title": "캐러밴 10개 한도 정리",
+          "subtitle_dense": "액션이 끝난 뒤 캐러밴에 10개를 넘는 큐브가 있으면 10개가 남을 때까지 원하는 색의 큐브를 공용 공급처로 되돌립니다.",
+          "subtitle_concise": "턴 종료 시 캐러밴 큐브 10개 초과분 자유 선택 반납.",
+          "linked_node_ids": ["cen:exc:caravan_limit_ten"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "승점 카드 점수 + 금·은화 보너스 + 남은 비노랑 큐브 점수를 합산합니다.",
+      "steps": [
+        {
+          "step_id": "cen_end_1",
+          "title": "최종 점수 계산",
+          "subtitle_dense": "금화(3점), 은화(1점), 승점 카드 점수를 합산하며 캐러밴에 남은 노랑을 제외한 빨강·초록·갈색 큐브는 각 1점씩 추가됩니다.",
+          "subtitle_concise": "승점카드 + 금(3)/은(1) + 노랑 제외 잔여 큐브 각 1점.",
+          "linked_node_ids": ["cen:mech:end_scoring"],
+          "rulebook_page": 4
+        }
+      ]
+    }
+  ]
+}

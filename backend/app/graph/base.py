@@ -1,0 +1,81 @@
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+
+from app.schemas.graph import GameOntologyBundle, GraphNode
+from app.schemas.qa import PlayedGameEntry
+
+
+@dataclass
+class AnchorMatch:
+    """Matched cross-game analogy anchor from user's played profile."""
+
+    source_node: GraphNode
+    anchor_node: GraphNode
+    anchor_game_id: str
+    similarity: float
+    delta_note: str | None = None
+
+
+@dataclass
+class RecommendationResult:
+    """Explainable game recommendation backed by shared CanonicalMechanics."""
+
+    game_id: str
+    score: float
+    shared_canonical_mechanics: list[str]
+    reason_ko: str
+
+
+@dataclass
+class RetrievedContext:
+    """Grounded GraphRAG context returned for a specific query."""
+
+    primary_nodes: list[GraphNode] = field(default_factory=list)
+    override_exceptions: list[GraphNode] = field(default_factory=list)
+    clarifying_rulings: list[GraphNode] = field(default_factory=list)
+    rule_chunks: list[GraphNode] = field(default_factory=list)
+    anchor_match: AnchorMatch | None = None
+
+
+class GraphRepository(ABC):
+    """Abstract graph + hybrid retrieval interface (In-Memory PoC -> Postgres AGE+pgvector)."""
+
+    @abstractmethod
+    def load_bundle(self, bundle: GameOntologyBundle) -> None:
+        """Load or replace a game's ontology nodes and edges."""
+
+    @abstractmethod
+    def get_node(self, node_id: str) -> GraphNode | None:
+        """Fetch a single node by ID."""
+
+    @abstractmethod
+    def retrieve_context(
+        self,
+        game_id: str,
+        linked_node_ids: list[str],
+        player_count: int,
+        question: str,
+        player_profile: list[PlayedGameEntry],
+        similarity_threshold: float,
+    ) -> RetrievedContext:
+        """Execute 1-hop OVERRIDES/CLARIFIES priority lookup + keyword hybrid retrieval."""
+
+    @abstractmethod
+    def recommend_games(
+        self,
+        played_game_ids: list[str],
+        candidate_game_ids: list[str] | None = None,
+        limit: int = 3,
+    ) -> list[RecommendationResult]:
+        """Recommend games sharing CanonicalMechanic implementations."""
+
+    def record_feedback(
+        self,
+        query_id: str,
+        game_id: str,
+        rating: str,
+        judge_passed: bool,
+        comment: str | None = None,
+    ) -> None:
+        """Optional backend hook to persist feedback telemetry (default no-op)."""
+        return None

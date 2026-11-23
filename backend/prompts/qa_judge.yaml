@@ -1,0 +1,12 @@
+version: "1.0"
+name: "qa_judge"
+description: "RAG Judge validation criteria for exceptions, citations, and analogy threshold"
+checks:
+  - id: "exception_coverage"
+    description: "Retrieved [:OVERRIDES] exception rules applicable to player_count must be reflected in mechanics or delta."
+  - id: "citation_grounding"
+    description: "At least one verifiable RuleChunk page number or official FAQ citation must be attached."
+  - id: "no_forced_analogy"
+    description: "If anchor is present, anchor_similarity must meet or exceed similarity_analogy_threshold."
+  - id: "structure_integrity"
+    description: "mechanics section must be non-empty; if anchor is present, rendered_markdown must keep Anchor -> Mechanics -> Delta ordering."

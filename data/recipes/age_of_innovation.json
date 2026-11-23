@@ -1,0 +1,190 @@
+{
+  "game_id": "age_of_innovation",
+  "slug": "age-of-innovation",
+  "title_ko": "혁신의 시대",
+  "title_en": "Age of Innovation",
+  "bgg_id": 383179,
+  "wikidata_qid": "Q124420146",
+  "supported_player_counts": [2, 3, 4, 5],
+  "weight": 4.26,
+  "canonical_mechanics": ["cm:variable_player_powers", "cm:area_control", "cm:tech_tree"],
+  "tagline_ko": "지형·종족·궁전 능력을 매 게임 자유롭게 조합해 지식 트랙과 혁신 타일을 개척하는 테라 미스티카 계보 헤비 유로",
+  "official_pdf": {
+    "publisher": "Feuerland Spiele / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://www.feuerland-spiele.de",
+    "cors_friendly": false,
+    "notes": "2~3인 지도면과 4~5인 지도면이 양면으로 나뉘어 있으니 인원수에 맞는 보드 면을 확인하세요."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "6라운드 동안 지형을 테라포밍하고 건물을 업그레이드해 책(지식)·혁신 타일·도시를 건설하며 최다 점수를 얻습니다.",
+      "steps": [
+        {
+          "step_id": "aoi_ov_1",
+          "title": "테라 미스티카 계보 & 책 시스템",
+          "subtitle_dense": "3개의 파워 그릇을 순환해 마법 행동과 파워를 쓰고, 새롭게 추가된 '책(Books)' 자원으로 과학 트랙 보너스와 강력한 혁신 타일을 해금합니다.",
+          "subtitle_concise": "3단 파워 그릇 순환 + 지형 테라포밍 + 책 자원(혁신 타일).",
+          "linked_node_ids": ["aoi:mech:power_bowls", "aoi:mech:book_innovation"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "인원수에 따라 게임 보드 앞/뒷면(2~3인용 vs 4~5인용)이 달라지며, 종족·지형·궁전을 드래프트합니다.",
+      "steps": [
+        {
+          "step_id": "aoi_setup_23p",
+          "title": "2~3인 지도면 세팅",
+          "player_counts": [2, 3],
+          "subtitle_dense": "2~3인 플레이에서는 육각형 칸 수가 축소된 전용 보드 면을 사용합니다. 인원수에 맞춰 라운드 부스터 타일은 인원수 + 3장을 공개합니다.",
+          "subtitle_concise": "2~3인 전용 축소 지도면 사용, 라운드 부스터 = 인원수 + 3장.",
+          "linked_node_ids": ["aoi:setup:map_23p"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_map_23p",
+              "component_id": "aoi:comp:game_board",
+              "label": "메인 지형 보드 (2~3인)",
+              "source_bbox": { "page_index": 1, "x": 0.07, "y": 0.07, "w": 0.46, "h": 0.23, "blend_mode": "normal" },
+              "placement": { "x": 0.35, "y": 0.47, "w": 0.37, "h": 0.42, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "2~3인면" },
+              "fallback_icon": { "shape": "board", "color_hex": "#059669", "short_label": "지형 지도", "quantity_label": "2~3인면" }
+            },
+            {
+              "ref_id": "aoi_ref_science_23p",
+              "component_id": "aoi:comp:science_board",
+              "label": "과학 트랙 보드",
+              "source_bbox": { "page_index": 1, "x": 0.07, "y": 0.37, "w": 0.23, "h": 0.26, "blend_mode": "multiply" },
+              "placement": { "x": 0.67, "y": 0.40, "w": 0.22, "h": 0.34, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0284C7", "short_label": "과학 보드", "quantity_label": "4트랙" }
+            },
+            {
+              "ref_id": "aoi_ref_innov_23p",
+              "component_id": "aoi:comp:innovation_display",
+              "label": "혁신 디스플레이",
+              "source_bbox": { "page_index": 3, "x": 0.50, "y": 0.46, "w": 0.45, "h": 0.22, "blend_mode": "multiply" },
+              "placement": { "x": 0.67, "y": 0.66, "w": 0.24, "h": 0.17, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "부스터 인원+3" },
+              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "quantity_label": "6장" }
+            },
+            {
+              "ref_id": "aoi_ref_player_23p",
+              "component_id": "aoi:comp:planning_display",
+              "label": "개인 보드",
+              "source_bbox": { "page_index": 1, "x": 0.32, "y": 0.44, "w": 0.42, "h": 0.21, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.80, "w": 0.19, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "quantity_label": "종족 조합" }
+            }
+          ],
+          "rulebook_page": 3
+        },
+        {
+          "step_id": "aoi_setup_45p",
+          "title": "4~5인 풀 지도면 세팅",
+          "player_counts": [4, 5],
+          "subtitle_dense": "4~5인 플레이에서는 전체 크기의 풀 지도면을 사용합니다. 과학 보드와 혁신 타일(6장 공개), 보너스 타일(인원수 + 3장)을 배치한 뒤 종족/지형 조합을 선택합니다.",
+          "subtitle_concise": "4~5인 풀 지도면 사용, 혁신 타일 6장 및 부스터 인원+3장 공개.",
+          "linked_node_ids": ["aoi:setup:map_45p"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_map_45p",
+              "component_id": "aoi:comp:game_board",
+              "label": "메인 지형 보드 (4~5인)",
+              "source_bbox": { "page_index": 1, "x": 0.07, "y": 0.07, "w": 0.46, "h": 0.23, "blend_mode": "normal" },
+              "placement": { "x": 0.35, "y": 0.47, "w": 0.37, "h": 0.42, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4~5인면" },
+              "fallback_icon": { "shape": "board", "color_hex": "#059669", "short_label": "지형 지도", "quantity_label": "4~5인면" }
+            },
+            {
+              "ref_id": "aoi_ref_science_45p",
+              "component_id": "aoi:comp:science_board",
+              "label": "과학 트랙 보드",
+              "source_bbox": { "page_index": 1, "x": 0.07, "y": 0.37, "w": 0.23, "h": 0.26, "blend_mode": "multiply" },
+              "placement": { "x": 0.67, "y": 0.40, "w": 0.22, "h": 0.34, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학" },
+              "fallback_icon": { "shape": "board", "color_hex": "#0284C7", "short_label": "과학 보드", "quantity_label": "4트랙" }
+            },
+            {
+              "ref_id": "aoi_ref_innov_45p",
+              "component_id": "aoi:comp:innovation_display",
+              "label": "혁신 디스플레이",
+              "source_bbox": { "page_index": 3, "x": 0.50, "y": 0.70, "w": 0.45, "h": 0.25, "blend_mode": "multiply" },
+              "placement": { "x": 0.67, "y": 0.66, "w": 0.24, "h": 0.17, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신 6장" },
+              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "quantity_label": "6장" }
+            },
+            {
+              "ref_id": "aoi_ref_player_45p",
+              "component_id": "aoi:comp:planning_display",
+              "label": "개인 보드",
+              "source_bbox": { "page_index": 1, "x": 0.32, "y": 0.44, "w": 0.42, "h": 0.21, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.80, "w": 0.19, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "quantity_label": "종족 조합" }
+            }
+          ],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "수입 단계 → 행동 단계(모두 패스할 때까지 1액션씩 교대) → 라운드 정리 및 과학 보너스 순으로 진행합니다.",
+      "steps": [
+        {
+          "step_id": "aoi_rf_1",
+          "title": "파워 순환 & 수입 단계",
+          "subtitle_dense": "수입 단계에서 개인 보드에 드러난 도구·돈·지식·책·파워를 받습니다. 3번 그릇으로 파워를 올릴 때는 항상 1→2그릇을 모두 비운 뒤에야 2→3그릇으로 이동합니다.",
+          "subtitle_concise": "노출된 수입 획득 후 1→2→3 파워 그릇 순차 이동.",
+          "linked_node_ids": ["aoi:mech:power_bowls"],
+          "camera_focus": { "target_zone": "player_1", "zoom": 2.3, "dim_others": true },
+          "rulebook_page": 8
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "이웃 건물 건설 시 파워 리치(Charge Power) 규칙과 중립 건물·책 행동이 핵심입니다.",
+      "steps": [
+        {
+          "step_id": "aoi_act_1",
+          "title": "파워 리치(근접 수동 충전) & 책 행동",
+          "subtitle_dense": "상대가 내 건물과 인접한 칸에 건물을 짓거나 업그레이드하면, 인접한 내 건물들의 총 파워 가치만큼 파워를 충전할 수 있고 그 비용으로 (충전량-1) 승점을 지불해야 합니다.",
+          "subtitle_concise": "인접 건물 건설 시 파워 충전(충전량-1 승점 지불), 책 소모로 혁신/지식 실행.",
+          "linked_node_ids": ["aoi:mech:power_bowls", "aoi:exc:power_leech_cost"],
+          "rulebook_page": 11
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "사용한 파워 행동 칸과 책 행동 칸의 마커를 치우고, 라운드 점수 타일에 따른 과학 트랙 보너스를 받습니다.",
+      "steps": [
+        {
+          "step_id": "aoi_cl_1",
+          "title": "과학 보너스 및 라운드 보드 초기화",
+          "subtitle_dense": "모두 패스하면 이번 라운드 점수 타일 하단의 과학 보너스를 지급하고, 패스 순서대로 다음 라운드 부스터를 선택합니다(최초 패스자가 다음 선).",
+          "subtitle_concise": "라운드 하단 과학 보너스 지급 → 최초 패스자가 다음 선.",
+          "linked_node_ids": ["aoi:mech:book_innovation"],
+          "rulebook_page": 16
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "6라운드 종료 후 연결된 건물 네트워크 순위 + 과학 트랙 순위 + 남은 자원을 점수로 환산합니다.",
+      "steps": [
+        {
+          "step_id": "aoi_end_1",
+          "title": "지역 네트워크 & 과학 트랙 최종 점수",
+          "subtitle_dense": "가장 큰 단일 연결 건물 그룹 순위에 따라 18/12/6점을 받고, 4개 과학 트랙 각각의 최종 순위에 따라 8/4/2점을 받은 뒤 남은 돈·도구·책을 점수로 더합니다.",
+          "subtitle_concise": "연결 네트워크(18/12/6) + 4대 과학 트랙 순위 + 잔여 자원 환산.",
+          "linked_node_ids": ["aoi:mech:end_scoring"],
+          "rulebook_page": 17
+        }
+      ]
+    }
+  ]
+}

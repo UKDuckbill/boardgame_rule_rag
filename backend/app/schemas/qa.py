@@ -1,0 +1,165 @@
+from datetime import datetime
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class DensityMode(StrEnum):
+    """Subtitle & Q&A verbosity toggle."""
+
+    DENSE = "dense"
+    CONCISE = "concise"
+
+
+class SkillLevel(StrEnum):
+    """Two-tier user familiarity for analogy anchor selection."""
+
+    PLAYED = "played"
+    MASTERED = "mastered"
+
+
+class PlayedGameEntry(BaseModel):
+    """User's prior game experience from onboarding tabs or BGG/BG Stats CSV."""
+
+    game_id: str = Field(min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=200)
+    skill_level: SkillLevel = SkillLevel.PLAYED
+    play_count: int = Field(default=1, ge=0, le=100_000)
+
+
+class ChatTurn(BaseModel):
+    """Recent Q&A turn attached for conversational disambiguation."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class QueryPayload(BaseModel):
+    """Structured Q&A request persisted atomically to data/queue/inbox/."""
+
+    query_id: str = Field(min_length=1, max_length=128)
+    created_at: datetime
+    game_id: str = Field(min_length=1, max_length=128)
+    player_count: int = Field(ge=1, le=12)
+    slide_id: str = Field(min_length=1, max_length=128)
+    linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
+    density_mode: DensityMode = DensityMode.DENSE
+    player_profile: list[PlayedGameEntry] = Field(default_factory=list, max_length=100)
+    question: str = Field(min_length=1, max_length=1000)
+    recent_history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+class AskQuestionRequest(BaseModel):
+    """Client-facing Q&A submission payload."""
+
+    game_id: str = Field(min_length=1, max_length=128)
+    player_count: int = Field(ge=1, le=12)
+    slide_id: str = Field(min_length=1, max_length=128)
+    linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
+    density_mode: DensityMode = DensityMode.DENSE
+    player_profile: list[PlayedGameEntry] = Field(default_factory=list, max_length=100)
+    question: str = Field(min_length=1, max_length=1000)
+    recent_history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+class AskQuestionResponse(BaseModel):
+    """Immediate acceptance response returning stream subscription URL."""
+
+    query_id: str
+    status: Literal["queued", "completed"]
+    stream_url: str
+
+
+class Citation(BaseModel):
+    """Verifiable rulebook page or official FAQ reference."""
+
+    source_type: Literal["rulebook", "official_faq", "ruling"]
+    label: str
+    page_number: int | None = Field(default=None, ge=1)
+    url: str | None = None
+
+
+class StructuredAnswer(BaseModel):
+    """Three-part explanation: Anchor (if threshold met) -> Mechanics -> Delta."""
+
+    anchor: str | None = None
+    anchor_game_id: str | None = None
+    anchor_similarity: float | None = Field(default=None, ge=0.0, le=1.0)
+    mechanics: str = Field(min_length=1)
+    delta: str | None = None
+
+
+class AiDisclosureMeta(BaseModel):
+    """2026 AI Basic Act transparency metadata."""
+
+    generated_by_ai: bool = True
+    notice_ko: str
+    generated_at: datetime
+    model_or_worker: str
+
+
+class AnswerPayload(BaseModel):
+    """Validated final Q&A response saved to outbox/ and streamed to UI."""
+
+    query_id: str
+    game_id: str
+    player_count: int = Field(ge=1, le=12)
+    structured: StructuredAnswer
+    rendered_markdown: str
+    citations: list[Citation] = Field(default_factory=list)
+    used_node_ids: list[str] = Field(default_factory=list)
+    judge_passed: bool
+    judge_reasons: list[str] = Field(default_factory=list)
+    ai_disclosure: AiDisclosureMeta
+
+
+class StreamChunkPayload(BaseModel):
+    """Chunk pushed by local subagent/watcher to internal streaming callback."""
+
+    query_id: str = Field(min_length=1, max_length=128)
+    seq: int = Field(ge=0)
+    delta: str = Field(default="", max_length=65_536)
+    is_final: bool = False
+    answer: AnswerPayload | None = None
+
+
+class FeedbackPayload(BaseModel):
+    """User thumbs up/down signal triggering flywheel quarantine or promotion."""
+
+    rating: Literal["up", "down"]
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class FeedbackResponse(BaseModel):
+    """Result of recording user feedback."""
+
+    query_id: str
+    recorded: bool
+    routed_to: Literal["review_queue", "cache_candidate"]
+
+
+class RecommendRequest(BaseModel):
+    """Request payload for cross-game CanonicalMechanic recommendation."""
+
+    played_game_ids: list[str] = Field(default_factory=list, max_length=100)
+    limit: int = Field(default=3, ge=1, le=10)
+
+
+class RecommendationItem(BaseModel):
+    """Ranked boardgame recommendation with shared CanonicalMechanics."""
+
+    game_id: str
+    title_ko: str
+    title_en: str
+    score: float
+    shared_canonical_mechanics: list[str]
+    reason_ko: str
+
+
+class InternalAck(BaseModel):
+    """Acknowledgment returned by internal worker callback endpoints."""
+
+    ok: bool
+    query_id: str
+    is_final: bool

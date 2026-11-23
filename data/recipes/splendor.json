@@ -1,0 +1,230 @@
+{
+  "game_id": "splendor",
+  "slug": "splendor",
+  "title_ko": "스플렌더",
+  "title_en": "Splendor",
+  "bgg_id": 148228,
+  "wikidata_qid": "Q17492306",
+  "supported_player_counts": [2, 3, 4],
+  "weight": 1.78,
+  "canonical_mechanics": ["cm:engine_building", "cm:set_collection"],
+  "tagline_ko": "보석 토큰을 모아 개발 카드를 구매하고 할인 엔진을 구축해 15점을 달성하는 입문 전략 게임",
+  "official_pdf": {
+    "publisher": "Space Cowboys / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://www.spacecowboys.fr/splendor",
+    "cors_friendly": false,
+    "notes": "출판사 공식 페이지 또는 보유 룰북 PDF를 로컬로 선택해 주세요."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "보석 칩으로 개발 카드를 사고, 카드의 영구 보석 보너스로 더 비싼 카드를 할인받아 귀족 타일을 초청합니다.",
+      "steps": [
+        {
+          "step_id": "spl_ov_1",
+          "title": "승리 목표",
+          "subtitle_dense": "내 차례에 카드와 귀족 타일의 명성 점수 합계가 15점 이상이 되면 해당 라운드를 끝까지 진행하고 최다 득점자가 승리합니다.",
+          "subtitle_concise": "15점 도달 시 라운드 끝까지 진행 후 최다 점수 승리.",
+          "linked_node_ids": ["spl:mech:endgame_trigger"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "인원수에 따라 보석 토큰 개수와 공개 귀족 타일 수가 달라집니다.",
+      "steps": [
+        {
+          "step_id": "spl_setup_gems_2p",
+          "title": "2인 보석 토큰 세팅",
+          "player_counts": [2],
+          "subtitle_dense": "2인 플레이에서는 황금(조커) 토큰 5개를 모두 두고, 나머지 5색 보석 토큰은 각 색깔별 3개씩 제거해 4개씩만 테이블에 놓습니다.",
+          "subtitle_concise": "2인: 일반 보석 색당 4개, 황금 토큰 5개 배치.",
+          "linked_node_ids": ["spl:setup:gems_2p"],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_gems_2p",
+              "component_id": "spl:comp:gem_tokens",
+              "label": "일반 보석 더미",
+              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 4개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 4개/색", "quantity_label": "색당 4개" }
+            },
+            {
+              "ref_id": "spl_ref_gold",
+              "component_id": "spl:comp:gold_tokens",
+              "label": "황금 조커 토큰",
+              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "spl_setup_gems_3p",
+          "title": "3인 보석 토큰 세팅",
+          "player_counts": [3],
+          "subtitle_dense": "3인 플레이에서는 황금 토큰 5개를 두고, 일반 5색 보석 토큰은 각 색깔별 2개씩 제거해 5개씩만 테이블에 놓습니다.",
+          "subtitle_concise": "3인: 일반 보석 색당 5개, 황금 토큰 5개 배치.",
+          "linked_node_ids": ["spl:setup:gems_3p"],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_gems_3p",
+              "component_id": "spl:comp:gem_tokens",
+              "label": "일반 보석 더미",
+              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 5개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 5개/색", "quantity_label": "색당 5개" }
+            },
+            {
+              "ref_id": "spl_ref_gold",
+              "component_id": "spl:comp:gold_tokens",
+              "label": "황금 조커 토큰",
+              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "spl_setup_gems_4p",
+          "title": "4인 보석 토큰 세팅",
+          "player_counts": [4],
+          "subtitle_dense": "4인 풀 세팅에서는 5색 일반 보석 토큰 각 7개와 황금 토큰 5개를 모두 사용합니다.",
+          "subtitle_concise": "4인: 일반 보석 색당 7개, 황금 토큰 5개 전부 배치.",
+          "linked_node_ids": ["spl:setup:gems_4p"],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_gems_4p",
+              "component_id": "spl:comp:gem_tokens",
+              "label": "일반 보석 더미",
+              "source_bbox": { "page_index": 1, "x": 0.09, "y": 0.27, "w": 0.11, "h": 0.08, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.42, "scale": 1.0, "highlight": true, "zone": "supply", "persist": true, "count_badge": "색당 7개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#2563EB", "short_label": "보석 7개/색", "quantity_label": "색당 7개" }
+            },
+            {
+              "ref_id": "spl_ref_gold",
+              "component_id": "spl:comp:gold_tokens",
+              "label": "황금 조커 토큰",
+              "source_bbox": { "page_index": 1, "x": 0.30, "y": 0.40, "w": 0.10, "h": 0.07, "blend_mode": "multiply" },
+              "placement": { "x": 0.27, "y": 0.59, "scale": 0.95, "highlight": true, "zone": "supply", "persist": true, "count_badge": "5개" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "황금 토큰", "quantity_label": "5개" }
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "spl_setup_nobles",
+          "title": "개발 카드 및 귀족 타일 공개",
+          "subtitle_dense": "1·2·3레벨 개발 카드를 각각 4장씩 앞면으로 펼치고, 귀족 타일은 플레이어 수 + 1장(2인 3장, 3인 4장, 4인 5장)만 무작위로 공개합니다.",
+          "subtitle_concise": "개발 카드 레벨별 4장 공개, 귀족 타일은 인원수 + 1장 공개.",
+          "linked_node_ids": ["spl:setup:nobles_count"],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_cards",
+              "component_id": "spl:comp:dev_cards",
+              "label": "1·2·3레벨 개발카드",
+              "source_bbox": { "page_index": 1, "x": 0.52, "y": 0.26, "w": 0.23, "h": 0.17, "blend_mode": "multiply" },
+              "placement": { "x": 0.51, "y": 0.48, "w": 0.24, "h": 0.30, "scale": 1.0, "highlight": true, "zone": "center", "layer": "zone", "persist": true, "count_badge": "4장 x 3줄" },
+              "fallback_icon": { "shape": "card", "color_hex": "#10B981", "short_label": "개발카드 4x3", "quantity_label": "4장 x 3줄" }
+            },
+            {
+              "ref_id": "spl_ref_nobles",
+              "component_id": "spl:comp:nobles",
+              "label": "공개 귀족 타일",
+              "source_bbox": { "page_index": 1, "x": 0.75, "y": 0.29, "w": 0.14, "h": 0.20, "blend_mode": "multiply" },
+              "placement": { "x": 0.71, "y": 0.51, "scale": 1.0, "highlight": true, "zone": "center", "persist": true, "count_badge": "인원 + 1장" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#A855F7", "short_label": "귀족 타일", "quantity_label": "인원 + 1장" }
+            }
+          ],
+          "rulebook_page": 2
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "선 플레이어부터 시계 방향으로 한 명씩 4가지 액션 중 정확히 1가지를 수행합니다.",
+      "steps": [
+        {
+          "step_id": "spl_rf_1",
+          "title": "턴 진행 순서",
+          "subtitle_dense": "자신의 차례에는 [보석 가져오기], [카드 예약], [카드 구매] 중 하나만 선택합니다. 이후 귀족 방문 조건을 확인합니다.",
+          "subtitle_concise": "자기 턴에 핵심 액션 1회 수행 → 귀족 조건 자동 체크.",
+          "linked_node_ids": ["spl:mech:take_gems", "spl:mech:purchase_card"],
+          "action_arrows": [
+            { "from_zone": "center", "to_zone": "player_1", "label": "턴당 액션 1회 수행" }
+          ],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "보석 획득 제한(10개), 같은 색 2개 조건(4개 이상 남음), 카드 예약 및 할인이 핵심입니다.",
+      "steps": [
+        {
+          "step_id": "spl_act_gems",
+          "title": "보석 토큰 가져오기",
+          "subtitle_dense": "서로 다른 색 보석 3개를 가져오거나, 테이블에 4개 이상 남아 있는 같은 색 보석 2개를 가져올 수 있습니다. 턴 종료 시 손에 든 보석이 10개를 넘으면 버려야 합니다.",
+          "subtitle_concise": "다른 색 3개 OR 4개 이상 남은 같은 색 2개 (턴 끝 최대 10개).",
+          "linked_node_ids": ["spl:mech:take_gems", "spl:exc:same_color_four"],
+          "action_arrows": [
+            { "from_zone": "supply", "to_zone": "player_1", "label": "다른 색 3개 / 같은 색 2개" }
+          ],
+          "rulebook_page": 3
+        },
+        {
+          "step_id": "spl_act_reserve_buy",
+          "title": "카드 예약 및 구매",
+          "subtitle_dense": "카드를 최대 3장까지 손에 예약하며 황금 토큰 1개를 받습니다. 카드를 구매할 때는 이미 보유한 카드의 보석 아이콘 수만큼 비용을 영구 할인받습니다.",
+          "subtitle_concise": "예약(최대 3장)+황금 1개, 구매 시 보유 카드 아이콘만큼 영구 할인.",
+          "linked_node_ids": ["spl:mech:reserve_card", "spl:mech:purchase_card"],
+          "action_arrows": [
+            { "from_zone": "center", "to_zone": "player_1", "label": "예약(+황금) 또는 할인 구매" }
+          ],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "구매·예약한 빈 자리는 즉시 덱에서 보충하고, 토큰 10개 초과 여부를 확인합니다.",
+      "steps": [
+        {
+          "step_id": "spl_cl_1",
+          "title": "귀족 방문 및 보충",
+          "subtitle_dense": "내 카드 보석 보너스가 귀족 타일 요구치 이상이면 턴당 1명의 귀족이 자동 방문합니다. 사용한 보석이 10개 초과라면 10개가 되도록 반납합니다.",
+          "subtitle_concise": "귀족 턴당 최대 1명 자동 방문, 보석 10개 초과분 반납.",
+          "linked_node_ids": ["spl:exc:noble_once_per_turn", "spl:exc:token_limit_ten"],
+          "action_arrows": [
+            { "from_zone": "player_1", "to_zone": "supply", "label": "보석 10개 초과분 반납" }
+          ],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "15점 이상 달성자가 나오면 시작 플레이어 직전 플레이어까지 마친 뒤 동점 처리를 합니다.",
+      "steps": [
+        {
+          "step_id": "spl_end_1",
+          "title": "종료 및 타이브레이커",
+          "subtitle_dense": "누군가 15점에 도달하면 그 라운드를 마지막 플레이어까지 공평하게 끝냅니다. 최고 점수가 동점이면 구매한 개발 카드 수가 더 적은 플레이어가 승리합니다.",
+          "subtitle_concise": "15점 라운드 종료 후 최다 점수 승리 (동점 시 개발 카드 적은 쪽 승리).",
+          "linked_node_ids": ["spl:mech:endgame_trigger"],
+          "rulebook_page": 4
+        }
+      ]
+    }
+  ]
+}

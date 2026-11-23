@@ -1,0 +1,105 @@
+{
+  "game_id": "orleans",
+  "nodes": [
+    {
+      "node_id": "orl:setup:supply_2p",
+      "node_type": "SetupStep",
+      "game_id": "orleans",
+      "title": "2인 추종자 공급처 조정",
+      "description": "2인 게임에서는 추종자 타일을 축소 배치하고 상품 타일 22개를 무작위로 제거합니다.",
+      "player_counts": [2],
+      "page_number": 2
+    },
+    {
+      "node_id": "orl:setup:supply_34p",
+      "node_type": "SetupStep",
+      "game_id": "orleans",
+      "title": "3~4인 추종자 공급처 배치",
+      "description": "3~4인 인원수 표에 맞춰 추종자 시장과 상품 타일을 배치합니다.",
+      "player_counts": [3, 4],
+      "page_number": 2
+    },
+    {
+      "node_id": "orl:mech:bag_draw",
+      "node_type": "GameMechanic",
+      "game_id": "orleans",
+      "title": "주머니 추종자 드로우 및 배치",
+      "description": "기사 트랙 수치만큼 주머니에서 추종자를 뽑아 개인 보드 시장에 두고 행동 칸에 배치합니다.",
+      "canonical_mechanic_id": "cm:bag_building",
+      "page_number": 4
+    },
+    {
+      "node_id": "orl:mech:beneficial_deeds",
+      "node_type": "GameMechanic",
+      "game_id": "orleans",
+      "title": "공익 사업 보드 파견 (덱 압축)",
+      "description": "추종자를 시의회 공익 사업 칸에 영구 파견해 돈·발전 포인트·시민 타일을 얻습니다.",
+      "canonical_mechanic_id": "cm:area_control",
+      "page_number": 6
+    },
+    {
+      "node_id": "orl:mech:end_scoring",
+      "node_type": "GameMechanic",
+      "game_id": "orleans",
+      "title": "발전 트랙 배수 최종 계산",
+      "description": "(교역소 + 시민 타일) × 발전 트랙 배수 + 코인 + 상품 점수를 합산합니다.",
+      "page_number": 8
+    },
+    {
+      "node_id": "orl:exc:market_full_stop",
+      "node_type": "ExceptionRule",
+      "game_id": "orleans",
+      "title": "개인 시장 8칸 초과 드로우 불가",
+      "description": "지난 라운드에 남긴 타일 때문에 개인 시장(최대 8칸)이 가득 차면 기사 트랙 수치와 무관하게 빈 칸만큼만 뽑을 수 있습니다.",
+      "page_number": 5
+    },
+    {
+      "node_id": "orl:ruling:monk_joker",
+      "node_type": "Ruling",
+      "game_id": "orleans",
+      "title": "수도사(조커) 공익 사업 파견 제한",
+      "description": "수도사는 일반 행동 칸에서는 모든 추종자를 대체하지만, 공익 사업 보드의 특정 추종자 칸에도 조커로 파견할 수 있는지 여부는 룰북 6페이지를 따릅니다(가능).",
+      "page_number": 6,
+      "source_url": "https://www.dlp-games.de/en/games/orleans"
+    },
+    {
+      "node_id": "orl:chunk:p2",
+      "node_type": "RuleChunk",
+      "game_id": "orleans",
+      "title": "오를레앙 룰북 p.2 인원별 준비",
+      "description": "2인은 추종자 타일 일부와 상품 타일 22개를 제외하며, 시작 타일은 농부·장인·선원·상인 각 1개입니다.",
+      "page_number": 2
+    },
+    {
+      "node_id": "orl:chunk:p5",
+      "node_type": "RuleChunk",
+      "game_id": "orleans",
+      "title": "오를레앙 룰북 p.5 추종자 뽑기 및 유지",
+      "description": "행동 칸에 남겨둔 타일은 다음 라운드까지 유지되며 개인 시장은 최대 8칸입니다.",
+      "page_number": 5
+    },
+    {
+      "node_id": "orl:chunk:p6",
+      "node_type": "RuleChunk",
+      "game_id": "orleans",
+      "title": "오를레앙 룰북 p.6 공익 사업 보드",
+      "description": "공익 사업 보드에 파견한 추종자는 주머니로 돌아가지 않고 영구히 제외됩니다.",
+      "page_number": 6
+    }
+  ],
+  "edges": [
+    { "source_id": "orl:exc:market_full_stop", "target_id": "orl:mech:bag_draw", "edge_type": "OVERRIDES" },
+    { "source_id": "orl:ruling:monk_joker", "target_id": "orl:mech:beneficial_deeds", "edge_type": "CLARIFIES" },
+    { "source_id": "orl:setup:supply_2p", "target_id": "orl:chunk:p2", "edge_type": "GROUNDED_IN" },
+    { "source_id": "orl:setup:supply_34p", "target_id": "orl:chunk:p2", "edge_type": "GROUNDED_IN" },
+    { "source_id": "orl:mech:bag_draw", "target_id": "orl:chunk:p5", "edge_type": "GROUNDED_IN" },
+    { "source_id": "orl:mech:beneficial_deeds", "target_id": "orl:chunk:p6", "edge_type": "GROUNDED_IN" },
+    {
+      "source_id": "orl:mech:bag_draw",
+      "target_id": "qck:mech:pot_draw",
+      "edge_type": "SIMILAR_TO",
+      "similarity": 0.81,
+      "delta_note": "돌팔이 약장수는 폭발 한계(7)가 있는 실시간 푸시 유어 럭 드로우지만, 오를레앙은 정해진 수량을 뽑아 행동 칸에 전략적으로 배치하고 미사용 타일을 남겨둘 수 있습니다."
+    }
+  ]
+}

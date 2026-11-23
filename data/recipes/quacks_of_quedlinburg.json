@@ -1,0 +1,138 @@
+{
+  "game_id": "quacks_of_quedlinburg",
+  "slug": "quacks-of-quedlinburg",
+  "title_ko": "돌팔이 약장수",
+  "title_en": "The Quacks of Quedlinburg",
+  "bgg_id": 244521,
+  "wikidata_qid": "Q54868274",
+  "supported_player_counts": [2, 3, 4],
+  "weight": 1.97,
+  "canonical_mechanics": ["cm:bag_building", "cm:push_your_luck"],
+  "tagline_ko": "주머니에서 재료 칩을 뽑아 솥을 채우되 하얀 완두콩 7을 넘기면 폭발하는 백 빌딩 푸시 유어 럭 게임",
+  "official_pdf": {
+    "publisher": "Schmidt Spiele / 코리아보드게임즈",
+    "language": "ko",
+    "official_url": "https://www.schmidtspiele.de",
+    "cors_friendly": false,
+    "notes": "기본 1세트 재료 책자 기준으로 2~4인 세팅을 안내합니다."
+  },
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "1. 게임 개요",
+      "summary": "9라운드 동안 더 비싸고 시너지가 큰 재료 칩을 주머니에 사 넣으며 솥을 가장 멀리 채우는 사람이 승리합니다.",
+      "steps": [
+        {
+          "step_id": "qck_ov_1",
+          "title": "핵심 규칙: 폭발 한계 7",
+          "subtitle_dense": "주머니에서 뽑은 하얀 벚꽃폭탄(완두콩) 칩 숫자의 합이 7을 초과(8 이상)하면 솥이 즉시 폭발합니다. 7까지는 안전합니다!",
+          "subtitle_concise": "하얀 칩 합계 7까지 안전, 8 이상 시 즉시 폭발.",
+          "linked_node_ids": ["qck:mech:pot_draw", "qck:exc:explosion_over_seven"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "2. 게임 세팅",
+      "summary": "모든 플레이어는 동일한 시작 주머니(하얀 칩 1x4, 2x2, 3x1, 주황1, 초록1)로 시작하며 쥐 꼬리 규칙을 적용합니다.",
+      "steps": [
+        {
+          "step_id": "qck_setup_1",
+          "title": "시작 주머니 & 재료 책자 배치",
+          "subtitle_dense": "각 플레이어는 개인 솥 보드, 플라스크(초록 면 위로), 루비 1개, 시작 칩 9개를 주머니에 넣습니다. 1~4인 모두 중앙에 1~9라운드 점수 트랙과 재료 책자 7권을 둡니다.",
+          "subtitle_concise": "시작 칩 9개 주머니 투입, 루비 1개 + 플라스크 앞면 배치.",
+          "linked_node_ids": ["qck:setup:starting_bag"],
+          "overlay_refs": [
+            {
+              "ref_id": "qck_ref_scoring_board",
+              "component_id": "qck:comp:scoring_track",
+              "label": "중앙 점수 & 턴 트랙 보드",
+              "source_bbox": { "page_index": 0, "x": 0.07, "y": 0.54, "w": 0.33, "h": 0.17, "blend_mode": "normal" },
+              "placement": { "x": 0.37, "y": 0.47, "w": 0.34, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "1~9라운드" },
+              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "점수 트랙", "quantity_label": "9라운드" }
+            },
+            {
+              "ref_id": "qck_ref_books",
+              "component_id": "qck:comp:ingredient_books",
+              "label": "재료 책자 7권",
+              "source_bbox": { "page_index": 0, "x": 0.40, "y": 0.30, "w": 0.30, "h": 0.42, "blend_mode": "multiply" },
+              "placement": { "x": 0.67, "y": 0.47, "w": 0.24, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "7권 배치" },
+              "fallback_icon": { "shape": "board", "color_hex": "#16A34A", "short_label": "재료 책자", "quantity_label": "7권" }
+            },
+            {
+              "ref_id": "qck_ref_pot",
+              "component_id": "qck:comp:cauldron",
+              "label": "개인 솥 보드",
+              "source_bbox": { "page_index": 0, "x": 0.08, "y": 0.30, "w": 0.31, "h": 0.21, "blend_mode": "multiply" },
+              "placement": { "x": 0.50, "y": 0.78, "w": 0.19, "h": 0.19, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작칩 9개" },
+              "fallback_icon": { "shape": "board", "color_hex": "#EC4899", "short_label": "솥 보드", "quantity_label": "시작칩 9개" }
+            }
+          ],
+          "rulebook_page": 2
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "3. 라운드 흐름",
+      "summary": "점쟁이 카드 → 쥐 꼬리 보정 → 동시 재료 뽑기 → 평가(보너스 주사위/행동/루비/점수/구매) → 정리 순으로 진행합니다.",
+      "steps": [
+        {
+          "step_id": "qck_rf_1",
+          "title": "쥐 꼬리(따라잡기) 보정",
+          "subtitle_dense": "2라운드부터는 현재 1등과의 점수 트랙 칸 사이에 그려진 쥐 꼬리 개수만큼 자신의 물방울 앞쪽으로 쥐 마커를 전진시켜 칩 출발점을 당깁니다.",
+          "subtitle_concise": "1등과의 점수 차이 쥐 꼬리 수만큼 시작 출발선 전진.",
+          "linked_node_ids": ["qck:mech:rat_tails"],
+          "camera_focus": { "target_ref_id": "qck_ref_scoring_board", "zoom": 1.9, "dim_others": true },
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "4. 핵심 액션",
+      "summary": "솥 폭발 시 점수와 구매 중 하나만 선택해야 하며, 플라스크 사용 타이밍에 주의하세요.",
+      "steps": [
+        {
+          "step_id": "qck_act_1",
+          "title": "폭발 시 페널티 및 플라스크 규칙",
+          "subtitle_dense": "솥이 폭발하면 평가 단계에서 보너스 주사위를 굴릴 수 없고, 승점 획득 또는 재료 구매 중 하나만 선택해야 합니다. 또한 플라스크는 방금 뽑은 '하얀 칩' 1개만 되돌릴 수 있고 폭발한 직후에는 쓸 수 없습니다.",
+          "subtitle_concise": "폭발 시 주사위 X + 점수/구매 택1. 플라스크는 폭발 전 하얀 칩만 회수.",
+          "linked_node_ids": ["qck:exc:explosion_over_seven", "qck:ruling:flask_white_only"],
+          "rulebook_page": 5
+        }
+      ]
+    },
+    {
+      "chapter_id": "cleanup",
+      "title": "5. 정리 단계",
+      "summary": "6라운드 시작 시 모든 플레이어의 주머니에 하얀 1 칩 1개를 강제로 추가합니다.",
+      "steps": [
+        {
+          "step_id": "qck_cl_1",
+          "title": "칩 회수 및 6라운드 하얀 칩 추가",
+          "subtitle_dense": "라운드 종료 시 솥의 모든 칩을 주머니로 되돌립니다. 6라운드 준비 단계에는 점쟁이 카드 표시대로 모든 플레이어가 하얀 1 칩을 1개씩 더 받습니다.",
+          "subtitle_concise": "모든 칩 주머니 복귀 (6라운드 진입 시 하얀1 칩 1개 추가).",
+          "linked_node_ids": ["qck:mech:pot_draw"],
+          "rulebook_page": 6
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "6. 게임 종료",
+      "summary": "9라운드에서는 평가 대신 남은 구매력 5당 1점, 루비 2개당 1점으로 즉시 환산합니다.",
+      "steps": [
+        {
+          "step_id": "qck_end_1",
+          "title": "9라운드 최종 점수 환산",
+          "subtitle_dense": "마지막 9라운드에는 칩 구매 대신 구매력 5점당 승점 1점, 남은 루비 2개당 승점 1점을 추가로 얻습니다. 폭발한 사람은 9라운드에서도 점수/환산 중 택1합니다.",
+          "subtitle_concise": "9라운드: 구매력 5당 1점 + 루비 2개당 1점 추가.",
+          "linked_node_ids": ["qck:mech:end_scoring"],
+          "rulebook_page": 7
+        }
+      ]
+    }
+  ]
+}

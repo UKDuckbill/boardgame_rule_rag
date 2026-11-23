@@ -1,0 +1,31 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Copyrighted / runtime local queue data
+data/raw_rulebooks/
+data/queue/
+
+# Node / Next.js
+.pnpm-store/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env*.local
+frontend/next-env.d.ts
+frontend/public/pdf.worker.min.mjs
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# OS
+.DS_Store
