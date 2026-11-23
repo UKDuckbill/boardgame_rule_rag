@@ -37,6 +37,35 @@
           "subtitle_concise": "지형+종족+궁전 조합 · 3단 파워 순환 · 책/혁신 타일 개발 (6라운드).",
           "subtitle_concise_en": "Terrain+Faction+Palace combo · 3-Bowl Power · Books & Innovations (6 rounds).",
           "linked_node_ids": ["aoi:mech:power_bowls", "aoi:mech:book_innovation"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_books",
+              "component_id": "aoi:comp:books",
+              "label": "4색 책 자원 (48개)",
+              "label_en": "Colored Books (48x)",
+              "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.36, "y": 0.42, "w": 0.14, "h": 0.10, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "4색 48개", "count_badge_en": "48x Books" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#0284C7", "short_label": "책 48개", "short_label_en": "Books", "quantity_label": "4색", "quantity_label_en": "4 Colors" }
+            },
+            {
+              "ref_id": "aoi_ref_innov_tiles",
+              "component_id": "aoi:comp:innovation_tiles",
+              "label": "혁신 타일 (18종 중 6장)",
+              "label_en": "Innovation Tiles (6 of 18)",
+              "source_bbox": { "page_index": 2, "x": 0.064, "y": 0.058, "w": 0.375, "h": 0.125, "blend_mode": "normal" },
+              "placement": { "x": 0.58, "y": 0.42, "w": 0.22, "h": 0.13, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#D97706", "short_label": "혁신 타일", "short_label_en": "Innovations", "quantity_label": "18종", "quantity_label_en": "18 Types" }
+            },
+            {
+              "ref_id": "aoi_ref_round_scores",
+              "component_id": "aoi:comp:round_score_tiles",
+              "label": "라운드 점수 타일 (6R)",
+              "label_en": "Round Score Tiles (6 Rounds)",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.824, "w": 0.422, "h": 0.064, "blend_mode": "normal" },
+              "placement": { "x": 0.47, "y": 0.59, "w": 0.26, "h": 0.10, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "6라운드", "count_badge_en": "6 Rounds" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "라운드 점수", "short_label_en": "Round Scores", "quantity_label": "6장", "quantity_label_en": "x6" }
+            }
+          ],
           "rulebook_page": 7
         }
       ]
@@ -50,49 +79,76 @@
       "steps": [
         {
           "step_id": "aoi_setup_23p",
-          "title": "1) 2~3인 지도면 & 공용 보드 세팅",
-          "title_en": "1) 1-3P Map Side & Shared Displays Setup",
+          "title": "1) 2~3인 지도면 & 공용 보드·턴 순서·타일 세팅",
+          "title_en": "1) 1-3P Map, Turn Order & Shared Displays Setup",
           "player_counts": [2, 3],
-          "subtitle_dense": "1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6~1라운드 점수 타일 6장을 놓고 6라운드 우측을 최종 점수 타일 1장으로 가립니다(R5-6 작업장 점수 타일 금지·동일 학문 3장 R1-5 몰림 금지·6R 건물 중복 금지). 책 행동 6장 중 3장을 뽑고, 자질 타일 12더미(각 4장)·무작위 혁신 6장·궁전 #17+인원수+1장·보너스 타일 인원수+3장·중립 건물을 배치합니다.",
-          "subtitle_dense_en": "Place the 1-3P map side (3P first games may use 3-5P). Place 6 Round Score tiles (R6->R1) and cover R6's Science Bonus with 1 Final Round Score tile (Workshop forbidden R5-6; no 3 same Discipline solely R1-5; no duplicate building on R6). Reveal 3 of 6 Book actions, 12 Competency stacks (x4), 6 Innovations, Palace #17 + players+1 Palaces, and Neutral buildings.",
-          "subtitle_concise": "1-3인 지도면 · 라운드6+최종1 · 책행동3 · 자질12스택 · 혁신6 · 궁전 #17+인원+1.",
-          "subtitle_concise_en": "1-3P map · 6 Round+Final · 3 Book actions · 12x4 Comp · 6 Inn · Palaces.",
+          "subtitle_dense": "1-3인용 축소 지도면을 놓습니다(3인 입문은 3-5인면도 가능). 6~1라운드 점수 타일 6장을 놓고 6라운드 우측을 최종 점수 타일 1장으로 가립니다(R5-6 작업장 점수 타일 금지·동일 학문 3장 R1-5 몰림 금지·6R 건물 중복 금지). 턴 순서 보드와 과학 보드를 옆에 두고, 책 행동 3/6장·자질 12더미(각 4장)·무작위 혁신 6장·궁전 #17+인원+1장·보너스 인원+3장·중립 건물을 배치합니다.",
+          "subtitle_dense_en": "Place the 1-3P map side (3P first games may use 3-5P). Place 6 Round Score tiles (R6->R1) and cover R6's Science Bonus with 1 non-matching Final Round Score tile (Workshop forbidden R5-6; no 3 same Discipline solely R1-5). Place the Turn Order & Science displays, reveal 3 of 6 Book actions, 12 Competency stacks (x4), 6 Innovations, Palace #17 + players+1 Palaces, players+3 Bonus tiles, and Neutral buildings.",
+          "subtitle_concise": "1-3인 지도면 · 턴 순서 보드 · 과학 4트랙 · 혁신/자질 · 궁전 #17+인원+1 · 보너스 인원+3.",
+          "subtitle_concise_en": "1-3P map · Turn Order · Science · Innovations/Comp · Palaces · Bonus tiles.",
           "linked_node_ids": ["aoi:setup:map_23p"],
           "overlay_refs": [
             {
               "ref_id": "aoi_ref_map_23p",
               "component_id": "aoi:comp:game_board",
-              "label": "메인 지형 보드 (1~3인면)",
-              "label_en": "Main Game Board (1-3P Side)",
-              "source_bbox": { "page_index": 1, "x": 0.070, "y": 0.078, "w": 0.458, "h": 0.216, "blend_mode": "normal" },
-              "placement": { "x": 0.39, "y": 0.50, "w": 0.26, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "1~3인면", "count_badge_en": "1-3P" },
+              "label": "메인 지형 보드",
+              "label_en": "Game Board",
+              "source_bbox": { "page_index": 1, "x": 0.065, "y": 0.075, "w": 0.468, "h": 0.222, "blend_mode": "normal" },
+              "placement": { "x": 0.365, "y": 0.44, "w": 0.185, "h": 0.25, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "1~3인면", "count_badge_en": "1-3P" },
               "fallback_icon": { "shape": "board", "color_hex": "#059669", "short_label": "지형 지도", "short_label_en": "Map Board", "quantity_label": "1~3인면", "quantity_label_en": "1-3P" }
+            },
+            {
+              "ref_id": "aoi_ref_turn_order",
+              "component_id": "aoi:comp:turn_order_display",
+              "label": "턴 순서",
+              "label_en": "Turn Order",
+              "source_bbox": { "page_index": 1, "x": 0.562, "y": 0.074, "w": 0.110, "h": 0.132, "blend_mode": "normal" },
+              "placement": { "x": 0.51, "y": 0.39, "w": 0.085, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "홀짝 R", "count_badge_en": "Odd/Even" },
+              "fallback_icon": { "shape": "board", "color_hex": "#9A3412", "short_label": "턴 순서", "short_label_en": "Turn Order", "quantity_label": "I~V", "quantity_label_en": "I-V" }
             },
             {
               "ref_id": "aoi_ref_science_23p",
               "component_id": "aoi:comp:science_board",
-              "label": "과학 트랙 보드 (4대 학문)",
-              "label_en": "Science Display (4 Disciplines)",
-              "source_bbox": { "page_index": 1, "x": 0.072, "y": 0.376, "w": 0.224, "h": 0.252, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.42, "w": 0.18, "h": 0.24, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학", "count_badge_en": "4 Tracks" },
+              "label": "과학 트랙 보드",
+              "label_en": "Science Display",
+              "source_bbox": { "page_index": 1, "x": 0.066, "y": 0.373, "w": 0.238, "h": 0.260, "blend_mode": "normal" },
+              "placement": { "x": 0.645, "y": 0.39, "w": 0.15, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학", "count_badge_en": "4 Tracks" },
               "fallback_icon": { "shape": "board", "color_hex": "#0284C7", "short_label": "과학 보드", "short_label_en": "Science", "quantity_label": "4트랙", "quantity_label_en": "4 Tracks" }
             },
             {
               "ref_id": "aoi_ref_innov_23p",
               "component_id": "aoi:comp:innovation_display",
-              "label": "혁신 & 자질 디스플레이",
-              "label_en": "Innovation & Competency Display",
-              "source_bbox": { "page_index": 1, "x": 0.066, "y": 0.805, "w": 0.232, "h": 0.094, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.64, "w": 0.19, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신6·자질12", "count_badge_en": "6 Inn / 12 Comp" },
-              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장", "quantity_label_en": "x6" }
+              "label": "혁신·자질 보드",
+              "label_en": "Innovations",
+              "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
+              "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신6·자질12", "count_badge_en": "6 Inn / 12 Comp" },
+              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장+12종", "quantity_label_en": "6+12" }
+            },
+            {
+              "ref_id": "aoi_ref_round_bonus",
+              "component_id": "aoi:comp:round_bonus_tiles",
+              "label": "라운드 보너스",
+              "label_en": "Round Bonus",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
+              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "인원+3", "quantity_label_en": "P+3" }
+            },
+            {
+              "ref_id": "aoi_ref_palace_tiles",
+              "component_id": "aoi:comp:palace_tiles",
+              "label": "궁전 타일",
+              "label_en": "Palaces",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
             },
             {
               "ref_id": "aoi_ref_player_23p",
               "component_id": "aoi:comp:planning_display",
               "label": "개인 기획 보드",
               "label_en": "Planning Display",
-              "source_bbox": { "page_index": 1, "x": 0.325, "y": 0.492, "w": 0.410, "h": 0.152, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.80, "w": 0.16, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
               "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "종족 조합", "quantity_label_en": "Combo" }
             }
           ],
@@ -100,49 +156,76 @@
         },
         {
           "step_id": "aoi_setup_45p",
-          "title": "1) 4~5인 풀 지도면 & 공용 보드 세팅",
-          "title_en": "1) 3-5P Full Map Side & Shared Displays Setup",
+          "title": "1) 4~5인 풀 지도면 & 공용 보드·턴 순서·타일 세팅",
+          "title_en": "1) 3-5P Full Map, Turn Order & Shared Displays Setup",
           "player_counts": [4, 5],
-          "subtitle_dense": "4~5인 게임에서는 3-5인용 풀 지도면을 놓습니다. 6~1라운드 점수 타일과 6라운드 최종 점수 타일, 책 행동 3장(6종 중 선택), 자질 12더미(각 4장), 혁신 타일 6장(인원수별 상단 비용 확장판 결합), 궁전 #17+인원수+1장, 보너스 타일 인원수+3장 및 중립 건물을 보드 옆에 둡니다.",
-          "subtitle_dense_en": "Place the full 3-5P map side. Reveal 6 Round Score tiles + 1 Final Round Score tile (respecting R5-6 Workshop & Discipline limits), 3 of 6 Book actions, 12 stacks of 4 Competency tiles, 6 Innovations (using 4P/5P expansion sections), Palace #17 + players+1 Palaces, players+3 Round Bonus tiles, and Neutral buildings.",
-          "subtitle_concise": "3-5인 풀 지도면 · 책행동3 · 자질12스택 · 혁신6 · 궁전 #17+인원+1.",
-          "subtitle_concise_en": "3-5P full map · 3 Book actions · 12x4 Comp · 6 Inn · Palaces.",
+          "subtitle_dense": "4~5인 게임에서는 3-5인용 풀 지도면을 놓습니다. 6~1라운드 점수 타일과 6라운드 최종 점수 타일, 턴 순서 보드와 과학 보드를 두고, 책 행동 3장(6종 중 선택)·자질 12더미(각 4장)·혁신 타일 6장(인원수 확장판 결합)·궁전 #17+인원수+1장·보너스 타일 인원수+3장 및 중립 건물을 배치합니다.",
+          "subtitle_dense_en": "Place the full 3-5P map side. Set up 6 Round Score tiles + 1 Final Round Score tile, Turn Order & Science displays, 3 of 6 Book actions, 12 Competency stacks (x4), 6 Innovations (using 4P/5P expansion sections), Palace #17 + players+1 Palaces, players+3 Round Bonus tiles, and Neutral buildings.",
+          "subtitle_concise": "3-5인 지도면 · 턴 순서 · 과학 4트랙 · 혁신/자질 · 궁전 #17+인원+1 · 보너스 인원+3.",
+          "subtitle_concise_en": "3-5P full map · Turn Order · Science · Innovations/Comp · Palaces · Bonus tiles.",
           "linked_node_ids": ["aoi:setup:map_45p"],
           "overlay_refs": [
             {
               "ref_id": "aoi_ref_map_45p",
               "component_id": "aoi:comp:game_board",
-              "label": "메인 지형 보드 (3~5인면)",
-              "label_en": "Main Game Board (3-5P Side)",
-              "source_bbox": { "page_index": 1, "x": 0.070, "y": 0.078, "w": 0.458, "h": 0.216, "blend_mode": "normal" },
-              "placement": { "x": 0.39, "y": 0.50, "w": 0.26, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "3~5인면", "count_badge_en": "3-5P" },
+              "label": "메인 지형 보드",
+              "label_en": "Game Board",
+              "source_bbox": { "page_index": 1, "x": 0.065, "y": 0.075, "w": 0.468, "h": 0.222, "blend_mode": "normal" },
+              "placement": { "x": 0.365, "y": 0.44, "w": 0.185, "h": 0.25, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "3~5인면", "count_badge_en": "3-5P" },
               "fallback_icon": { "shape": "board", "color_hex": "#059669", "short_label": "지형 지도", "short_label_en": "Map Board", "quantity_label": "3~5인면", "quantity_label_en": "3-5P" }
+            },
+            {
+              "ref_id": "aoi_ref_turn_order",
+              "component_id": "aoi:comp:turn_order_display",
+              "label": "턴 순서",
+              "label_en": "Turn Order",
+              "source_bbox": { "page_index": 1, "x": 0.562, "y": 0.074, "w": 0.110, "h": 0.132, "blend_mode": "normal" },
+              "placement": { "x": 0.51, "y": 0.39, "w": 0.085, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "홀짝 R", "count_badge_en": "Odd/Even" },
+              "fallback_icon": { "shape": "board", "color_hex": "#9A3412", "short_label": "턴 순서", "short_label_en": "Turn Order", "quantity_label": "I~V", "quantity_label_en": "I-V" }
             },
             {
               "ref_id": "aoi_ref_science_45p",
               "component_id": "aoi:comp:science_board",
-              "label": "과학 트랙 보드 (4대 학문)",
-              "label_en": "Science Display (4 Disciplines)",
-              "source_bbox": { "page_index": 1, "x": 0.072, "y": 0.376, "w": 0.224, "h": 0.252, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.42, "w": 0.18, "h": 0.24, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학", "count_badge_en": "4 Tracks" },
+              "label": "과학 트랙 보드",
+              "label_en": "Science Display",
+              "source_bbox": { "page_index": 1, "x": 0.066, "y": 0.373, "w": 0.238, "h": 0.260, "blend_mode": "normal" },
+              "placement": { "x": 0.645, "y": 0.39, "w": 0.15, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "4대 과학", "count_badge_en": "4 Tracks" },
               "fallback_icon": { "shape": "board", "color_hex": "#0284C7", "short_label": "과학 보드", "short_label_en": "Science", "quantity_label": "4트랙", "quantity_label_en": "4 Tracks" }
             },
             {
               "ref_id": "aoi_ref_innov_45p",
               "component_id": "aoi:comp:innovation_display",
-              "label": "혁신 & 자질 디스플레이",
-              "label_en": "Innovation & Competency Display",
-              "source_bbox": { "page_index": 1, "x": 0.066, "y": 0.805, "w": 0.232, "h": 0.094, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.64, "w": 0.19, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
-              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장", "quantity_label_en": "x6" }
+              "label": "혁신·자질 보드",
+              "label_en": "Innovations",
+              "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
+              "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
+              "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장+12종", "quantity_label_en": "6+12" }
+            },
+            {
+              "ref_id": "aoi_ref_round_bonus",
+              "component_id": "aoi:comp:round_bonus_tiles",
+              "label": "라운드 보너스",
+              "label_en": "Round Bonus",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
+              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "인원+3", "quantity_label_en": "P+3" }
+            },
+            {
+              "ref_id": "aoi_ref_palace_tiles",
+              "component_id": "aoi:comp:palace_tiles",
+              "label": "궁전 타일",
+              "label_en": "Palaces",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
             },
             {
               "ref_id": "aoi_ref_player_45p",
               "component_id": "aoi:comp:planning_display",
               "label": "개인 기획 보드",
               "label_en": "Planning Display",
-              "source_bbox": { "page_index": 1, "x": 0.325, "y": 0.492, "w": 0.410, "h": 0.152, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.80, "w": 0.16, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "종족+궁전", "count_badge_en": "Faction+Palace" },
               "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "종족 조합", "quantity_label_en": "Combo" }
             }
           ],
@@ -157,6 +240,26 @@
           "subtitle_concise": "표준: 7세트 중 선 오른쪽부터 반시계 선택 · 변형: 시계 3바퀴(지형/종족/궁전) + 반시계 보너스.",
           "subtitle_concise_en": "Standard: counterclockwise sets · Variant: 3 clockwise rounds (Terrain/Faction/Palace) + Bonus.",
           "linked_node_ids": ["aoi:setup:draft_distribution"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_factions",
+              "component_id": "aoi:comp:factions",
+              "label": "종족 타일 (12종)",
+              "label_en": "12 Different Factions",
+              "source_bbox": { "page_index": 1, "x": 0.588, "y": 0.224, "w": 0.355, "h": 0.186, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "종족 드래프트", "count_badge_en": "Factions" },
+              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "종족 12종", "short_label_en": "Factions", "quantity_label": "N+1장", "quantity_label_en": "P+1" }
+            },
+            {
+              "ref_id": "aoi_ref_planning_cards",
+              "component_id": "aoi:comp:planning_cards",
+              "label": "기획 보드 카드 (7종)",
+              "label_en": "7 Planning Display Cards",
+              "source_bbox": { "page_index": 1, "x": 0.749, "y": 0.558, "w": 0.188, "h": 0.068, "blend_mode": "normal" },
+              "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "지형 카드", "count_badge_en": "Display Cards" },
+              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "기획 카드", "short_label_en": "Cards", "quantity_label": "6~7장", "quantity_label_en": "6-7" }
+            }
+          ],
           "action_arrows": [
             {
               "from_zone": "supply",
@@ -179,13 +282,22 @@
           "linked_node_ids": ["aoi:setup:two_player_dummy", "aoi:exc:two_player_dummy_scoring"],
           "overlay_refs": [
             {
-              "ref_id": "aoi_ref_2p_dummy",
-              "component_id": "aoi:comp:dummy_faction",
-              "label": "2인 가상 세력 (학자·상태 마커)",
-              "label_en": "2P Non-Player Faction (4 Scholars + Markers)",
-              "source_bbox": { "page_index": 18, "x": 0.080, "y": 0.360, "w": 0.420, "h": 0.280, "blend_mode": "normal" },
-              "placement": { "x": 0.84, "y": 0.28, "w": 0.14, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "2인 더미", "count_badge_en": "2P Dummy" },
-              "fallback_icon": { "shape": "meeple", "color_hex": "#475569", "short_label": "가상 세력", "short_label_en": "Dummy", "quantity_label": "Lv.2 시작", "quantity_label_en": "Start Lv.2" }
+              "ref_id": "aoi_ref_area_2p",
+              "component_id": "aoi:comp:area_2p_tiles",
+              "label": "2인 영역 점수 타일 (4장 중 1장)",
+              "label_en": "2P Area Score Tiles (1 of 4)",
+              "source_bbox": { "page_index": 1, "x": 0.812, "y": 0.674, "w": 0.135, "h": 0.056, "blend_mode": "normal" },
+              "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "6R 공개", "count_badge_en": "Reveal R6" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#475569", "short_label": "영역 타일", "short_label_en": "Area Tile", "quantity_label": "12~15", "quantity_label_en": "12-15" }
+            },
+            {
+              "ref_id": "aoi_ref_scholars_bridges",
+              "component_id": "aoi:comp:scholars_and_bridges",
+              "label": "더미 학자 4개 & 상태 마커 4개",
+              "label_en": "4 Dummy Scholars & Status Markers",
+              "source_bbox": { "page_index": 2, "x": 0.502, "y": 0.338, "w": 0.360, "h": 0.088, "blend_mode": "normal" },
+              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "트랙 Lv.2", "count_badge_en": "Track Lv.2" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#334155", "short_label": "더미 말", "short_label_en": "Dummy Bits", "quantity_label": "4+4", "quantity_label_en": "4+4" }
             }
           ],
           "action_arrows": [
@@ -207,7 +319,27 @@
           "subtitle_concise": "건물·궁전임시·12파워(5/7, 숲4/8, 늪3/9)·우상단 시작 자원(종족+보드) 수령 · 20승점.",
           "subtitle_concise_en": "Buildings, 12 Power (5/7, Forest 4/8, Swamp 3/9), top-right Faction+Display starting resources & 20 VP.",
           "linked_node_ids": ["aoi:setup:personal_board", "aoi:exc:faction_setup_exceptions", "aoi:mech:power_bowls"],
-          "camera_focus": { "target_zone": "player_1", "zoom": 2.1, "dim_others": true },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_coins_x",
+              "component_id": "aoi:comp:coins_tokens",
+              "label": "시작 코인·승점(20)·X-토큰",
+              "label_en": "Coins, VP Tokens & X-Tokens",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.358, "w": 0.395, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "시작 자원", "count_badge_en": "Resources" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "코인/토큰", "short_label_en": "Coins/X", "quantity_label": "시작 지급", "quantity_label_en": "Starting" }
+            },
+            {
+              "ref_id": "aoi_ref_scholars_bridges",
+              "component_id": "aoi:comp:scholars_and_bridges",
+              "label": "학자 7명 & 다리 3개 (개인 공급처)",
+              "label_en": "7 Scholars & 3 Bridges (Supply)",
+              "source_bbox": { "page_index": 2, "x": 0.502, "y": 0.338, "w": 0.360, "h": 0.088, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "학자7·다리3", "count_badge_en": "7S / 3B" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#0F766E", "short_label": "학자/다리", "short_label_en": "Scholars/Br", "quantity_label": "7 / 3", "quantity_label_en": "7 / 3" }
+            }
+          ],
+          "camera_focus": { "target_zone": "player_1", "zoom": 2.0, "dim_others": true },
           "rulebook_page": 6
         },
         {
@@ -219,6 +351,26 @@
           "subtitle_concise": "선→끝(1채) 후 끝→선 역순(2번째) 배치 · Desert 1삽 / Monks 대학 / Omar 타워 예외.",
           "subtitle_concise_en": "Snake-order 2 Workshops (1st->last, last->1st) · Desert/Monks/Omar/Inventors exceptions.",
           "linked_node_ids": ["aoi:setup:starting_workshops", "aoi:exc:faction_setup_exceptions"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_workshops",
+              "component_id": "aoi:comp:workshops",
+              "label": "색상별 작업장 (초기 2채 배치)",
+              "label_en": "Workshops (Place 2 in Snake Order)",
+              "source_bbox": { "page_index": 2, "x": 0.502, "y": 0.070, "w": 0.392, "h": 0.036, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "초기 2채", "count_badge_en": "2 Workshops" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#2563EB", "short_label": "작업장", "short_label_en": "Workshops", "quantity_label": "9개", "quantity_label_en": "x9" }
+            },
+            {
+              "ref_id": "aoi_ref_neutral_buildings",
+              "component_id": "aoi:comp:neutral_buildings",
+              "label": "공급처 (도구·파워·중립 타워/건물)",
+              "label_en": "General Supply (Tools, Power & Neutral)",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.442, "w": 0.405, "h": 0.118, "blend_mode": "normal" },
+              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "공용 공급", "count_badge_en": "Supply" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#64748B", "short_label": "공용 공급처", "short_label_en": "Supply", "quantity_label": "중립/도구", "quantity_label_en": "Neutral" }
+            }
+          ],
           "action_arrows": [
             {
               "from_zone": "player_1",
@@ -247,7 +399,18 @@
           "subtitle_concise": "노출된 손 아이콘·과학 9+ 수입 수령 → 파워는 1→2→3 그릇 순차 이동.",
           "subtitle_concise_en": "Collect uncovered hand & Lv.9+ incomes -> cycle Power Bowl I->II->III.",
           "linked_node_ids": ["aoi:mech:power_bowls"],
-          "camera_focus": { "target_zone": "player_1", "zoom": 2.2, "dim_others": true },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_coins_x",
+              "component_id": "aoi:comp:coins_tokens",
+              "label": "수입 자원 (코인·승점)",
+              "label_en": "Income Coins & Tokens",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.358, "w": 0.395, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "Phase I", "count_badge_en": "Phase I" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "수입 코인", "short_label_en": "Income", "quantity_label": "Phase I", "quantity_label_en": "Phase I" }
+            }
+          ],
+          "camera_focus": { "target_zone": "player_1", "zoom": 2.0, "dim_others": true },
           "rulebook_page": 10
         },
         {
@@ -259,6 +422,17 @@
           "subtitle_concise": "턴당 1액션 교대 → 패스 시 기존 타일 반납·새 타일(+코인) 교체 & 홀짝 턴순서 이동.",
           "subtitle_concise_en": "1 action/turn -> Pass swaps Bonus tile (+Coins) & sets odd/even Turn Order (R6 skips 2-4).",
           "linked_node_ids": ["aoi:mech:power_book_actions", "aoi:ruling:pass_must_swap_bonus", "aoi:exc:phase3_round6_skip"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_round_bonus",
+              "component_id": "aoi:comp:round_bonus_tiles",
+              "label": "라운드 보너스",
+              "label_en": "Round Bonus",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
+              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "교체 필수", "count_badge_en": "Must Swap" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "교체", "quantity_label_en": "Swap" }
+            }
+          ],
           "action_arrows": [
             {
               "from_zone": "player_1",
@@ -287,6 +461,17 @@
           "subtitle_concise": "사정거리 내 삽(기본 도구3)으로 개간 → 모든 삽 사용 후 작업장(도구1+돈2) 건설.",
           "subtitle_concise_en": "Spend all Spades (3 Tools base) within Reach -> build 1 Workshop (1 Tool + 2 Coins).",
           "linked_node_ids": ["aoi:mech:terraform_build", "aoi:ruling:spades_before_workshop"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_workshops",
+              "component_id": "aoi:comp:workshops",
+              "label": "작업장 기물 (도구 1 + 코인 2)",
+              "label_en": "Workshops (1 Tool + 2 Coins)",
+              "source_bbox": { "page_index": 2, "x": 0.502, "y": 0.070, "w": 0.392, "h": 0.036, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "삽 먼저!", "count_badge_en": "Spades 1st" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#2563EB", "short_label": "작업장", "short_label_en": "Workshop", "quantity_label": "도구1+2원", "quantity_label_en": "1T+2C" }
+            }
+          ],
           "action_arrows": [
             {
               "from_zone": "player_1",
@@ -306,6 +491,17 @@
           "subtitle_concise": "길드(상대 인접 시 돈3 할인) · 궁전(고유능력) · 학교/대학(중복불가 자질=3과학/책).",
           "subtitle_concise_en": "Guild (3 Coins near opponent) · Palace · School/Uni (Competency = 3 Science/Books).",
           "linked_node_ids": ["aoi:mech:building_upgrades", "aoi:exc:adjacent_guild_discount"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_palace_tiles",
+              "component_id": "aoi:comp:palace_tiles",
+              "label": "궁전 타일",
+              "label_en": "Palaces",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "고유 능력", "count_badge_en": "Palace" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "선택", "quantity_label_en": "Pick 1" }
+            }
+          ],
           "rulebook_page": 13
         },
         {
@@ -324,7 +520,27 @@
             "aoi:mech:found_city",
             "aoi:ruling:university_monument_city"
           ],
-          "camera_focus": { "target_zone": "center", "zoom": 1.55, "dim_others": false },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_city_tiles",
+              "component_id": "aoi:comp:city_tiles",
+              "label": "도시 타일 21개 (7종 + 열쇠)",
+              "label_en": "21 City Tiles (7 Types + Key)",
+              "source_bbox": { "page_index": 1, "x": 0.354, "y": 0.367, "w": 0.215, "h": 0.056, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "열쇠 1개", "count_badge_en": "+1 Key" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#CA8A04", "short_label": "도시 타일", "short_label_en": "City Tiles", "quantity_label": "7종 21장", "quantity_label_en": "7 Types" }
+            },
+            {
+              "ref_id": "aoi_ref_neutral_buildings",
+              "component_id": "aoi:comp:neutral_buildings",
+              "label": "중립 건물 · 부속건물(Annex) · 도구",
+              "label_en": "Neutral Buildings, Annexes & Tools",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.442, "w": 0.405, "h": 0.118, "blend_mode": "normal" },
+              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "중립/부속", "count_badge_en": "Neutral" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#64748B", "short_label": "중립 건물", "short_label_en": "Neutral", "quantity_label": "즉시 배치", "quantity_label_en": "Immediate" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
           "rulebook_page": 9
         },
         {
@@ -342,7 +558,27 @@
             "aoi:mech:send_scholar",
             "aoi:exc:city_key_level8"
           ],
-          "camera_focus": { "target_zone": "center", "zoom": 1.55, "dim_others": false },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_innov_tiles",
+              "component_id": "aoi:comp:innovation_tiles",
+              "label": "혁신 타일 (5책 + 궁전 미건설 시 +5원)",
+              "label_en": "Innovations (5+ Books & +5C w/o Palace)",
+              "source_bbox": { "page_index": 2, "x": 0.064, "y": 0.058, "w": 0.375, "h": 0.125, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "최대 3개", "count_badge_en": "Max 3" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#D97706", "short_label": "혁신 타일", "short_label_en": "Innovations", "quantity_label": "5책+", "quantity_label_en": "5+ Books" }
+            },
+            {
+              "ref_id": "aoi_ref_scholars_bridges",
+              "component_id": "aoi:comp:scholars_and_bridges",
+              "label": "학자 파견 (3/2칸 또는 반환 +1)",
+              "label_en": "Send Scholars (3/2 or Supply +1)",
+              "source_bbox": { "page_index": 2, "x": 0.502, "y": 0.338, "w": 0.360, "h": 0.088, "blend_mode": "normal" },
+              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "Lv.8 열쇠", "count_badge_en": "Key Lv.8+" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#0F766E", "short_label": "학자 7명", "short_label_en": "Scholars", "quantity_label": "3/2/+1", "quantity_label_en": "3/2/+1" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
           "rulebook_page": 14
         },
         {
@@ -354,6 +590,26 @@
           "subtitle_concise": "파워6·책3(X-토큰 선점) · 개인 특수 행동 · 턴 중 2그릇 소각 & 자유 자원 변환.",
           "subtitle_concise_en": "6 Power / 3 Book octagons (X-token) · Special actions · Free Burn & Conversions on turn.",
           "linked_node_ids": ["aoi:mech:power_book_actions", "aoi:ruling:bowl3_burn_power"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_book_actions",
+              "component_id": "aoi:comp:book_actions",
+              "label": "책 행동 타일 (6종 중 3장)",
+              "label_en": "Book Action Tiles (3 of 6)",
+              "source_bbox": { "page_index": 1, "x": 0.065, "y": 0.313, "w": 0.468, "h": 0.032, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "X-토큰 1회", "count_badge_en": "X-Token" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#EA580C", "short_label": "책 행동", "short_label_en": "Book Acts", "quantity_label": "3장", "quantity_label_en": "x3" }
+            },
+            {
+              "ref_id": "aoi_ref_books",
+              "component_id": "aoi:comp:books",
+              "label": "책 & 자유 자원 변환",
+              "label_en": "Books & Resource Conversions",
+              "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "자유 변환", "count_badge_en": "Convert" },
+              "fallback_icon": { "shape": "token", "color_hex": "#0284C7", "short_label": "자유 변환", "short_label_en": "Convert", "quantity_label": "소각/환전", "quantity_label_en": "Burn/Swap" }
+            }
+          ],
           "rulebook_page": 15
         }
       ]
@@ -374,7 +630,27 @@
           "subtitle_concise": "1~5R: 과학보너스(삽 작업장불가)→X제거→빈보너스+1원→앞면공개→점수타일뒤집기 · 6R 생략.",
           "subtitle_concise_en": "R1-5: Bonus(no Workshop)->clear X->+1Coin on 3 tiles->flip Bonus->flip Score; skip R6.",
           "linked_node_ids": ["aoi:mech:phase3_cleanup", "aoi:exc:phase3_round6_skip", "aoi:exc:two_player_dummy_scoring"],
-          "camera_focus": { "target_zone": "center", "zoom": 1.55, "dim_others": false },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_round_scores",
+              "component_id": "aoi:comp:round_score_tiles",
+              "label": "라운드 점수 타일 (과학 보너스 & 뒤집기)",
+              "label_en": "Round Score Tiles (Science Bonus & Flip)",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.824, "w": 0.422, "h": 0.064, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "R1~5만", "count_badge_en": "R1-5 Only" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "과학 보너스", "short_label_en": "Bonus", "quantity_label": "5단계", "quantity_label_en": "5 Steps" }
+            },
+            {
+              "ref_id": "aoi_ref_coins_x",
+              "component_id": "aoi:comp:coins_tokens",
+              "label": "X-토큰 제거 & 빈 보너스 타일 +1코인",
+              "label_en": "Clear X-Tokens & +1 Coin on Unclaimed",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.358, "w": 0.395, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "+1코인 누적", "count_badge_en": "+1 Coin" },
+              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "X제거/코인", "short_label_en": "X / +1C", "quantity_label": "정리", "quantity_label_en": "Prep" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
           "rulebook_page": 17
         }
       ]
@@ -395,7 +671,18 @@
           "subtitle_concise": "영역(항해 포함) 18/12/6점 + 과학 4종 각 8/4/2점(0레벨=0점) + 5원=1점 (동점 공동우승).",
           "subtitle_concise_en": "Area (with Reach) 18/12/6 VP + each Science 8/4/2 VP (Lv.0=0) + 5 Coins=1 VP.",
           "linked_node_ids": ["aoi:mech:end_scoring"],
-          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_final_scores",
+              "component_id": "aoi:comp:final_round_scores",
+              "label": "최종 라운드 점수 타일 (6R)",
+              "label_en": "Final Round Score Tiles (R6)",
+              "source_bbox": { "page_index": 1, "x": 0.752, "y": 0.828, "w": 0.168, "h": 0.045, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "18/12/6", "count_badge_en": "18/12/6" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#1D4ED8", "short_label": "최종 점수", "short_label_en": "Final VP", "quantity_label": "8/4/2·5:1", "quantity_label_en": "8/4/2" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.45, "dim_others": false },
           "rulebook_page": 18
         },
         {
@@ -408,11 +695,22 @@
           "subtitle_concise": "영역 타일 건물 수·과학 레벨에 2인 더미를 포함해 18/12/6 및 8/4/2 순위 배분.",
           "subtitle_concise_en": "Include 2P Dummy's Area tile count & Science Levels when awarding 18/12/6 and 8/4/2 VP.",
           "linked_node_ids": ["aoi:exc:two_player_dummy_scoring", "aoi:mech:end_scoring"],
-          "camera_focus": { "target_ref_id": "aoi_ref_2p_dummy", "zoom": 2.0, "dim_others": false },
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_area_2p",
+              "component_id": "aoi:comp:area_2p_tiles",
+              "label": "2인 영역 점수 타일 (더미 건물 수)",
+              "label_en": "2P Area Score Tile (Dummy Buildings)",
+              "source_bbox": { "page_index": 1, "x": 0.812, "y": 0.674, "w": 0.135, "h": 0.056, "blend_mode": "normal" },
+              "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "12~15채", "count_badge_en": "12-15 Bldgs" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#475569", "short_label": "더미 영역", "short_label_en": "Dummy Area", "quantity_label": "12~15", "quantity_label_en": "12-15" }
+            }
+          ],
+          "camera_focus": { "target_ref_id": "aoi_ref_area_2p", "zoom": 1.85, "dim_others": false },
           "rulebook_page": 19
         }
       ]
     }
   ],
-  "recipe_version": "2.1.0"
+  "recipe_version": "2.2.0"
 }
