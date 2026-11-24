@@ -21,9 +21,15 @@ _GLOSSARY_KEYWORDS = (
 
 _CHAPTER_KEYWORDS: tuple[tuple[ChapterId, tuple[str, ...]], ...] = (
     (ChapterId.SETUP, ("setup", "preparation", "game setup", "준비", "세팅", "배치")),
-    (ChapterId.ROUND_FLOW, ("round", "turn", "phase", "flow", "라운드", "차례", "단계", "진행")),
+    (
+        ChapterId.CORE_CONCEPTS,
+        ("concept", "concepts", "general concept", "key rule", "기본 개념", "핵심 개념", "용어"),
+    ),
+    (
+        ChapterId.ROUND_FLOW,
+        ("round", "turn", "phase", "flow", "cleanup", "upkeep", "라운드", "차례", "진행", "정리"),
+    ),
     (ChapterId.CORE_ACTIONS, ("action", "actions", "move", "build", "take", "행동", "액션")),
-    (ChapterId.CLEANUP, ("cleanup", "upkeep", "clean-up", "정리", "유지")),
     (ChapterId.END_GAME, ("end of game", "game end", "scoring", "final", "종료", "점수 계산")),
     (ChapterId.OVERVIEW, ("overview", "contents", "components", "goal", "개요", "목표", "구성물")),
 )

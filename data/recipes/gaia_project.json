@@ -131,9 +131,24 @@
       ]
     },
     {
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "summary": "3단 파워 순환계, 접근 거리/QIC 부스트, 연방 구축(파워 7+) 기본 원리를 먼저 잡습니다.",
+      "steps": [
+        {
+          "step_id": "gp_concept_1",
+          "title": "3단 파워 순환계 · 접근 거리 · 연방(파워 7+)",
+          "subtitle_dense": "파워를 얻을 때는 1→2그릇부터 옮긴 뒤 1그릇이 비어야 2→3그릇으로 올라갑니다. 내 행성에서 항해 거리 내 행성에만 건설할 수 있으며(QIC 1개로 +2), 파워 가치 합 7 이상 건물들을 위성으로 연결해 연방을 세웁니다.",
+          "subtitle_concise": "1→2→3 파워 순환 · 항해 거리(+QIC) · 파워 7+ 위성 연결=연방.",
+          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:federation"],
+          "rulebook_page": 8
+        }
+      ]
+    },
+    {
       "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "summary": "수입 → 가이아 단계(차원 변형 행성 가이아화 & 파워 복귀) → 행동 단계 → 정리 순으로 진행합니다.",
+      "title": "4. 라운드 진행",
+      "summary": "수입 → 가이아 단계 → 행동 단계(패스) → 라운드 마무리(정리) 4단계 흐름입니다.",
       "steps": [
         {
           "step_id": "gp_rf_1",
@@ -143,13 +158,21 @@
           "linked_node_ids": ["gp:mech:gaia_forming", "gp:exc:terrans_gaia_bowl2"],
           "camera_focus": { "target_zone": "player_1", "zoom": 2.3, "dim_others": true },
           "rulebook_page": 10
+        },
+        {
+          "step_id": "gp_cl_1",
+          "title": "4단계 라운드 마무리: 부스터 교체 및 토큰 회수",
+          "subtitle_dense": "사용한 파워·QIC 액션 칸과 종족 보드의 8각 액션 토큰을 치우고, 지난 라운드 점수 타일을 뒤집습니다. 패스 순서대로 다음 라운드 부스터를 교체합니다.",
+          "subtitle_concise": "파워/QIC 액션 마커 초기화 · 라운드 타일 뒤집기 · 부스터 교체.",
+          "linked_node_ids": ["gp:mech:power_bowls"],
+          "rulebook_page": 16
         }
       ]
     },
     {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "summary": "거리 계산과 QIC 부스트, 2인 거리 2 이내 수동 파워 충전(파워 리치)이 핵심입니다.",
+      "title": "5. 세부 행동",
+      "summary": "행성 개척(항해+QIC)과 연방 구축, 연구 트랙 및 건물 업그레이드를 다룹니다.",
       "steps": [
         {
           "step_id": "gp_act_1",
@@ -176,23 +199,8 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "summary": "라운드 점수 타일을 뒤집고, 패스 순서대로 다음 라운드 부스터를 교체합니다.",
-      "steps": [
-        {
-          "step_id": "gp_cl_1",
-          "title": "부스터 교체 및 행동 토큰 회수",
-          "subtitle_dense": "사용한 파워·QIC 액션 칸과 종족 보드의 8각 액션 토큰을 치우고, 지난 라운드 점수 타일을 뒤집습니다.",
-          "subtitle_concise": "파워/QIC 액션 마커 초기화 및 라운드 타일 종료.",
-          "linked_node_ids": ["gp:mech:power_bowls"],
-          "rulebook_page": 16
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
+      "title": "6. 잔룰 & 게임 종료",
       "summary": "6라운드 종료 후 2장의 최종 점수 타일 순위 점수 + 기술 트랙(3단계 이상) + 남은 자원 점수를 합산합니다.",
       "steps": [
         {

@@ -85,7 +85,9 @@ test.describe("Boardgame Assistant E2E", () => {
     await page.getByRole("button", { name: /다음/ }).click();
     await expect(page.getByRole("button", { name: "종족 보드", exact: true })).toBeVisible();
 
-    // Move to Round Flow (Gaia Phase) -> automatic step camera_focus zooms to 2.3x
+    // Move through Core Concepts (3. 기본 개념) -> Round Flow (Gaia Phase) -> zooms to 2.3x
+    await page.getByRole("button", { name: /다음/ }).click();
+    await expect(page.getByText(/파워를 얻을 때는 1→2그릇부터/)).toBeVisible();
     await page.getByRole("button", { name: /다음/ }).click();
     await expect(page.getByText(/줌 2\.3x/)).toBeVisible();
 

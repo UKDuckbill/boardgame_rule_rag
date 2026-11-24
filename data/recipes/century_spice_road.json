@@ -128,9 +128,24 @@
       ]
     },
     {
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "summary": "향신료 4단계 가치 서열(노랑→빨강→초록→갈색)과 개인 캐러밴 10개 한도를 먼저 파악합니다.",
+      "steps": [
+        {
+          "step_id": "cen_concept_1",
+          "title": "향신료 4단계 가치 & 캐러밴 10큐브 한도",
+          "subtitle_dense": "향신료는 노랑(1) < 빨강(2) < 초록(3) < 갈색(4) 순으로 가치가 오릅니다. 개인 캐러밴에는 최대 10개의 향신료 큐브만 보관할 수 있으며 초과분은 턴 끝에 반납해야 합니다.",
+          "subtitle_concise": "노랑→빨강→초록→갈색 가치 서열 · 캐러밴 최대 10큐브 제한.",
+          "linked_node_ids": ["cen:mech:spice_upgrade", "cen:exc:caravan_limit_ten"],
+          "rulebook_page": 1
+        }
+      ]
+    },
+    {
       "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "summary": "턴마다 [플레이 / 획득 / 휴식 / 주장] 중 한 가지 행동을 선택합니다.",
+      "title": "4. 라운드 진행",
+      "summary": "턴마다 [플레이 / 획득 / 휴식 / 주장] 1가지 실행 후 캐러밴 10개 한도와 시장 빈칸을 정리합니다.",
       "steps": [
         {
           "step_id": "cen_rf_1",
@@ -139,13 +154,21 @@
           "subtitle_concise": "플레이 / 상인 획득 / 휴식(회수) / 승점 카드 주장 중 택 1.",
           "linked_node_ids": ["cen:mech:merchant_play", "cen:mech:rest_recover"],
           "rulebook_page": 1
+        },
+        {
+          "step_id": "cen_cl_1",
+          "title": "턴 마무리: 캐러밴 10개 한도 & 시장 밀기",
+          "subtitle_dense": "액션이 끝난 뒤 시장을 왼쪽으로 밀어 빈칸을 채우고, 캐러밴에 10개를 넘는 큐브가 있으면 10개가 남을 때까지 원하는 색의 큐브를 공용 공급처로 되돌립니다.",
+          "subtitle_concise": "턴 종료 시 시장 보충 & 캐러밴 10개 초과분 자유 선택 반납.",
+          "linked_node_ids": ["cen:exc:caravan_limit_ten"],
+          "rulebook_page": 2
         }
       ]
     },
     {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "summary": "시장 카드 건너뛰기 비용 배치와 업그레이드 카드의 다단계 변환이 핵심입니다.",
+      "title": "5. 세부 행동",
+      "summary": "시장 카드 건너뛰기 비용 배치와 업그레이드 카드의 다단계 변환을 상세히 다룹니다.",
       "steps": [
         {
           "step_id": "cen_act_acquire",
@@ -166,23 +189,8 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "summary": "캐러밴 10개 한도를 초과한 큐브를 정리하고, 시장을 왼쪽으로 밀어 빈칸을 채웁니다.",
-      "steps": [
-        {
-          "step_id": "cen_cl_1",
-          "title": "캐러밴 10개 한도 정리",
-          "subtitle_dense": "액션이 끝난 뒤 캐러밴에 10개를 넘는 큐브가 있으면 10개가 남을 때까지 원하는 색의 큐브를 공용 공급처로 되돌립니다.",
-          "subtitle_concise": "턴 종료 시 캐러밴 큐브 10개 초과분 자유 선택 반납.",
-          "linked_node_ids": ["cen:exc:caravan_limit_ten"],
-          "rulebook_page": 2
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
+      "title": "6. 잔룰 & 게임 종료",
       "summary": "승점 카드 점수 + 금·은화 보너스 + 남은 비노랑 큐브 점수를 합산합니다.",
       "steps": [
         {

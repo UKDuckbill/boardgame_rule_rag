@@ -427,20 +427,93 @@
       ]
     },
     {
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "title_en": "3. Core Concepts",
+      "summary": "행동을 배우기 전, 인접·사정거리(Reach)·다리·도시 성립, 3단 권능 순환·충전(리치) 및 자유 자원 변환 원리를 먼저 익힙니다.",
+      "summary_en": "Before diving into actions, learn Adjacency vs Reach, Bridges/Annexes/Cities, 3-Bowl Power Cycling & Leech, and Free Resource Conversions.",
+      "steps": [
+        {
+          "step_id": "aoi_concept_reach_city",
+          "title": "기본 개념 1: 인접·사정거리(Reach) · 다리 · 별관 · 도시(열쇠)",
+          "title_en": "Concept 1: Adjacency, Reach, Bridges, Annexes & Cities",
+          "subtitle_dense": "육각변이 맞닿거나 다리(3파워, 한쪽에 내 건물 필요)로 연결된 칸만 '직접 인접'이며(길드 할인·도시 연결 인정), 강을 건너는 운항 수치는 '사정거리(Reach)'로만 인정됩니다. 기존 도시에 속하지 않은 직접 인접 건물 4채(대학 포함 3채, 중립 기념비 포함 2채)+파워 합 7 이상이면 즉시 도시(점수+보너스+열쇠 1개)가 성립합니다(별관 Annex는 1액션으로 기존 건물에 붙여 파워+1 & 도시 2채로 계산, Build 미간주).",
+          "subtitle_dense_en": "Shared hex edges and Bridges (3 Power, anchored by your building) grant direct Adjacency (counts for Guild discount and Cities), whereas river Sailing counts only as Reach. Group >=4 non-city adjacent buildings (3 with University, 2 with Monument) totaling >=7 Power to found a City (+VP, bonus & 1 Key); Annexes add +1 Power and count as 2 buildings toward a City.",
+          "subtitle_concise": "직접인접(다리 포함) vs 사정거리(운항) · 도시=인접4(대학3/기념비2)+파워7→열쇠1 · 별관=2채 계산.",
+          "subtitle_concise_en": "Direct Adjacency (w/ Bridges) vs Reach (Sailing) · City=4(3 Uni/2 Mon)+7P->Key · Annex=2 bldgs.",
+          "linked_node_ids": [
+            "aoi:mech:bridges_neutral_buildings",
+            "aoi:ruling:neutral_building_timing",
+            "aoi:mech:found_city",
+            "aoi:ruling:university_monument_city"
+          ],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_city_tiles",
+              "component_id": "aoi:comp:city_tiles",
+              "label": "도시 타일 21개 (7종 + 열쇠)",
+              "label_en": "21 City Tiles (7 Types + Key)",
+              "source_bbox": { "page_index": 1, "x": 0.354, "y": 0.367, "w": 0.215, "h": 0.056, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "열쇠 1개", "count_badge_en": "+1 Key" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#CA8A04", "short_label": "도시 타일", "short_label_en": "City Tiles", "quantity_label": "7종 21장", "quantity_label_en": "7 Types" }
+            },
+            {
+              "ref_id": "aoi_ref_neutral_buildings",
+              "component_id": "aoi:comp:neutral_buildings",
+              "label": "중립 건물 · 별관(Annex) · 도구",
+              "label_en": "Neutral Buildings, Annexes & Tools",
+              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.442, "w": 0.405, "h": 0.118, "blend_mode": "normal" },
+              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "중립/별관", "count_badge_en": "Neutral" },
+              "fallback_icon": { "shape": "meeple", "color_hex": "#64748B", "short_label": "중립 건물", "short_label_en": "Neutral", "quantity_label": "즉시 배치", "quantity_label_en": "Immediate" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.45, "dim_others": false },
+          "rulebook_page": 8
+        },
+        {
+          "step_id": "aoi_concept_power_conversions",
+          "title": "기본 개념 2: 3단 권능 순환 · 충전(리치) · 소각 & 자유 변환",
+          "title_en": "Concept 2: 3-Bowl Power Cycle, Leech & Free Conversions",
+          "subtitle_dense": "파워 획득 시 반드시 1→2그릇을 먼저 비운 뒤에만 2→3그릇으로 올립니다. 상대가 내 옆에 건설·개량하면 인접 내 건물 파워 합만큼 충전(1파워 무료, 초과분은 충전량-1 승점 지불; 3그릇 가득/0점 바닥 예외)할지 선택합니다. 자기 턴 행동 전후 언제든 2그릇 2개→1개 소각+1개 이동(파워 소각), 5P→학자/책, 3P→도구, 1P→1원, 학자→도구, 도구/책→1원으로 자유 변환할 수 있습니다.",
+          "subtitle_dense_en": "When gaining Power, always move Bowl I -> II until Bowl I is empty before moving Bowl II -> III. When opponents build/upgrade adjacent to you, accept Power equal to adjacent building Power (1 free, pay gained-1 VP; bounded by Bowl III cap or 0 VP) or decline. Anytime before/after your turn action, perform Power Burn (discard 1 Bowl II to move 1 -> III) and Free Conversions (5P->Scholar/Book, 3P->Tool, 1P->Coin, Scholar->Tool, Tool/Book->Coin).",
+          "subtitle_concise": "파워 1→2→3 순차 이동 · 리치=(충전량-1)점 · 턴 중 2그릇 소각 & 자유 변환.",
+          "subtitle_concise_en": "Power I->II->III · Leech=(Gain-1)VP · Power Burn & Free Conversions on turn.",
+          "linked_node_ids": [
+            "aoi:mech:power_bowls",
+            "aoi:exc:power_leech_cost",
+            "aoi:ruling:bowl3_burn_power"
+          ],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_books",
+              "component_id": "aoi:comp:books",
+              "label": "책 & 자유 자원 변환",
+              "label_en": "Books & Resource Conversions",
+              "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
+              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "자유 변환", "count_badge_en": "Convert" },
+              "fallback_icon": { "shape": "token", "color_hex": "#0284C7", "short_label": "자유 변환", "short_label_en": "Convert", "quantity_label": "소각/환전", "quantity_label_en": "Burn/Swap" }
+            }
+          ],
+          "camera_focus": { "target_zone": "player_1", "zoom": 1.9, "dim_others": false },
+          "rulebook_page": 7
+        }
+      ]
+    },
+    {
       "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "title_en": "3. Round Flow",
-      "summary": "각 라운드는 1단계(수입) -> 2단계(턴 교대 액션 & 패스) -> 3단계(과학 보너스 & 정리 5단계, 1~5라운드만) 3단계로 진행됩니다.",
-      "summary_en": "Each round proceeds through Phase I (Income), Phase II (Actions until all Pass), and Phase III (5-Step Science Bonus & Cleanup, Rounds 1-5 only).",
+      "title": "4. 라운드 진행",
+      "title_en": "4. Round Progression",
+      "summary": "1단계(수입) → 2단계(액션 교대 & 패스) → 3단계(과학 보너스 & 다음 라운드 준비 5단계, 6R 생략) 한 라운드 전체 흐름을 익힙니다.",
+      "summary_en": "Learn the complete round loop: Phase I (Income) -> Phase II (Actions & Passing) -> Phase III (5-Step Science Bonus & Next Round Prep, skipped in R6).",
       "steps": [
         {
           "step_id": "aoi_rf_income",
-          "title": "1단계: 수입 획득 & 파워 3단 그릇 순환",
-          "title_en": "Phase I: Income & 3-Bowl Power Cycling",
-          "subtitle_dense": "1라운드 포함 매 라운드 시작 시 개인 보드에서 드러난(건물을 빼서 노출된) 손 아이콘 자원과 세력·라운드 보너스·궁전·혁신·적성·과학 9레벨+ 수입을 모두 받습니다(도구·돈·책은 무제한 공급처, 학자는 개인 공급처 우선). 파워를 1 얻을 때마다 1번 그릇 토큰을 2번으로 옮기고, 1번이 완전히 비었을 때만 2→3번 그릇으로 올립니다.",
-          "subtitle_dense_en": "At the start of every round (including Round 1), collect all uncovered open-hand icons on your Planning Display plus tile and Level 9+ Science incomes. Whenever gaining Power, move tokens from Bowl I -> II until Bowl I is empty, then move Bowl II -> III (spend from Bowl III -> I).",
-          "subtitle_concise": "노출된 손 아이콘·과학 9+ 수입 수령 → 파워는 1→2→3 그릇 순차 이동.",
-          "subtitle_concise_en": "Collect uncovered hand & Lv.9+ incomes -> cycle Power Bowl I->II->III.",
+          "title": "1단계: 수입 획득",
+          "title_en": "Phase I: Collect Income",
+          "subtitle_dense": "1라운드 포함 매 라운드 시작 시 개인 보드에서 드러난(건물을 빼서 노출된) 손 아이콘 자원과 세력·라운드 보너스·궁전·혁신·적성·과학 9레벨+ 수입을 모두 받습니다(도구·돈·책은 무제한 공급처, 학자는 개인 공급처 우선).",
+          "subtitle_dense_en": "At the start of every round (including Round 1), collect all uncovered open-hand icons on your Planning Display plus Faction, Round Bonus, Palace, Innovation, Competency, and Level 9+ Science incomes.",
+          "subtitle_concise": "보드 노출 손 아이콘 + 타일/과학 9레벨+ 수입 일괄 수령.",
+          "subtitle_concise_en": "Collect uncovered display hand icons + tile & Lv.9+ Science incomes.",
           "linked_node_ids": ["aoi:mech:power_bowls"],
           "overlay_refs": [
             {
@@ -458,12 +531,12 @@
         },
         {
           "step_id": "aoi_rf_pass_turnorder",
-          "title": "2단계 진행 방식 & 패스(보너스 타일 교체 · 홀짝 턴 순서)",
-          "title_en": "Phase II Turn Order & Passing (Mandatory Bonus Tile Swap)",
-          "subtitle_dense": "턴 순서 보드 위에서 아래 순으로 1액션씩 교대 실행하며, 자기 턴 행동 전후로는 자유 자원 변환(권능(파워) 소각 포함)이 가능합니다. 더 할 행동이 없으면 패스합니다: ① 패스 보너스 점수 계산 → ② 중앙 3장 중 새로운 라운드 보너스 타일 1장(+위 코인 전부)을 가져와 내 앞에 뒤집어 둠(같은 타일 연속 선택 불가!) → ③ 기존 타일 앞면 반납 → ④ 다음 라운드 열(왼쪽=홀수R, 오른쪽=짝수R) 최상단 이동(1번째 패스자=다음 선). 6라운드는 ①만 실행!",
-          "subtitle_dense_en": "In turn order top-to-bottom take 1 action per turn (with optional Resource Conversions before/after) until you Pass. On Pass (R1-5): (1) score Pass icons, (2) take a NEW face-up Round Bonus tile (+ its Coins) face down (cannot keep the same tile!), (3) return your old tile face up, (4) move to the next round column's top open slot (left=odd, right=even). In Round 6, perform step (1) only.",
+          "title": "2단계: 액션 교대 진행 & 패스(보너스 타일 필수 교체)",
+          "title_en": "Phase II: Turn Order Actions & Passing (Bonus Swap)",
+          "subtitle_dense": "턴 순서 보드 위에서 아래 순으로 1액션씩 교대 실행하며 전원 패스할 때까지 진행합니다. 패스 시(1~5R): ① 패스 보너스 점수 계산 → ② 중앙 3장 중 새 라운드 보너스 타일 1장(+위 코인 전부)을 가져와 내 앞에 뒤집어 둠(같은 타일 연속 불가!) → ③ 기존 타일 앞면 반납 → ④ 다음 라운드 열(왼쪽=홀수R, 오른쪽=짝수R) 최상단 이동(1번째 패스자=다음 선). 6라운드는 ①만 실행!",
+          "subtitle_dense_en": "Take 1 action per turn in Turn Order until all Pass. On Pass (R1-5): (1) score Pass icons, (2) take a NEW Round Bonus tile (+ its Coins) face down (cannot keep same!), (3) return old tile face up, (4) move to next round column (left=odd, right=even; 1st passer=Start player). R6 performs (1) only.",
           "subtitle_concise": "턴당 1액션 교대 → 패스 시 기존 타일 반납·새 타일(+코인) 교체 & 홀짝 턴순서 이동.",
-          "subtitle_concise_en": "1 action/turn -> Pass swaps Bonus tile (+Coins) & sets odd/even Turn Order (R6 skips 2-4).",
+          "subtitle_concise_en": "1 action/turn -> Pass swaps Bonus tile (+Coins) & sets odd/even Turn Order.",
           "linked_node_ids": ["aoi:mech:power_book_actions", "aoi:ruling:pass_must_swap_bonus", "aoi:exc:phase3_round6_skip"],
           "overlay_refs": [
             {
@@ -491,15 +564,47 @@
             }
           ],
           "rulebook_page": 16
+        },
+        {
+          "step_id": "aoi_cl_phase3",
+          "title": "3단계(Phase III): 과학 보너스 & 다음 라운드 준비 5단계 (6R 생략)",
+          "title_en": "Phase III: 5-Step Science Bonus & Next Round Prep (Skip R6)",
+          "subtitle_dense": "1~5라운드 전원 패스 후 5단계를 순서대로 진행합니다: ① 다음 라운드 선 순서대로 현재 라운드 과학 보너스를 학문 레벨 배수마다 수령(보너스 삽은 추가 삽 합산·저장·작업장 건설 불가!). ② 보드·타일 위 모든 X-토큰 제거. ③ 보드 옆 미선택 보너스 타일 3장에 각 1원씩 추가 적립(2라운드 연속 미선택 시 2원). ④ 개인 앞 라운드 보너스 타일을 앞면(Face up) 공개. ⑤ 끝난 라운드 점수 타일을 뒷면으로 뒤집음. ※ 6라운드는 3단계를 통째로 생략하고 최종 점수로 직행!",
+          "subtitle_dense_en": "In Rounds 1-5 after all pass: (1) award Science Bonus multiples in new Turn Order (Phase III bonus Spades cannot add extra Spades, carry over, or build Workshops!), (2) remove all X-tokens, (3) add +1 Coin onto each of the 3 unclaimed Round Bonus tiles beside the board, (4) flip your Round Bonus tile face up, (5) flip the evaluated Round Score tile face down. Round 6 skips Phase III completely!",
+          "subtitle_concise": "1~5R: 과학보너스(삽 작업장불가)→X제거→빈보너스+1원→앞면공개→점수타일뒤집기 · 6R 생략.",
+          "subtitle_concise_en": "R1-5: Bonus(no Workshop)->clear X->+1Coin on 3 tiles->flip Bonus->flip Score; skip R6.",
+          "linked_node_ids": ["aoi:mech:phase3_cleanup", "aoi:exc:phase3_round6_skip", "aoi:exc:two_player_dummy_scoring"],
+          "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_round_scores",
+              "component_id": "aoi:comp:round_score_tiles",
+              "label": "라운드 점수 타일 (과학 보너스 & 뒤집기)",
+              "label_en": "Round Score Tiles (Science Bonus & Flip)",
+              "source_bbox": { "page_index": 1, "x": 0.323, "y": 0.850, "w": 0.427, "h": 0.056, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.3231, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3934, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4643, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5352, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.6055, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3231, "y": 0.8807, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "R1~5만", "count_badge_en": "R1-5 Only" },
+              "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "과학 보너스", "short_label_en": "Bonus", "quantity_label": "5단계", "quantity_label_en": "5 Steps" }
+            }
+          ],
+          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
+          "rulebook_page": 17
         }
       ]
     },
     {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "title_en": "4. Core Actions",
-      "summary": "지형 변형(테라포밍·중간단계 포함)·건물 개량(인접 길드 할인)·권능(파워) 충전·다리/중립건물/별관·도시 설립·혁신(+5원)·학자·팔각형 행동을 다룹니다.",
-      "summary_en": "Covers Terraforming, Building Upgrades (adjacent Guild discount), Power Leech, Bridges/Neutral/Annexes, Cities, Innovations (+5 Coin rule), Scholars & Octagon actions.",
+      "title": "5. 세부 행동",
+      "title_en": "5. Detailed Actions",
+      "summary": "2단계에서 선택할 수 있는 액션 1~8(지형 변형·개량·운항/삽트랙·혁신·학자·파워/책·특수행동)을 순서대로 설명합니다.",
+      "summary_en": "Walks step-by-step through Phase II Actions 1-8: Terraform & Build, Upgrade Buildings, Sailing/Terraform Tracks, Innovations, Scholars & Octagon/Special actions.",
       "steps": [
         {
           "step_id": "aoi_act_terraform",
@@ -561,45 +666,6 @@
           "rulebook_page": 13
         },
         {
-          "step_id": "aoi_act_leech_city",
-          "title": "상호작용·다리·중립건물·별관 & 도시(열쇠) 성립",
-          "title_en": "Power Leech, Bridges, Neutral/Annexes & Founding Cities",
-          "subtitle_dense": "상대가 내 옆에 지으면 인접 내 건물 파워 합을 전량 받거나 거절(1파워 무료, 초과 시 충전량-1 승점 지불; 3그릇/0점 예외). 다리(3파워)는 한쪽에 내 건물이 있어야 놓으며 직접 인접으로 인정됩니다. 중립 건물(타워·기념비 등)은 획득 즉시 사정거리 빈칸에(도구 삽만 사용) 지어야 하며 개량 불가입니다. 별관(Annex)은 1액션으로 붙여 파워+1 & 도시 2채 계산. 기존 도시에 속하지 않은 인접 건물 4채(대학 3채/기념비 2채)+파워 7 이상이면 도시 타일(점수+보너스+열쇠 1개) 획득(기존 도시에 붙인 건물은 합병됨).",
-          "subtitle_dense_en": "Leech adjacent builds for (Power - 1) VP (1 Power free; Bowl III/0 VP exceptions). Bridges (3 Power) create direct Adjacency if anchored on 1 of your buildings. Neutral buildings must be placed immediately in Reach (Tools for Spades only, never free Spades) and cannot upgrade. Annex action adds +1 Power & counts as 2 buildings for Cities (not a Build). Found a City (>=4 adj non-city buildings, 3 w/ University, 2 w/ Monument, Power>=7) for VP, bonus, and 1 Key (cannot reuse existing City buildings).",
-          "subtitle_concise": "리치=(파워-1)점 · 다리=직접인접 · 중립=즉시배치 · 도시=인접4(대학3/기념비2)+파워7→열쇠1.",
-          "subtitle_concise_en": "Leech=(Power-1)VP · Bridge=Adjacency · Neutral=immediate · City=4(3 Uni/2 Mon)+7P->Key.",
-          "linked_node_ids": [
-            "aoi:mech:power_bowls",
-            "aoi:exc:power_leech_cost",
-            "aoi:mech:bridges_neutral_buildings",
-            "aoi:ruling:neutral_building_timing",
-            "aoi:mech:found_city",
-            "aoi:ruling:university_monument_city"
-          ],
-          "overlay_refs": [
-            {
-              "ref_id": "aoi_ref_city_tiles",
-              "component_id": "aoi:comp:city_tiles",
-              "label": "도시 타일 21개 (7종 + 열쇠)",
-              "label_en": "21 City Tiles (7 Types + Key)",
-              "source_bbox": { "page_index": 1, "x": 0.354, "y": 0.367, "w": 0.215, "h": 0.056, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "열쇠 1개", "count_badge_en": "+1 Key" },
-              "fallback_icon": { "shape": "tile", "color_hex": "#CA8A04", "short_label": "도시 타일", "short_label_en": "City Tiles", "quantity_label": "7종 21장", "quantity_label_en": "7 Types" }
-            },
-            {
-              "ref_id": "aoi_ref_neutral_buildings",
-              "component_id": "aoi:comp:neutral_buildings",
-              "label": "중립 건물 · 별관(Annex) · 도구",
-              "label_en": "Neutral Buildings, Annexes & Tools",
-              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.442, "w": 0.405, "h": 0.118, "blend_mode": "normal" },
-              "placement": { "x": 0.17, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "중립/별관", "count_badge_en": "Neutral" },
-              "fallback_icon": { "shape": "meeple", "color_hex": "#64748B", "short_label": "중립 건물", "short_label_en": "Neutral", "quantity_label": "즉시 배치", "quantity_label_en": "Immediate" }
-            }
-          ],
-          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
-          "rulebook_page": 9
-        },
-        {
           "step_id": "aoi_act_tracks_innov_scholars",
           "title": "액션 3~5: 운항/지형 변형 · 혁신(+5원 예외) · 학자 파견(열쇠)",
           "title_en": "Actions 3-5: Tracks, Innovations (+5 Coin Rule) & Scholars",
@@ -645,13 +711,13 @@
         },
         {
           "step_id": "aoi_act_power_book_conv",
-          "title": "액션 6~8: 파워·책 행동, 특수 행동 & 자유 변환(권능(파워) 소각)",
-          "title_en": "Actions 6-8: Power/Book Actions, Special Actions & Conversions",
-          "subtitle_dense": "• 보드 하단 팔각형(라운드 선착순 1회, X-토큰): [고정 파워] 3P→다리 / 3P→학자 / 4P→2도구 / 4P→7원 / 4P→1삽 / 6P→2삽(Illusionists -1파워 할인). [가변 책(6중 3공개)] 1책→5파워 / 1책→과학+2 / 2책→6원 / 2책→무료 길드 / 2책→길드당 2점 / 3책→3삽. • 개인 특수 행동(무료·X-토큰). • 자유 변환(자기 턴 전후 언제든): 2그릇 2개→1 소각+1 이동(소각), 5P→학자/책, 3P→도구, 1P→1원, 학자→도구, 도구/책→1원.",
-          "subtitle_dense_en": "• Bottom octagons (1/round, X-token): [Power] 3P->Bridge / 3P->Scholar / 4P->2 Tools / 4P->7 Coins / 4P->1 Spade / 6P->2 Spades (-1P Illusionists); [Books (3 of 6)] 1B->5P / 1B->+2 Science / 2B->6 Coins / 2B->free Guild / 2B->2VP/Guild / 3B->3 Spades. • Personal Special actions (free, X-token). • Free Conversions anytime on turn: Power Burn (2 Bowl II->discard 1, move 1), 5P->Scholar/Book, 3P->Tool, 1P->Coin, Scholar->Tool, Tool/Book->Coin.",
-          "subtitle_concise": "파워6·책3(X-토큰 선점) · 개인 특수 행동 · 턴 중 2그릇 소각 & 자유 자원 변환.",
-          "subtitle_concise_en": "6 Power / 3 Book octagons (X-token) · Special actions · Free Burn & Conversions on turn.",
-          "linked_node_ids": ["aoi:mech:power_book_actions", "aoi:ruling:bowl3_burn_power"],
+          "title": "액션 6~8: 파워·책 행동(팔각형), 다리 & 특수 행동",
+          "title_en": "Actions 6-8: Power/Book Octagons, Bridges & Special Actions",
+          "subtitle_dense": "• 보드 하단 팔각형(라운드 선착순 1회, X-토큰): [고정 파워] 3P→다리 / 3P→학자 / 4P→2도구 / 4P→7원 / 4P→1삽 / 6P→2삽(Illusionists -1파워 할인). [가변 책(6중 3공개)] 1책→5파워 / 1책→과학+2 / 2책→6원 / 2책→무료 길드 / 2책→길드당 2점 / 3책→3삽. • 다리 건설(3P): 강 양쪽 중 한쪽에 내 건물이 있어야 배치 가능. • 개인 특수 행동(무료·X-토큰) 및 중립 건물 획득 시 즉시 사정거리 내 빈 칸(도구 삽만 허용) 배치.",
+          "subtitle_dense_en": "• Bottom octagons (1/round, X-token): [Power] 3P->Bridge / 3P->Scholar / 4P->2 Tools / 4P->7 Coins / 4P->1 Spade / 6P->2 Spades (-1P Illusionists); [Books (3 of 6)] 1B->5P / 1B->+2 Science / 2B->6 Coins / 2B->free Guild / 2B->2VP/Guild / 3B->3 Spades. • Bridge (3P): requires building on 1 side. • Personal Special actions (free, X-token) and immediate Neutral building placement (Tools for Spades only).",
+          "subtitle_concise": "파워6·책3(X-토큰 선점) · 다리(3P) · 개인 특수 행동 · 중립 건물 즉시 배치.",
+          "subtitle_concise_en": "6 Power / 3 Book octagons · Bridge (3P) · Special actions · Immediate Neutral build.",
+          "linked_node_ids": ["aoi:mech:power_book_actions", "aoi:ruling:neutral_building_timing"],
           "overlay_refs": [
             {
               "ref_id": "aoi_ref_book_actions",
@@ -667,15 +733,6 @@
               "sub_crop_cols": 3,
               "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.07, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "X-토큰 1회", "count_badge_en": "X-Token" },
               "fallback_icon": { "shape": "tile", "color_hex": "#EA580C", "short_label": "책 행동", "short_label_en": "Book Acts", "quantity_label": "3장", "quantity_label_en": "x3" }
-            },
-            {
-              "ref_id": "aoi_ref_books",
-              "component_id": "aoi:comp:books",
-              "label": "책 & 자유 자원 변환",
-              "label_en": "Books & Resource Conversions",
-              "source_bbox": { "page_index": 1, "x": 0.692, "y": 0.074, "w": 0.135, "h": 0.048, "blend_mode": "normal" },
-              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "자유 변환", "count_badge_en": "Convert" },
-              "fallback_icon": { "shape": "token", "color_hex": "#0284C7", "short_label": "자유 변환", "short_label_en": "Convert", "quantity_label": "소각/환전", "quantity_label_en": "Burn/Swap" }
             }
           ],
           "rulebook_page": 15
@@ -683,61 +740,11 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "title_en": "5. Cleanup Phase (Phase III)",
-      "summary": "1~5라운드에서는 과학 보너스·X-토큰 제거·보너스 타일 +1코인 누적 등 5단계를 수행하며, 6라운드는 3단계를 건너뛰고 즉시 종료합니다.",
-      "summary_en": "In Rounds 1-5 perform all 5 preparation steps (+1 Coin on unclaimed Bonus tiles); in Round 6 skip Phase III completely and go straight to Final Scoring.",
-      "steps": [
-        {
-          "step_id": "aoi_cl_phase3",
-          "title": "3단계(Phase III): 과학 보너스 & 다음 라운드 준비 5단계 (6R 생략)",
-          "title_en": "Phase III: 5-Step Science Bonus & Next Round Prep (Skip R6)",
-          "subtitle_dense": "1~5라운드 전원 패스 후 5단계를 순서대로 진행합니다: ① 다음 라운드 선 순서대로 현재 라운드 과학 보너스를 학문 레벨 배수마다 수령(보너스 삽은 추가 삽 합산·저장·작업장 건설 불가!). ② 보드·타일 위 모든 X-토큰 제거. ③ 보드 옆 미선택 보너스 타일 3장에 각 1원씩 추가 적립(2라운드 연속 미선택 시 2원). ④ 개인 앞 라운드 보너스 타일을 앞면(Face up) 공개. ⑤ 끝난 라운드 점수 타일을 뒷면으로 뒤집음. ※ 6라운드는 3단계를 통째로 생략하고 최종 점수로 직행!",
-          "subtitle_dense_en": "In Rounds 1-5 after all pass: (1) award Science Bonus multiples in new Turn Order (Phase III bonus Spades cannot add extra Spades, carry over, or build Workshops!), (2) remove all X-tokens, (3) add +1 Coin onto each of the 3 unclaimed Round Bonus tiles beside the board, (4) flip your Round Bonus tile face up, (5) flip the evaluated Round Score tile face down. Round 6 skips Phase III completely!",
-          "subtitle_concise": "1~5R: 과학보너스(삽 작업장불가)→X제거→빈보너스+1원→앞면공개→점수타일뒤집기 · 6R 생략.",
-          "subtitle_concise_en": "R1-5: Bonus(no Workshop)->clear X->+1Coin on 3 tiles->flip Bonus->flip Score; skip R6.",
-          "linked_node_ids": ["aoi:mech:phase3_cleanup", "aoi:exc:phase3_round6_skip", "aoi:exc:two_player_dummy_scoring"],
-          "overlay_refs": [
-            {
-              "ref_id": "aoi_ref_round_scores",
-              "component_id": "aoi:comp:round_score_tiles",
-              "label": "라운드 점수 타일 (과학 보너스 & 뒤집기)",
-              "label_en": "Round Score Tiles (Science Bonus & Flip)",
-              "source_bbox": { "page_index": 1, "x": 0.323, "y": 0.850, "w": 0.427, "h": 0.056, "blend_mode": "normal" },
-              "sub_crops": [
-                { "page_index": 1, "x": 0.3231, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
-                { "page_index": 1, "x": 0.3934, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
-                { "page_index": 1, "x": 0.4643, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
-                { "page_index": 1, "x": 0.5352, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
-                { "page_index": 1, "x": 0.6055, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
-                { "page_index": 1, "x": 0.3231, "y": 0.8807, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" }
-              ],
-              "sub_crop_cols": 3,
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "R1~5만", "count_badge_en": "R1-5 Only" },
-              "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "과학 보너스", "short_label_en": "Bonus", "quantity_label": "5단계", "quantity_label_en": "5 Steps" }
-            },
-            {
-              "ref_id": "aoi_ref_coins_x",
-              "component_id": "aoi:comp:coins_tokens",
-              "label": "X-토큰 제거 & 빈 보너스 타일 +1코인",
-              "label_en": "Clear X-Tokens & +1 Coin on Unclaimed",
-              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.358, "w": 0.395, "h": 0.048, "blend_mode": "normal" },
-              "placement": { "x": 0.83, "y": 0.81, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "token", "persist": false, "count_badge": "+1코인 누적", "count_badge_en": "+1 Coin" },
-              "fallback_icon": { "shape": "token", "color_hex": "#EAB308", "short_label": "X제거/코인", "short_label_en": "X / +1C", "quantity_label": "정리", "quantity_label_en": "Prep" }
-            }
-          ],
-          "camera_focus": { "target_zone": "center", "zoom": 1.5, "dim_others": false },
-          "rulebook_page": 17
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
-      "title_en": "6. End of Game & Final Scoring",
-      "summary": "6라운드 패스 직후 영역 네트워크(18/12/6점), 4대 과학 순위(8/4/2점), 잔여 자원(5코인=1점) 및 2인 더미 순위를 합산합니다.",
-      "summary_en": "Immediately after Round 6 Pass ends, score Area Majority (18/12/6), 4 Science Tracks (8/4/2), Remaining Coins (5:1), and 2P Dummy standings if 2P.",
+      "title": "6. 잔룰 & 게임 종료",
+      "title_en": "6. Edge Rules & Final Scoring",
+      "summary": "보너스 타일 점수·3단계 삽 제약·별관 등 핵심 잔룰을 정리하고, 6라운드 종료 후 영역(18/12/6)·과학(8/4/2)·잔여 자원 및 2인 더미 순위를 정산합니다.",
+      "summary_en": "Reviews key edge rules (Annexes, Phase III Spades, Neutral placement) and final scoring after R6: Area (18/12/6), Science (8/4/2), Coins (5:1) & 2P Dummy.",
       "steps": [
         {
           "step_id": "aoi_end_scoring",

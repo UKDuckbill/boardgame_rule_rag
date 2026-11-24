@@ -29,7 +29,7 @@
    - `slug`: URL용 `kebab-case` (예: `century-spice-road`).
    - 온톨로지 노드 ID: `{게임약어}:{유형}:{키}` (예: `spl:mech:take_gems`) 또는 글로벌 표준 메커니즘 `cm:{mechanic}`.
 2. **6대 챕터 & 자막 전용(No TTS) 준수**:
-   - 모든 레시피는 `overview`, `setup`, `round_flow`, `core_actions`, `cleanup`, `end_game` 6대 챕터 순서를 모두 포함해야 한다.
+   - 모든 레시피는 탐스크(TAMSK) 룰 설명 순서를 표준화한 `overview`, `setup`, `core_concepts`, `round_flow`, `core_actions`, `end_game` 6대 챕터 순서를 모두 포함해야 한다.
    - 모든 `SlideStep` 은 `subtitle_dense` 와 `subtitle_concise` 를 모두 채워야 하며, TTS 관련 필드는 도입하지 않는다.
 3. **참조 무결성 & 근거 강제**:
    - 레시피의 모든 `linked_node_ids` 는 `data/ontology/*.json` 에 실존해야 한다.

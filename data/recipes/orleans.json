@@ -115,9 +115,24 @@
       ]
     },
     {
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "summary": "주머니 드로우 · 시장(장소) 한도 · 공익 사업 보드 영구 파견(덱 압축) 원리를 먼저 봅니다.",
+      "steps": [
+        {
+          "step_id": "orl_concept_1",
+          "title": "주머니 드로우 한도와 공익 사업(덱 압축)",
+          "subtitle_dense": "매 라운드 시장 한도만큼만 추종자를 뽑아 행동 칸에 올릴 수 있습니다. 일반 행동 완료 추종자는 주머니로 돌아가지만, 공익 사업 보드에 보낸 추종자는 주머니에서 영구 제외되어 덱을 압축합니다.",
+          "subtitle_concise": "드로우 한도 내 뽑기 · 일반 사용=주머니 복귀 / 공익 사업=영구 제외.",
+          "linked_node_ids": ["orl:mech:bag_draw", "orl:exc:market_full_stop", "orl:mech:beneficial_deeds"],
+          "rulebook_page": 4
+        }
+      ]
+    },
+    {
       "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "summary": "모래시계 공개 → 인구 조사 → 추종자 뽑기 → 계획 → 행동 → 이벤트 순으로 진행합니다.",
+      "title": "4. 라운드 진행",
+      "summary": "모래시계 → 인구 조사 → 뽑기 → 계획 → 행동 → 이벤트 → 선 넘김 및 라운드 정리 순으로 진행합니다.",
       "steps": [
         {
           "step_id": "orl_rf_1",
@@ -126,13 +141,21 @@
           "subtitle_concise": "모래시계 → 인구조사 → 동시 드로우/배치 → 순차 행동 → 이벤트.",
           "linked_node_ids": ["orl:mech:bag_draw", "orl:mech:beneficial_deeds"],
           "rulebook_page": 4
+        },
+        {
+          "step_id": "orl_cl_1",
+          "title": "라운드 정리: 주머니 반환 vs 공익 사업 제외",
+          "subtitle_dense": "일반 행동을 완료한 추종자는 주머니로 돌아가지만, 시의회(공익 사업 보드)에 파견한 추종자는 주머니가 아닌 공익 사업 보드에 영구 고정됩니다.",
+          "subtitle_concise": "일반 사용 타일 → 주머니 반환 / 공익 사업 파견 → 덱 압축(영구 배치).",
+          "linked_node_ids": ["orl:mech:beneficial_deeds"],
+          "rulebook_page": 6
         }
       ]
     },
     {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "summary": "계획 칸에 남은 타일 유지 규칙과 톱니바퀴(기술 타일), 공익 사업 보드 파견이 중요합니다.",
+      "title": "5. 세부 행동",
+      "summary": "행동 장소 활성화, 미사용 타일 유지 규칙과 톱니바퀴(기술 타일) 활용을 다룹니다.",
       "steps": [
         {
           "step_id": "orl_act_1",
@@ -145,23 +168,8 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "summary": "실행 완료된 행동 칸의 추종자만 주머니로 돌려보내고, 공익 사업으로 보낸 타일은 게임에서 제외됩니다.",
-      "steps": [
-        {
-          "step_id": "orl_cl_1",
-          "title": "주머니 반환 vs 공익 사업 제외",
-          "subtitle_dense": "일반 행동을 완료한 추종자는 주머니로 돌아가지만, 시의회(공익 사업 보드)에 파견한 추종자는 주머니가 아닌 공익 사업 보드에 영구 고정됩니다.",
-          "subtitle_concise": "일반 사용 타일 → 주머니 반환 / 공익 사업 파견 → 덱 압축(영구 배치).",
-          "linked_node_ids": ["orl:mech:beneficial_deeds"],
-          "rulebook_page": 6
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
+      "title": "6. 잔룰 & 게임 종료",
       "summary": "18번째 모래시계 라운드 완료 후 돈, 상품, 교역소+시민 점수(발전 트랙 배수)를 합산합니다.",
       "steps": [
         {

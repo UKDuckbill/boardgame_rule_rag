@@ -28,9 +28,9 @@ def test_all_recipes_valid_and_include_pilot_games() -> None:
     expected_chapters = [
         ChapterId.OVERVIEW,
         ChapterId.SETUP,
+        ChapterId.CORE_CONCEPTS,
         ChapterId.ROUND_FLOW,
         ChapterId.CORE_ACTIONS,
-        ChapterId.CLEANUP,
         ChapterId.END_GAME,
     ]
     for recipe in recipes:

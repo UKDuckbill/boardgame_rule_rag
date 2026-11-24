@@ -270,6 +270,7 @@ def test_multicolumn_reading_order_hints_and_draft_scaffolding(tmp_path: Path) -
     assert ordered[2][4] == "Right column step 1"
 
     assert detect_chapter_hint("Game Setup and Token Placement") == ChapterId.SETUP
+    assert detect_chapter_hint("기본 개념 1. 권능 순환") == ChapterId.CORE_CONCEPTS
     assert detect_chapter_hint("게임 종료 점수 계산") == ChapterId.END_GAME
     assert detect_player_counts("Setup for 2-4 players") == [2, 3, 4]
     assert detect_player_counts("3인 전용 예외") == [3]

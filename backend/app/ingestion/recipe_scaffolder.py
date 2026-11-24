@@ -16,11 +16,27 @@ from app.schemas.recipe import (
 
 _CHAPTER_DEFAULTS: tuple[tuple[ChapterId, str, str], ...] = (
     (ChapterId.OVERVIEW, "1. 게임 개요", "게임의 승리 목표와 핵심 승점 구조를 요약합니다."),
-    (ChapterId.SETUP, "2. 게임 세팅", "공용 보드와 개인 구성물을 테이블에 배치합니다."),
-    (ChapterId.ROUND_FLOW, "3. 라운드 흐름", "턴 순서와 라운드 단계 진행 흐름을 안내합니다."),
-    (ChapterId.CORE_ACTIONS, "4. 핵심 액션", "주요 선택 행동과 자원 변환/확장 규칙을 설명합니다."),
-    (ChapterId.CLEANUP, "5. 정리 단계", "라운드 종료 후 다음 라운드 준비 절차를 안내합니다."),
-    (ChapterId.END_GAME, "6. 게임 종료", "종료 조건 발동 시점과 최종 점수 합산 규칙입니다."),
+    (
+        ChapterId.SETUP,
+        "2. 게임 세팅",
+        "메인(공용) 보드 세팅 → 개인판·시작 자원 세팅 순으로 배치합니다.",
+    ),
+    (
+        ChapterId.CORE_CONCEPTS,
+        "3. 기본 개념",
+        "게임 내내 적용되는 핵심 원리(자원·거리·한도 등)를 먼저 익힙니다.",
+    ),
+    (
+        ChapterId.ROUND_FLOW,
+        "4. 라운드 진행",
+        "수입 → 행동 → 라운드 정리까지 한 라운드의 전체 흐름을 안내합니다.",
+    ),
+    (ChapterId.CORE_ACTIONS, "5. 세부 행동", "선택 가능한 주요 세부 행동들을 하나씩 설명합니다."),
+    (
+        ChapterId.END_GAME,
+        "6. 잔룰 & 게임 종료",
+        "예외/잔룰과 종료 조건, 최종 점수 합산 규칙입니다.",
+    ),
 )
 
 _SAFE_SLOTS: tuple[tuple[float, float, float, float], ...] = (

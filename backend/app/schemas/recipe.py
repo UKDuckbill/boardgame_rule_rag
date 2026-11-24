@@ -5,13 +5,13 @@ from pydantic import BaseModel, Field
 
 
 class ChapterId(StrEnum):
-    """Standardized 6 chapters for every boardgame guide."""
+    """Standardized 6 chapters (TAMSK pedagogy order) for every boardgame guide."""
 
     OVERVIEW = "overview"
     SETUP = "setup"
+    CORE_CONCEPTS = "core_concepts"
     ROUND_FLOW = "round_flow"
     CORE_ACTIONS = "core_actions"
-    CLEANUP = "cleanup"
     END_GAME = "end_game"
 
 

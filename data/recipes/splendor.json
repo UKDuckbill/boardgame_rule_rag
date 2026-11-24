@@ -149,9 +149,24 @@
       ]
     },
     {
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "summary": "카드 보석 아이콘의 영구 할인, 토큰 10개 한도, 귀족 타일 자동 방문 조건을 먼저 이해합니다.",
+      "steps": [
+        {
+          "step_id": "spl_concept_1",
+          "title": "영구 보석 할인 · 10토큰 한도 · 귀족 방문",
+          "subtitle_dense": "구매한 개발 카드 상단의 보석 아이콘은 소모되지 않는 영구 할인으로 누적됩니다. 손에 들 수 있는 보석 토큰(황금 포함)은 턴 종료 기준 최대 10개이며, 내 보너스 합계가 귀족 타일 조건을 채우면 턴당 1명이 자동 방문합니다.",
+          "subtitle_concise": "카드 아이콘=영구 할인 · 보석 한도 10개 · 귀족 턴당 1명 자동 방문.",
+          "linked_node_ids": ["spl:mech:purchase_card", "spl:exc:token_limit_ten", "spl:exc:noble_once_per_turn"],
+          "rulebook_page": 3
+        }
+      ]
+    },
+    {
       "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "summary": "선 플레이어부터 시계 방향으로 한 명씩 4가지 액션 중 정확히 1가지를 수행합니다.",
+      "title": "4. 라운드 진행",
+      "summary": "선 플레이어부터 시계 방향으로 턴당 1액션 -> 귀족 방문 확인 -> 시장 보충/10개 한도 정리 순으로 진행합니다.",
       "steps": [
         {
           "step_id": "spl_rf_1",
@@ -163,13 +178,24 @@
             { "from_zone": "center", "to_zone": "player_1", "label": "턴당 액션 1회 수행" }
           ],
           "rulebook_page": 3
+        },
+        {
+          "step_id": "spl_cl_1",
+          "title": "귀족 방문·빈칸 보충 및 10토큰 정리",
+          "subtitle_dense": "내 카드 보석 보너스가 귀족 타일 요구치 이상이면 턴당 1명의 귀족이 자동 방문합니다. 사용한 빈 카드 칸을 즉시 보충하고 보석이 10개 초과라면 10개가 되도록 반납합니다.",
+          "subtitle_concise": "귀족 턴당 최대 1명 자동 방문, 카드 즉시 보충 및 보석 10개 초과분 반납.",
+          "linked_node_ids": ["spl:exc:noble_once_per_turn", "spl:exc:token_limit_ten"],
+          "action_arrows": [
+            { "from_zone": "player_1", "to_zone": "supply", "label": "보석 10개 초과분 반납" }
+          ],
+          "rulebook_page": 4
         }
       ]
     },
     {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "summary": "보석 획득 제한(10개), 같은 색 2개 조건(4개 이상 남음), 카드 예약 및 할인이 핵심입니다.",
+      "title": "5. 세부 행동",
+      "summary": "보석 획득 조건(다른 색 3개 / 4개 이상 남은 같은 색 2개), 카드 예약(황금) 및 할인 구매를 다룹니다.",
       "steps": [
         {
           "step_id": "spl_act_gems",
@@ -196,26 +222,8 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "summary": "구매·예약한 빈 자리는 즉시 덱에서 보충하고, 토큰 10개 초과 여부를 확인합니다.",
-      "steps": [
-        {
-          "step_id": "spl_cl_1",
-          "title": "귀족 방문 및 보충",
-          "subtitle_dense": "내 카드 보석 보너스가 귀족 타일 요구치 이상이면 턴당 1명의 귀족이 자동 방문합니다. 사용한 보석이 10개 초과라면 10개가 되도록 반납합니다.",
-          "subtitle_concise": "귀족 턴당 최대 1명 자동 방문, 보석 10개 초과분 반납.",
-          "linked_node_ids": ["spl:exc:noble_once_per_turn", "spl:exc:token_limit_ten"],
-          "action_arrows": [
-            { "from_zone": "player_1", "to_zone": "supply", "label": "보석 10개 초과분 반납" }
-          ],
-          "rulebook_page": 4
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
+      "title": "6. 잔룰 & 게임 종료",
       "summary": "15점 이상 달성자가 나오면 시작 플레이어 직전 플레이어까지 마친 뒤 동점 처리를 합니다.",
       "steps": [
         {

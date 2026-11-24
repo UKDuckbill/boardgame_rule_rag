@@ -76,25 +76,48 @@
       ]
     },
     {
-      "chapter_id": "round_flow",
-      "title": "3. 라운드 흐름",
-      "summary": "점쟁이 카드 → 쥐 꼬리 보정 → 동시 재료 뽑기 → 평가(보너스 주사위/행동/루비/점수/구매) → 정리 순으로 진행합니다.",
+      "chapter_id": "core_concepts",
+      "title": "3. 기본 개념",
+      "summary": "솥 폭발 한계치(하얀 칩 합 > 7)와 플라스크·쥐 꼬리 따라잡기 규칙을 먼저 익힙니다.",
       "steps": [
         {
-          "step_id": "qck_rf_1",
-          "title": "쥐 꼬리(따라잡기) 보정",
-          "subtitle_dense": "2라운드부터는 현재 1등과의 점수 트랙 칸 사이에 그려진 쥐 꼬리 개수만큼 자신의 물방울 앞쪽으로 쥐 마커를 전진시켜 칩 출발점을 당깁니다.",
-          "subtitle_concise": "1등과의 점수 차이 쥐 꼬리 수만큼 시작 출발선 전진.",
-          "linked_node_ids": ["qck:mech:rat_tails"],
-          "camera_focus": { "target_ref_id": "qck_ref_scoring_board", "zoom": 1.9, "dim_others": true },
+          "step_id": "qck_concept_1",
+          "title": "폭발 기준(>7) · 플라스크 · 쥐 꼬리",
+          "subtitle_dense": "주머니에서 뽑은 하얀 폭탄 칩의 숫자 합이 7을 초과하면 솥이 즉시 폭발합니다. 플라스크는 폭발 전 하얀 칩 1개만 되돌릴 수 있으며, 쥐 꼬리는 1등과의 점수 차이만큼 출발선을 당겨 줍니다.",
+          "subtitle_concise": "하얀 칩 합 > 7 폭발 · 플라스크(폭발 전 하얀 칩) · 쥐 꼬리 보정.",
+          "linked_node_ids": ["qck:exc:explosion_over_seven", "qck:ruling:flask_white_only", "qck:mech:rat_tails"],
           "rulebook_page": 3
         }
       ]
     },
     {
+      "chapter_id": "round_flow",
+      "title": "4. 라운드 진행",
+      "summary": "점쟁이 카드 → 쥐 꼬리 보정 → 동시 재료 뽑기 → 평가 → 칩 회수 정리 순으로 1라운드를 진행합니다.",
+      "steps": [
+        {
+          "step_id": "qck_rf_1",
+          "title": "라운드 전체 흐름 & 쥐 꼬리 보정",
+          "subtitle_dense": "매 라운드 점쟁이 카드 적용 후 1등과의 점수 트랙 칸 사이 쥐 꼬리 수만큼 쥐 마커를 전진시킵니다. 이후 동시 재료 뽑기와 평가 단계(보너스 주사위/행동/루비/점수/구매)를 수행합니다.",
+          "subtitle_concise": "점쟁이 → 쥐 꼬리 전진 → 동시 칩 뽑기 → 평가 단계.",
+          "linked_node_ids": ["qck:mech:rat_tails"],
+          "camera_focus": { "target_ref_id": "qck_ref_scoring_board", "zoom": 1.9, "dim_others": true },
+          "rulebook_page": 3
+        },
+        {
+          "step_id": "qck_cl_1",
+          "title": "라운드 정리: 칩 회수 & 6라운드 하얀 칩 추가",
+          "subtitle_dense": "평가 종료 후 솥의 모든 칩을 주머니로 되돌립니다. 6라운드 준비 단계에는 점쟁이 카드 표시대로 모든 플레이어가 하얀 1 칩을 1개씩 추가로 받습니다.",
+          "subtitle_concise": "모든 칩 주머니 복귀 (6라운드 진입 시 하얀1 칩 1개 추가).",
+          "linked_node_ids": ["qck:mech:pot_draw"],
+          "rulebook_page": 6
+        }
+      ]
+    },
+    {
       "chapter_id": "core_actions",
-      "title": "4. 핵심 액션",
-      "summary": "솥 폭발 시 점수와 구매 중 하나만 선택해야 하며, 플라스크 사용 타이밍에 주의하세요.",
+      "title": "5. 세부 행동",
+      "summary": "재료 뽑기 중 솥 폭발 페널티 처리와 플라스크 사용 타이밍 세부 규칙입니다.",
       "steps": [
         {
           "step_id": "qck_act_1",
@@ -107,23 +130,8 @@
       ]
     },
     {
-      "chapter_id": "cleanup",
-      "title": "5. 정리 단계",
-      "summary": "6라운드 시작 시 모든 플레이어의 주머니에 하얀 1 칩 1개를 강제로 추가합니다.",
-      "steps": [
-        {
-          "step_id": "qck_cl_1",
-          "title": "칩 회수 및 6라운드 하얀 칩 추가",
-          "subtitle_dense": "라운드 종료 시 솥의 모든 칩을 주머니로 되돌립니다. 6라운드 준비 단계에는 점쟁이 카드 표시대로 모든 플레이어가 하얀 1 칩을 1개씩 더 받습니다.",
-          "subtitle_concise": "모든 칩 주머니 복귀 (6라운드 진입 시 하얀1 칩 1개 추가).",
-          "linked_node_ids": ["qck:mech:pot_draw"],
-          "rulebook_page": 6
-        }
-      ]
-    },
-    {
       "chapter_id": "end_game",
-      "title": "6. 게임 종료",
+      "title": "6. 잔룰 & 게임 종료",
       "summary": "9라운드에서는 평가 대신 남은 구매력 5당 1점, 루비 2개당 1점으로 즉시 환산합니다.",
       "steps": [
         {

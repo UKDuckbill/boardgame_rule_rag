@@ -12,13 +12,13 @@
    - (`game_id`는 영문 `snake_case`, `slug`는 `kebab-case`)
 2. **레시피 필수 항목 확인**
    - `supported_player_counts`, `bgg_id`, `canonical_mechanics`, `official_pdf` 메타데이터 입력
-   - `chapters` 배열에 아래 6개 `chapter_id`를 순서대로 모두 포함:
-     1. `overview`
-     2. `setup`
-     3. `round_flow`
-     4. `core_actions`
-     5. `cleanup`
-     6. `end_game`
+   - `chapters` 배열에 아래 6개 `chapter_id`(탐스크 룰 설명 표준 순서)를 순서대로 모두 포함:
+     1. `overview` (1. 게임 개요)
+     2. `setup` (2. 게임 세팅: 메인 → 개인 → 초기 배치)
+     3. `core_concepts` (3. 기본 개념)
+     4. `round_flow` (4. 라운드 진행: 수입→행동→정리 전체 뼈대)
+     5. `core_actions` (5. 세부 행동)
+     6. `end_game` (6. 잔룰 & 게임 종료)
    - 각 `step`은 `subtitle_dense`(꼼꼼하게)와 `subtitle_concise`(핵심만 빠르게)를 모두 작성
    - 인원수별 분기가 있는 스텝은 `player_counts: [2]` 또는 `[3, 4]` 지정 (전 인원 공통이면 생략/`null`)
    - `overlay_refs`의 `source_bbox` / `placement`는 `0.0 ~ 1.0` 정규화 비율과 `0-based page_index` 사용

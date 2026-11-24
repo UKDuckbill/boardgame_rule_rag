@@ -1,5 +1,5 @@
 export type ChapterId =
-  "overview" | "setup" | "round_flow" | "core_actions" | "cleanup" | "end_game";
+  "overview" | "setup" | "core_concepts" | "round_flow" | "core_actions" | "end_game";
 
 export type BlendMode = "normal" | "multiply";
 
