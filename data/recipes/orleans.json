@@ -62,14 +62,6 @@
               "source_bbox": { "page_index": 2, "x": 0.008, "y": 0.738, "w": 0.186, "h": 0.125, "blend_mode": "normal" },
               "placement": { "x": 0.64, "y": 0.50, "w": 0.18, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "영구 파견" },
               "fallback_icon": { "shape": "board", "color_hex": "#0D9488", "short_label": "공익 사업", "quantity_label": "시의회" }
-            },
-            {
-              "ref_id": "orl_ref_player_board_2p",
-              "component_id": "orl:comp:player_board",
-              "label": "개인 행동 보드",
-              "source_bbox": { "page_index": 1, "x": 0.480, "y": 0.110, "w": 0.195, "h": 0.092, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.79, "w": 0.16, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "시작 4타일" },
-              "fallback_icon": { "shape": "board", "color_hex": "#3B82F6", "short_label": "개인 보드", "quantity_label": "4타일" }
             }
           ],
           "rulebook_page": 2
@@ -78,8 +70,8 @@
           "step_id": "orl_setup_34p",
           "title": "3~4인 추종자 공급처 세팅",
           "player_counts": [3, 4],
-          "subtitle_dense": "3~4인 플레이에서는 룰북 2페이지 표에 따라 인원수별 추종자 타일을 준비하고, 각 플레이어는 농부·장인·선원·상인 각 1개씩 총 4개를 주머니에 넣고 시작합니다.",
-          "subtitle_concise": "3~4인: 인원별 추종자 수량 세팅 + 시작 타일 4개 주머니 투입.",
+          "subtitle_dense": "3~4인 플레이에서는 룰북 2페이지 표에 따라 인원수별 추종자 타일과 상품 타일을 공용 시장에 배치합니다.",
+          "subtitle_concise": "3~4인: 인원별 공용 추종자·상품 수량 세팅.",
           "linked_node_ids": ["orl:setup:supply_34p"],
           "overlay_refs": [
             {
@@ -97,9 +89,19 @@
               "source_bbox": { "page_index": 2, "x": 0.008, "y": 0.738, "w": 0.186, "h": 0.125, "blend_mode": "normal" },
               "placement": { "x": 0.64, "y": 0.50, "w": 0.18, "h": 0.32, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "영구 파견" },
               "fallback_icon": { "shape": "board", "color_hex": "#0D9488", "short_label": "공익 사업", "quantity_label": "시의회" }
-            },
+            }
+          ],
+          "rulebook_page": 2
+        },
+        {
+          "step_id": "orl_setup_personal",
+          "title": "개인 행동 보드 & 시작 추종자 4개 세팅",
+          "subtitle_dense": "모든 인원에서 동일하게 각 플레이어는 개인 행동 보드와 주머니, 마커를 받고 농부·장인·선원·상인 추종자 각 1개씩 총 4개를 주머니에 넣습니다.",
+          "subtitle_concise": "공통: 개인 보드·주머니 수령 + 시작 추종자 4개(농부·장인·선원·상인) 투입.",
+          "linked_node_ids": ["orl:mech:bag_draw"],
+          "overlay_refs": [
             {
-              "ref_id": "orl_ref_player_board_34p",
+              "ref_id": "orl_ref_player_board",
               "component_id": "orl:comp:player_board",
               "label": "개인 행동 보드",
               "source_bbox": { "page_index": 1, "x": 0.480, "y": 0.110, "w": 0.195, "h": 0.092, "blend_mode": "normal" },
@@ -107,6 +109,7 @@
               "fallback_icon": { "shape": "board", "color_hex": "#3B82F6", "short_label": "개인 보드", "quantity_label": "4타일" }
             }
           ],
+          "camera_focus": { "target_zone": "player_1", "zoom": 1.9, "dim_others": false },
           "rulebook_page": 2
         }
       ]

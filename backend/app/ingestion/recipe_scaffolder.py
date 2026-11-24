@@ -103,21 +103,48 @@ def build_draft_recipe(
             else f"[{ch_title} 초안] 룰북 원문을 요약해 한국어 상세 자막으로 보완하세요."
         )
         concise_text = dense_text[:80]
-        step = SlideStep(
-            step_id=f"{prefix}_draft_{ch_id.value}_1",
-            title=f"{ch_title} (초안)",
-            subtitle_dense=dense_text,
-            subtitle_concise=concise_text,
-            linked_node_ids=[],
-            overlay_refs=overlay_refs_for_setup if ch_id == ChapterId.SETUP else [],
-            rulebook_page=sample.page_number if sample is not None else 1,
-        )
+        if ch_id == ChapterId.SETUP:
+            steps = [
+                SlideStep(
+                    step_id=f"{prefix}_draft_setup_shared",
+                    title="1) 공용 보드 & 타일 세팅 (인원별 차이 분기)",
+                    subtitle_dense=dense_text,
+                    subtitle_concise=concise_text,
+                    linked_node_ids=[],
+                    overlay_refs=overlay_refs_for_setup,
+                    rulebook_page=sample.page_number if sample is not None else 1,
+                ),
+                SlideStep(
+                    step_id=f"{prefix}_draft_setup_personal",
+                    title="2) 개인 보드 & 시작 자원 세팅 (전 인원 공통)",
+                    subtitle_dense=(
+                        "인원별 차이가 크지 않은 개인 보드, 시작 자원, 초기 기물 세팅을 "
+                        "이 공통 스텝에 정리하세요."
+                    ),
+                    subtitle_concise="공통: 개인 보드 배치 및 시작 자원·기물 수령.",
+                    linked_node_ids=[],
+                    overlay_refs=[],
+                    rulebook_page=sample.page_number if sample is not None else 1,
+                ),
+            ]
+        else:
+            steps = [
+                SlideStep(
+                    step_id=f"{prefix}_draft_{ch_id.value}_1",
+                    title=f"{ch_title} (초안)",
+                    subtitle_dense=dense_text,
+                    subtitle_concise=concise_text,
+                    linked_node_ids=[],
+                    overlay_refs=[],
+                    rulebook_page=sample.page_number if sample is not None else 1,
+                )
+            ]
         chapters.append(
             ChapterSlide(
                 chapter_id=ch_id,
                 title=ch_title,
                 summary=ch_summary,
-                steps=[step],
+                steps=steps,
             )
         )
 

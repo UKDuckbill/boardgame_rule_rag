@@ -81,6 +81,10 @@ test.describe("Boardgame Assistant E2E", () => {
     await expect(page.getByRole("button", { name: /초기화/ })).toBeVisible();
     await page.getByRole("button", { name: "전체 테이블" }).click();
 
+    // Move to shared Personal Board Setup step -> verifies clean unprefixed '종족 보드' focus pill
+    await page.getByRole("button", { name: /다음/ }).click();
+    await expect(page.getByRole("button", { name: "종족 보드", exact: true })).toBeVisible();
+
     // Move to Round Flow (Gaia Phase) -> automatic step camera_focus zooms to 2.3x
     await page.getByRole("button", { name: /다음/ }).click();
     await expect(page.getByText(/줌 2\.3x/)).toBeVisible();

@@ -174,15 +174,6 @@
               "sub_crop_cols": 2,
               "placement": { "x": 0.51, "y": 0.575, "w": 0.095, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
               "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
-            },
-            {
-              "ref_id": "aoi_ref_player_23p",
-              "component_id": "aoi:comp:planning_display",
-              "label": "개인 설계판",
-              "label_en": "Planning Display",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "세력+궁전", "count_badge_en": "Faction+Palace" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "세력 조합", "quantity_label_en": "Combo" }
             }
           ],
           "rulebook_page": 4
@@ -270,15 +261,6 @@
               "sub_crop_cols": 2,
               "placement": { "x": 0.51, "y": 0.575, "w": 0.095, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
               "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
-            },
-            {
-              "ref_id": "aoi_ref_player_45p",
-              "component_id": "aoi:comp:planning_display",
-              "label": "개인 설계판",
-              "label_en": "Planning Display",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "세력+궁전", "count_badge_en": "Faction+Palace" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "세력 조합", "quantity_label_en": "Combo" }
             }
           ],
           "rulebook_page": 4
@@ -372,6 +354,15 @@
           "subtitle_concise_en": "Buildings, 12 Power (5/7, Forest 4/8, Swamp 3/9), top-right Faction+Display starting resources & 20 VP.",
           "linked_node_ids": ["aoi:setup:personal_board", "aoi:exc:faction_setup_exceptions", "aoi:mech:power_bowls"],
           "overlay_refs": [
+            {
+              "ref_id": "aoi_ref_player_board",
+              "component_id": "aoi:comp:planning_display",
+              "label": "개인 설계판",
+              "label_en": "Planning Display",
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.440, "w": 0.420, "h": 0.208, "blend_mode": "normal" },
+              "placement": { "x": 0.50, "y": 0.82, "w": 0.15, "h": 0.12, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "세력+궁전", "count_badge_en": "Faction+Palace" },
+              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "개인 보드", "short_label_en": "Player Board", "quantity_label": "세력 조합", "quantity_label_en": "Combo" }
+            },
             {
               "ref_id": "aoi_ref_coins_x",
               "component_id": "aoi:comp:coins_tokens",

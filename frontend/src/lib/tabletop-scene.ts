@@ -29,6 +29,7 @@ export interface TabletopItem {
   label: string;
   isCurrentStep: boolean;
   countBadge: string | null;
+  seatNumber?: number | null;
 }
 
 export interface TabletopArrow {
@@ -483,6 +484,69 @@ function localizeInline(ko: string, en: string | null | undefined, locale: Local
   return locale === "en" && en && en.trim().length > 0 ? en : ko;
 }
 
+function appendOverlayRefItems(
+  itemByKey: Map<string, TabletopItem>,
+  ref: OverlayRef,
+  stepId: string,
+  stepTitle: string,
+  isCurrentStep: boolean,
+  seats: TabletopSeat[],
+  locale: Locale,
+): void {
+  const zone = ref.placement.zone ?? "center";
+  const layer = inferLayer(ref);
+  const dims = resolveDimensions(ref, layer);
+  const refLabel = localizeInline(ref.label, ref.label_en, locale);
+  const rawBadge =
+    locale === "en"
+      ? (ref.placement.count_badge_en ??
+        ref.placement.count_badge ??
+        ref.fallback_icon.quantity_label_en ??
+        ref.fallback_icon.quantity_label ??
+        null)
+      : (ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null);
+
+  if (zone === "all_players") {
+    for (const seat of seats) {
+      const pos = projectSeatBoardPosition(seat);
+      const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
+      itemByKey.set(itemId, {
+        id: itemId,
+        ref,
+        stepId,
+        stepTitle,
+        zone: seat.zone,
+        layer,
+        x: pos.x,
+        y: pos.y,
+        w: Math.min(ref.placement.w ?? 0.14, 0.14),
+        h: Math.min(ref.placement.h ?? 0.14, 0.14),
+        label: refLabel,
+        isCurrentStep,
+        countBadge: seat.seatNumber === 1 ? rawBadge : null,
+        seatNumber: seat.seatNumber,
+      });
+    }
+    return;
+  }
+
+  itemByKey.set(ref.ref_id, {
+    id: ref.ref_id,
+    ref,
+    stepId,
+    stepTitle,
+    zone,
+    layer,
+    x: ref.placement.x,
+    y: ref.placement.y,
+    w: dims.w,
+    h: dims.h,
+    label: refLabel,
+    isCurrentStep,
+    countBadge: rawBadge,
+  });
+}
+
 export function buildTabletopScene(
   steps: SlideStep[],
   activeIndex: number,
@@ -503,58 +567,7 @@ export function buildTabletopScene(
     for (const ref of refs) {
       const persist = ref.placement.persist ?? true;
       if (!isCurrent && !persist) continue;
-
-      const zone = ref.placement.zone ?? "center";
-      const layer = inferLayer(ref);
-      const dims = resolveDimensions(ref, layer);
-      const refLabel = localizeInline(ref.label, ref.label_en, locale);
-      const rawBadge =
-        locale === "en"
-          ? (ref.placement.count_badge_en ??
-            ref.placement.count_badge ??
-            ref.fallback_icon.quantity_label_en ??
-            ref.fallback_icon.quantity_label ??
-            null)
-          : (ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null);
-
-      if (zone === "all_players") {
-        for (const seat of seats) {
-          const pos = projectSeatBoardPosition(seat);
-          const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
-          itemByKey.set(itemId, {
-            id: itemId,
-            ref,
-            stepId: step.step_id,
-            stepTitle: localizedStepTitle,
-            zone: seat.zone,
-            layer,
-            x: pos.x,
-            y: pos.y,
-            w: Math.min(ref.placement.w ?? 0.14, 0.14),
-            h: Math.min(ref.placement.h ?? 0.14, 0.14),
-            label: `${seat.seatNumber}P ${refLabel}`,
-            isCurrentStep: isCurrent,
-            countBadge: seat.seatNumber === 1 ? rawBadge : null,
-          });
-        }
-        continue;
-      }
-
-      itemByKey.set(ref.ref_id, {
-        id: ref.ref_id,
-        ref,
-        stepId: step.step_id,
-        stepTitle: localizedStepTitle,
-        zone,
-        layer,
-        x: ref.placement.x,
-        y: ref.placement.y,
-        w: dims.w,
-        h: dims.h,
-        label: refLabel,
-        isCurrentStep: isCurrent,
-        countBadge: rawBadge,
-      });
+      appendOverlayRefItems(itemByKey, ref, step.step_id, localizedStepTitle, isCurrent, seats, locale);
     }
   }
 
@@ -564,55 +577,15 @@ export function buildTabletopScene(
     if (previewStep) {
       const previewTitle = localizeInline(previewStep.title, previewStep.title_en, locale);
       for (const ref of previewStep.overlay_refs ?? []) {
-        const zone = ref.placement.zone ?? "center";
-        const layer = inferLayer(ref);
-        const dims = resolveDimensions(ref, layer);
-        const refLabel = localizeInline(ref.label, ref.label_en, locale);
-        const rawBadge =
-          locale === "en"
-            ? (ref.placement.count_badge_en ??
-              ref.placement.count_badge ??
-              ref.fallback_icon.quantity_label_en ??
-              ref.fallback_icon.quantity_label ??
-              null)
-            : (ref.placement.count_badge ?? ref.fallback_icon.quantity_label ?? null);
-        if (zone === "all_players") {
-          for (const seat of seats) {
-            const pos = projectSeatBoardPosition(seat);
-            const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
-            itemByKey.set(itemId, {
-              id: itemId,
-              ref,
-              stepId: previewStep.step_id,
-              stepTitle: previewTitle,
-              zone: seat.zone,
-              layer,
-              x: pos.x,
-              y: pos.y,
-              w: Math.min(ref.placement.w ?? 0.14, 0.14),
-              h: Math.min(ref.placement.h ?? 0.14, 0.14),
-              label: `${seat.seatNumber}P ${refLabel}`,
-              isCurrentStep: false,
-              countBadge: seat.seatNumber === 1 ? rawBadge : null,
-            });
-          }
-        } else {
-          itemByKey.set(ref.ref_id, {
-            id: ref.ref_id,
-            ref,
-            stepId: previewStep.step_id,
-            stepTitle: previewTitle,
-            zone,
-            layer,
-            x: ref.placement.x,
-            y: ref.placement.y,
-            w: dims.w,
-            h: dims.h,
-            label: refLabel,
-            isCurrentStep: false,
-            countBadge: rawBadge,
-          });
-        }
+        appendOverlayRefItems(
+          itemByKey,
+          ref,
+          previewStep.step_id,
+          previewTitle,
+          false,
+          seats,
+          locale,
+        );
       }
     }
   }

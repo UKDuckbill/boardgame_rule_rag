@@ -334,7 +334,11 @@ test("buildTabletopScene accumulates persistent pieces across steps and generate
       ],
     },
   ];
-  assert.equal(buildTabletopScene(perPlayerSteps, 0, 2).items.length, 2);
+  const scene2pPersonal = buildTabletopScene(perPlayerSteps, 0, 2);
+  assert.equal(scene2pPersonal.items.length, 2);
+  assert.equal(scene2pPersonal.items[0]?.label, "종족 보드");
+  assert.equal(scene2pPersonal.items[0]?.seatNumber, 1);
+  assert.equal(scene2pPersonal.items[1]?.seatNumber, 2);
   assert.equal(buildTabletopScene(perPlayerSteps, 0, 4).items.length, 4);
 
   // Camera focus and hit testing

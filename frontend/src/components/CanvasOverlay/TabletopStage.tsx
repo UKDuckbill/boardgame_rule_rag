@@ -71,7 +71,17 @@ export function TabletopStage({
   const { pdfDoc, renderPageToCanvas } = pdfController;
 
   const focusableBoards = useMemo(
-    () => scene.items.filter((item) => item.layer === "board" || item.layer === "zone"),
+    () =>
+      scene.items.filter(
+        (item) =>
+          (item.layer === "board" || item.layer === "zone") &&
+          (!item.seatNumber || item.seatNumber === 1),
+      ),
+    [scene.items],
+  );
+
+  const listedItems = useMemo(
+    () => scene.items.filter((item) => !item.seatNumber || item.seatNumber === 1),
     [scene.items],
   );
 
@@ -356,17 +366,21 @@ export function TabletopStage({
           ctx.stroke();
         }
 
-        const labelW = Math.min(Math.max(boxW, 96), Math.max(96, item.label.length * 10.5 + 20));
-        const labelX = isBoard ? dx + 8 : cx - labelW / 2;
-        const labelY = isBoard ? dy + 8 : dy + boxH + 4;
-        ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
-        ctx.beginPath();
-        ctx.roundRect(labelX, labelY, labelW, 24, 6);
-        ctx.fill();
-        ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#e2e8f0";
-        ctx.font = "700 13px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 16);
+        const showLabelPill =
+          item.label.trim().length > 0 && (!item.seatNumber || item.seatNumber === 1);
+        if (showLabelPill) {
+          const labelW = Math.min(Math.max(boxW, 96), Math.max(96, item.label.length * 10.5 + 20));
+          const labelX = isBoard ? dx + 8 : cx - labelW / 2;
+          const labelY = isBoard ? dy + 8 : dy + boxH + 4;
+          ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
+          ctx.beginPath();
+          ctx.roundRect(labelX, labelY, labelW, 24, 6);
+          ctx.fill();
+          ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#e2e8f0";
+          ctx.font = "700 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 16);
+        }
 
         if (item.countBadge) {
           ctx.fillStyle = item.isCurrentStep ? "#f59e0b" : "#334155";
@@ -708,7 +722,7 @@ export function TabletopStage({
                 role="list"
                 aria-label={isEn ? "Placed tabletop components" : "테이블 위 기물 목록"}
               >
-                {scene.items.map((item) => {
+                {listedItems.map((item) => {
                   const isSelected = camera.focusedItemId === item.id;
                   return (
                     <button
