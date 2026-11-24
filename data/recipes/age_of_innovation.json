@@ -52,8 +52,17 @@
               "component_id": "aoi:comp:innovation_tiles",
               "label": "혁신 타일 (18종 중 6장)",
               "label_en": "Innovations",
-              "source_bbox": { "page_index": 2, "x": 0.064, "y": 0.058, "w": 0.375, "h": 0.125, "blend_mode": "normal" },
-              "placement": { "x": 0.58, "y": 0.42, "w": 0.22, "h": 0.13, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
+              "source_bbox": { "page_index": 2, "x": 0.065, "y": 0.039, "w": 0.366, "h": 0.136, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 2, "x": 0.0659, "y": 0.0392, "w": 0.0692, "h": 0.0315, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.2137, "y": 0.0392, "w": 0.0692, "h": 0.0315, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.3621, "y": 0.0742, "w": 0.0687, "h": 0.0311, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.1401, "y": 0.1096, "w": 0.0687, "h": 0.0307, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.2879, "y": 0.1096, "w": 0.0687, "h": 0.0307, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.0659, "y": 0.1441, "w": 0.0692, "h": 0.0303, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.58, "y": 0.415, "w": 0.22, "h": 0.135, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
               "fallback_icon": { "shape": "tile", "color_hex": "#D97706", "short_label": "혁신 타일", "short_label_en": "Innovations", "quantity_label": "18종", "quantity_label_en": "18 Types" }
             },
             {
@@ -61,8 +70,17 @@
               "component_id": "aoi:comp:round_score_tiles",
               "label": "라운드 점수 타일 (6R)",
               "label_en": "Round Score Tiles (6 Rounds)",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.824, "w": 0.422, "h": 0.064, "blend_mode": "normal" },
-              "placement": { "x": 0.47, "y": 0.59, "w": 0.26, "h": 0.10, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "6라운드", "count_badge_en": "6 Rounds" },
+              "source_bbox": { "page_index": 1, "x": 0.323, "y": 0.850, "w": 0.427, "h": 0.056, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.3231, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3934, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4643, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5352, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.6055, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3231, "y": 0.8807, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.47, "y": 0.59, "w": 0.26, "h": 0.11, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "6라운드", "count_badge_en": "6 Rounds" },
               "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "라운드 점수", "short_label_en": "Round Scores", "quantity_label": "6장", "quantity_label_en": "x6" }
             }
           ],
@@ -120,7 +138,7 @@
               "component_id": "aoi:comp:innovation_display",
               "label": "혁신·적성 보드",
               "label_en": "Innovations",
-              "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
+              "source_bbox": { "page_index": 1, "x": 0.0626, "y": 0.8217, "w": 0.2363, "h": 0.0765, "blend_mode": "normal" },
               "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신6·적성12", "count_badge_en": "6 Inn / 12 Comp" },
               "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장+12종", "quantity_label_en": "6+12" }
             },
@@ -129,8 +147,16 @@
               "component_id": "aoi:comp:round_bonus_tiles",
               "label": "라운드 보너스",
               "label_en": "Round Bonus",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
-              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.420, "h": 0.076, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.3253, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3676, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4093, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4516, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4940, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 5,
+              "placement": { "x": 0.365, "y": 0.618, "w": 0.185, "h": 0.072, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
               "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "인원+3", "quantity_label_en": "P+3" }
             },
             {
@@ -138,8 +164,15 @@
               "component_id": "aoi:comp:palace_tiles",
               "label": "궁전 타일",
               "label_en": "Palaces",
-              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
-              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
+              "source_bbox": { "page_index": 2, "x": 0.066, "y": 0.210, "w": 0.392, "h": 0.122, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 2, "x": 0.1451, "y": 0.3050, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.0665, "y": 0.2102, "w": 0.0736, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.2242, "y": 0.2416, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.3033, "y": 0.2735, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 2,
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.095, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
               "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
             },
             {
@@ -197,7 +230,7 @@
               "component_id": "aoi:comp:innovation_display",
               "label": "혁신·적성 보드",
               "label_en": "Innovations",
-              "source_bbox": { "page_index": 1, "x": 0.064, "y": 0.768, "w": 0.238, "h": 0.130, "blend_mode": "normal" },
+              "source_bbox": { "page_index": 1, "x": 0.0626, "y": 0.8217, "w": 0.2363, "h": 0.0765, "blend_mode": "normal" },
               "placement": { "x": 0.645, "y": 0.575, "w": 0.15, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "혁신 6장", "count_badge_en": "6 Innovations" },
               "fallback_icon": { "shape": "board", "color_hex": "#D97706", "short_label": "혁신 보드", "short_label_en": "Innovations", "quantity_label": "6장+12종", "quantity_label_en": "6+12" }
             },
@@ -206,8 +239,18 @@
               "component_id": "aoi:comp:round_bonus_tiles",
               "label": "라운드 보너스",
               "label_en": "Round Bonus",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
-              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
+              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.420, "h": 0.076, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.3253, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3676, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4093, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4516, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4940, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5357, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5780, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 7,
+              "placement": { "x": 0.365, "y": 0.618, "w": 0.185, "h": 0.072, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "인원+3", "count_badge_en": "P+3" },
               "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "인원+3", "quantity_label_en": "P+3" }
             },
             {
@@ -215,8 +258,17 @@
               "component_id": "aoi:comp:palace_tiles",
               "label": "궁전 타일",
               "label_en": "Palaces",
-              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
-              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
+              "source_bbox": { "page_index": 2, "x": 0.066, "y": 0.210, "w": 0.392, "h": 0.122, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 2, "x": 0.1451, "y": 0.3050, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.0665, "y": 0.2102, "w": 0.0736, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.1451, "y": 0.2102, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.2242, "y": 0.2416, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.3033, "y": 0.2735, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.3819, "y": 0.2735, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 2,
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.095, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "#17+인원+1", "count_badge_en": "#17+N+1" },
               "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "#17+N+1", "quantity_label_en": "#17+N+1" }
             },
             {
@@ -286,8 +338,8 @@
               "component_id": "aoi:comp:area_2p_tiles",
               "label": "2인 영역 점수 타일 (4장 중 1장)",
               "label_en": "2P Area Score Tiles (1 of 4)",
-              "source_bbox": { "page_index": 1, "x": 0.812, "y": 0.674, "w": 0.135, "h": 0.056, "blend_mode": "normal" },
-              "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "6R 공개", "count_badge_en": "Reveal R6" },
+              "source_bbox": { "page_index": 1, "x": 0.8170, "y": 0.6756, "w": 0.0363, "h": 0.0256, "blend_mode": "normal" },
+              "placement": { "x": 0.84, "y": 0.365, "w": 0.12, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "6R 공개", "count_badge_en": "Reveal R6" },
               "fallback_icon": { "shape": "tile", "color_hex": "#475569", "short_label": "영역 타일", "short_label_en": "Area Tile", "quantity_label": "12~15", "quantity_label_en": "12-15" }
             },
             {
@@ -428,8 +480,14 @@
               "component_id": "aoi:comp:round_bonus_tiles",
               "label": "라운드 보너스",
               "label_en": "Round Bonus",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.674, "w": 0.482, "h": 0.072, "blend_mode": "normal" },
-              "placement": { "x": 0.365, "y": 0.615, "w": 0.185, "h": 0.065, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "교체 필수", "count_badge_en": "Must Swap" },
+              "source_bbox": { "page_index": 1, "x": 0.535, "y": 0.674, "w": 0.128, "h": 0.076, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.5357, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5780, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.6203, "y": 0.6756, "w": 0.0407, "h": 0.0742, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.365, "y": 0.618, "w": 0.185, "h": 0.072, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "교체 필수", "count_badge_en": "Must Swap" },
               "fallback_icon": { "shape": "tile", "color_hex": "#B45309", "short_label": "보너스 타일", "short_label_en": "Bonus Tiles", "quantity_label": "교체", "quantity_label_en": "Swap" }
             }
           ],
@@ -497,8 +555,15 @@
               "component_id": "aoi:comp:palace_tiles",
               "label": "궁전 타일",
               "label_en": "Palaces",
-              "source_bbox": { "page_index": 2, "x": 0.062, "y": 0.208, "w": 0.398, "h": 0.125, "blend_mode": "normal" },
-              "placement": { "x": 0.51, "y": 0.575, "w": 0.085, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "고유 능력", "count_badge_en": "Palace" },
+              "source_bbox": { "page_index": 2, "x": 0.066, "y": 0.210, "w": 0.392, "h": 0.122, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 2, "x": 0.1451, "y": 0.3050, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.0665, "y": 0.2102, "w": 0.0736, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.2242, "y": 0.2416, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.3033, "y": 0.2735, "w": 0.0742, "h": 0.0260, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 2,
+              "placement": { "x": 0.51, "y": 0.575, "w": 0.095, "h": 0.115, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "고유 능력", "count_badge_en": "Palace" },
               "fallback_icon": { "shape": "tile", "color_hex": "#991B1B", "short_label": "궁전 타일", "short_label_en": "Palaces", "quantity_label": "선택", "quantity_label_en": "Pick 1" }
             }
           ],
@@ -564,8 +629,14 @@
               "component_id": "aoi:comp:innovation_tiles",
               "label": "혁신 타일 (5책 + 궁전 미건설 시 +5원)",
               "label_en": "Innovations (5+ Books & +5C w/o Palace)",
-              "source_bbox": { "page_index": 2, "x": 0.064, "y": 0.058, "w": 0.375, "h": 0.125, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "최대 3개", "count_badge_en": "Max 3" },
+              "source_bbox": { "page_index": 2, "x": 0.065, "y": 0.039, "w": 0.366, "h": 0.136, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 2, "x": 0.0659, "y": 0.0392, "w": 0.0692, "h": 0.0315, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.1401, "y": 0.1096, "w": 0.0687, "h": 0.0307, "blend_mode": "normal" },
+                { "page_index": 2, "x": 0.0659, "y": 0.1441, "w": 0.0692, "h": 0.0303, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.085, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": false, "count_badge": "최대 3개", "count_badge_en": "Max 3" },
               "fallback_icon": { "shape": "tile", "color_hex": "#D97706", "short_label": "혁신 타일", "short_label_en": "Innovations", "quantity_label": "5책+", "quantity_label_en": "5+ Books" }
             },
             {
@@ -596,8 +667,14 @@
               "component_id": "aoi:comp:book_actions",
               "label": "책 행동 타일 (6종 중 3장)",
               "label_en": "Book Action Tiles (3 of 6)",
-              "source_bbox": { "page_index": 1, "x": 0.065, "y": 0.313, "w": 0.468, "h": 0.032, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "X-토큰 1회", "count_badge_en": "X-Token" },
+              "source_bbox": { "page_index": 1, "x": 0.065, "y": 0.313, "w": 0.400, "h": 0.032, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.0665, "y": 0.3186, "w": 0.0632, "h": 0.0237, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.2000, "y": 0.3186, "w": 0.0632, "h": 0.0237, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3335, "y": 0.3186, "w": 0.0632, "h": 0.0237, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.07, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "X-토큰 1회", "count_badge_en": "X-Token" },
               "fallback_icon": { "shape": "tile", "color_hex": "#EA580C", "short_label": "책 행동", "short_label_en": "Book Acts", "quantity_label": "3장", "quantity_label_en": "x3" }
             },
             {
@@ -636,8 +713,17 @@
               "component_id": "aoi:comp:round_score_tiles",
               "label": "라운드 점수 타일 (과학 보너스 & 뒤집기)",
               "label_en": "Round Score Tiles (Science Bonus & Flip)",
-              "source_bbox": { "page_index": 1, "x": 0.324, "y": 0.824, "w": 0.422, "h": 0.064, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "R1~5만", "count_badge_en": "R1-5 Only" },
+              "source_bbox": { "page_index": 1, "x": 0.323, "y": 0.850, "w": 0.427, "h": 0.056, "blend_mode": "normal" },
+              "sub_crops": [
+                { "page_index": 1, "x": 0.3231, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3934, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.4643, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.5352, "y": 0.8508, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.6055, "y": 0.8508, "w": 0.0687, "h": 0.0256, "blend_mode": "normal" },
+                { "page_index": 1, "x": 0.3231, "y": 0.8807, "w": 0.0681, "h": 0.0256, "blend_mode": "normal" }
+              ],
+              "sub_crop_cols": 3,
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.16, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "R1~5만", "count_badge_en": "R1-5 Only" },
               "fallback_icon": { "shape": "tile", "color_hex": "#2563EB", "short_label": "과학 보너스", "short_label_en": "Bonus", "quantity_label": "5단계", "quantity_label_en": "5 Steps" }
             },
             {
@@ -677,8 +763,8 @@
               "component_id": "aoi:comp:final_round_scores",
               "label": "최종 라운드 점수 타일 (6R)",
               "label_en": "Final Round Score Tiles (R6)",
-              "source_bbox": { "page_index": 1, "x": 0.752, "y": 0.828, "w": 0.168, "h": 0.045, "blend_mode": "normal" },
-              "placement": { "x": 0.16, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "18/12/6", "count_badge_en": "18/12/6" },
+              "source_bbox": { "page_index": 1, "x": 0.8045, "y": 0.8516, "w": 0.0355, "h": 0.0260, "blend_mode": "normal" },
+              "placement": { "x": 0.16, "y": 0.365, "w": 0.12, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "center", "layer": "piece", "persist": false, "count_badge": "18/12/6", "count_badge_en": "18/12/6" },
               "fallback_icon": { "shape": "tile", "color_hex": "#1D4ED8", "short_label": "최종 점수", "short_label_en": "Final VP", "quantity_label": "8/4/2·5:1", "quantity_label_en": "8/4/2" }
             }
           ],
@@ -701,8 +787,8 @@
               "component_id": "aoi:comp:area_2p_tiles",
               "label": "2인 영역 점수 타일 (더미 건물 수)",
               "label_en": "2P Area Score Tile (Dummy Buildings)",
-              "source_bbox": { "page_index": 1, "x": 0.812, "y": 0.674, "w": 0.135, "h": 0.056, "blend_mode": "normal" },
-              "placement": { "x": 0.84, "y": 0.365, "w": 0.14, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "12~15채", "count_badge_en": "12-15 Bldgs" },
+              "source_bbox": { "page_index": 1, "x": 0.8170, "y": 0.6756, "w": 0.0363, "h": 0.0256, "blend_mode": "normal" },
+              "placement": { "x": 0.84, "y": 0.365, "w": 0.12, "h": 0.095, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "piece", "persist": true, "count_badge": "12~15채", "count_badge_en": "12-15 Bldgs" },
               "fallback_icon": { "shape": "tile", "color_hex": "#475569", "short_label": "더미 영역", "short_label_en": "Dummy Area", "quantity_label": "12~15", "quantity_label_en": "12-15" }
             }
           ],

@@ -1,10 +1,27 @@
 from dataclasses import dataclass, field
 from pathlib import Path
+from statistics import median
 
 import pymupdf
 from PIL import Image, ImageDraw
 
-from app.schemas.recipe import NormalizedBBox
+from app.schemas.recipe import BlendMode, NormalizedBBox
+
+
+def _contiguous_true_spans(flags: list[bool], min_span: int) -> list[tuple[int, int]]:
+    """Return [start, end) pixel intervals where boolean density flags stay True."""
+    spans: list[tuple[int, int]] = []
+    start: int | None = None
+    for idx, active in enumerate(flags):
+        if active and start is None:
+            start = idx
+        elif not active and start is not None:
+            if idx - start >= min_span:
+                spans.append((start, idx))
+            start = None
+    if start is not None and len(flags) - start >= min_span:
+        spans.append((start, len(flags)))
+    return spans
 
 
 @dataclass
@@ -149,3 +166,92 @@ class SpatialReflectionEngine:
         out_path = output_dir / f"{pdf_path.stem}_p{page_index}_som.png"
         img.save(out_path)
         return out_path
+
+    @staticmethod
+    def detect_grid_sub_crops(
+        pdf_path: Path,
+        region: NormalizedBBox,
+        *,
+        dpi: int = 180,
+        bg_tolerance: int = 24,
+        min_cell_w: float = 0.025,
+        min_cell_h: float = 0.018,
+        min_cell_fill: float = 0.22,
+        limit: int | None = None,
+    ) -> list[NormalizedBBox]:
+        """Slice a multi-item catalog/strip region in any rulebook PDF into individual boxes.
+
+        Estimates paper/background RGB from the perimeter of the region rather than assuming
+        white or cream paper, so it works across different publisher layouts.
+        """
+        doc = pymupdf.open(pdf_path)
+        try:
+            page = doc[region.page_index]
+            page_rect = page.rect
+            clip = pymupdf.Rect(
+                region.x * page_rect.width,
+                region.y * page_rect.height,
+                min(page_rect.width, (region.x + region.w) * page_rect.width),
+                min(page_rect.height, (region.y + region.h) * page_rect.height),
+            )
+            pix = page.get_pixmap(clip=clip, dpi=dpi)
+            img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+            scale_x = page_rect.width * (dpi / 72.0)
+            scale_y = page_rect.height * (dpi / 72.0)
+        finally:
+            doc.close()
+
+        w, h = img.size
+        if w < 8 or h < 8:
+            return []
+
+        rgb_pixels = list(img.get_flattened_data())
+        border: list[tuple[int, int, int]] = []
+        border.extend(rgb_pixels[:w])
+        border.extend(rgb_pixels[(h - 1) * w :])
+        for row_idx in range(h):
+            border.append(rgb_pixels[row_idx * w])
+            border.append(rgb_pixels[row_idx * w + (w - 1)])
+
+        bg_r = int(median(px[0] for px in border))
+        bg_g = int(median(px[1] for px in border))
+        bg_b = int(median(px[2] for px in border))
+
+        fg = [
+            max(abs(px[0] - bg_r), abs(px[1] - bg_g), abs(px[2] - bg_b)) > bg_tolerance
+            for px in rgb_pixels
+        ]
+        row_flags = [
+            sum(1 for x in range(w) if fg[y * w + x]) / w > 0.08
+            for y in range(h)
+        ]
+        col_flags = [
+            sum(1 for y in range(h) if fg[y * w + x]) / h > 0.08
+            for x in range(w)
+        ]
+
+        row_spans = _contiguous_true_spans(row_flags, max(4, int(min_cell_h * scale_y)))
+        col_spans = _contiguous_true_spans(col_flags, max(4, int(min_cell_w * scale_x)))
+
+        detected: list[NormalizedBBox] = []
+        for y0, y1 in row_spans:
+            for x0, x1 in col_spans:
+                cell_area = max(1, (y1 - y0) * (x1 - x0))
+                fg_count = sum(
+                    1 for y in range(y0, y1) for x in range(x0, x1) if fg[y * w + x]
+                )
+                if fg_count / cell_area < min_cell_fill:
+                    continue
+                detected.append(
+                    NormalizedBBox(
+                        page_index=region.page_index,
+                        x=round(region.x + (x0 / scale_x), 4),
+                        y=round(region.y + (y0 / scale_y), 4),
+                        w=round((x1 - x0) / scale_x, 4),
+                        h=round((y1 - y0) / scale_y, 4),
+                        blend_mode=BlendMode(region.blend_mode),
+                    )
+                )
+                if limit is not None and len(detected) >= limit:
+                    return detected
+        return detected

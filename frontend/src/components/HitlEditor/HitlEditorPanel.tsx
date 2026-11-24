@@ -82,6 +82,25 @@ export function HitlEditorPanel({ recipe, pdfController, onRecipeUpdated }: Hitl
         ctx.strokeRect(px.x, px.y, px.w, px.h);
         ctx.restore();
       }
+
+      if (activeOverlay?.sub_crops && activeOverlay.sub_crops.length > 0) {
+        ctx.save();
+        ctx.font = "700 12px system-ui, sans-serif";
+        activeOverlay.sub_crops.forEach((sub, idx) => {
+          if (sub.page_index !== activePageIndex) return;
+          const spx = normalizedToPixels(sub, canvas.width, canvas.height);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fillRect(spx.x, spx.y, spx.w, spx.h);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(spx.x, spx.y, spx.w, spx.h);
+          ctx.fillStyle = "#0284c7";
+          ctx.fillRect(spx.x, Math.max(0, spx.y - 16), 22, 16);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(`#${idx + 1}`, spx.x + 3, Math.max(12, spx.y - 4));
+        });
+        ctx.restore();
+      }
     };
 
     void draw();

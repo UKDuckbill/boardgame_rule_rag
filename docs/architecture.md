@@ -22,7 +22,7 @@
   - `/sitemap.xml` & `/robots.txt`: Dynamic search-engine discovery for all games.
 - **Client Boundary (`'use client'`)**:
   - `AssistantContext`: Maintains `game_id`, `player_count`, `current_slide`, `linked_node_ids`, `density_mode`, `locale` (`"ko" | "en"`, persisted in `localStorage` and synced with `<html lang>`), and `player_profile` (persisted in IndexedDB via `frontend/src/lib/idb.ts`). `LanguageToggle` (`KO | EN`) switches UI labels, recipe chapters/subtitles, tabletop canvas component labels/badges/arrows, Q&A answers, and recommendations together.
-  - `TabletopStage` & `PdfCanvasOverlay`: Primary virtual tabletop stage (`TabletopStage.tsx` + `tabletop-scene.ts`) renders multi-board layouts, seat-replicated (`all_players`) player pieces, persistent accumulation across setup steps, `ActionArrow`, and `CameraFocus` zoom/pan; the `"rulebook"` tab isolates `PdfCanvasOverlay` (`pdfjs-dist` Web Worker `/pdf.worker.min.mjs`, normalized `0.0..1.0` BBox crop) with `FallbackIconSpec` fallback. Each recipe records its edition `official_pdf.reference_filename` & `total_pages` to bound rulebook page citations.
+  - `TabletopStage` & `PdfCanvasOverlay`: Primary virtual tabletop stage (`TabletopStage.tsx` + `tabletop-scene.ts`) renders multi-board layouts, seat-replicated (`all_players`) player pieces, persistent accumulation across setup steps, multi-tile individual component crops (`OverlayRef.sub_crops` + `sub_crop_cols` via shared `computeSubCropCells` grid), `ActionArrow`, and `CameraFocus` zoom/pan; the `"rulebook"` tab isolates `PdfCanvasOverlay` (`pdfjs-dist` Web Worker `/pdf.worker.min.mjs`, normalized `0.0..1.0` BBox crop) with `FallbackIconSpec` fallback. Each recipe records its edition `official_pdf.reference_filename` & `total_pages` to bound rulebook page citations.
   - `SlideViewer`: Subtitle-only (no TTS) 6-chapter PPT viewer with `player_count` filter and `dense`/`concise` subtitle toggle.
   - `OnboardingPanel` & `QaDrawer`: BGG/BGStats CSV/JSON onboarding import + recommendation launcher, contextual Q&A SSE (`Anchor -> Mechanics -> Delta` + citations + `AiDisclosureBadge`), and feedback submission.
   - **Phase 3 Headless Modules & Minimal Verification UI**:
@@ -33,7 +33,7 @@
 - **Ingestion Pipeline (`backend/app/ingestion/`)**:
   - `pdf_parser.py` (`RulebookPdfParser`): Column-aware reading-order text extraction, chapter/player-count hint detection, embedded raster image, vector drawing cluster, and glossary extraction.
   - `ontology_ext.py` & `recipe_scaffolder.py`: Korean/English exception & ruling candidate extraction + collision-safe 6-chapter `GameRecipe` draft scaffolding (`build_draft_recipe`).
-  - `spatial_ref.py` (`SpatialReflectionEngine`): Set-of-Mark grid rendering + geometric Critic reflection loop (max 2 retries).
+  - `spatial_ref.py` (`SpatialReflectionEngine`): Set-of-Mark grid rendering + geometric Critic reflection loop (max 2 retries) + background-agnostic `detect_grid_sub_crops` tile/card grid slicer for universal N-of-M `sub_crops` extraction.
   - `wikidata_etl.py`: CC0 Wikidata SPARQL query via `wdt:P2339` (BoardGameGeek ID).
   - `run_pipeline.py`: CLI (`PYTHONPATH=backend uv run python -m app.ingestion.run_pipeline --game splendor --draft-dir ... --bgg-id ...`).
 - **Database, Embeddings & Two-Stage Cache**:

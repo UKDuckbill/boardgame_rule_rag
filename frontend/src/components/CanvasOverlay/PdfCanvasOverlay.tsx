@@ -9,6 +9,7 @@ import { pickText } from "@/lib/i18n";
 import {
   computeCropGridLayout,
   computePdfRenderScale,
+  computeSubCropCells,
   CROP_LOGICAL_HEIGHT,
   CROP_LOGICAL_WIDTH,
 } from "@/lib/tabletop-scene";
@@ -119,39 +120,108 @@ export function PdfCanvasOverlay({
 
         for (const ref of refsToRender) {
           if (cancelled) return;
-          const pIdx = ref.source_bbox.page_index;
-          let pageCanvas = pageCanvasMap.get(pIdx) ?? null;
-          if (!pageCanvas) {
-            pageCanvas = await renderPageToCanvas(pIdx, renderScale);
-            if (!pageCanvas || cancelled) continue;
-            pageCanvasMap.set(pIdx, pageCanvas);
+          const allBoxes = ref.sub_crops && ref.sub_crops.length > 0 ? ref.sub_crops : [ref.source_bbox];
+          for (const bb of allBoxes) {
+            const pIdx = bb.page_index;
+            if (!pageCanvasMap.has(pIdx)) {
+              const pageCanvas = await renderPageToCanvas(pIdx, renderScale);
+              if (pageCanvas && !cancelled) {
+                pageCanvasMap.set(pIdx, pageCanvas);
+              }
+            }
           }
-          pageDimsByRefId[ref.ref_id] = {
-            sw: Math.max(16, ref.source_bbox.w * pageCanvas.width),
-            sh: Math.max(16, ref.source_bbox.h * pageCanvas.height),
-          };
+          const primaryCanvas = pageCanvasMap.get(allBoxes[0]?.page_index ?? ref.source_bbox.page_index);
+          if (primaryCanvas) {
+            if (ref.sub_crops && ref.sub_crops.length > 0) {
+              const cols = Math.min(
+                ref.sub_crops.length,
+                ref.sub_crop_cols ?? Math.ceil(Math.sqrt(ref.sub_crops.length)),
+              );
+              const rows = Math.ceil(ref.sub_crops.length / Math.max(1, cols));
+              const sample = ref.sub_crops[0] ?? ref.source_bbox;
+              pageDimsByRefId[ref.ref_id] = {
+                sw: Math.max(16, sample.w * primaryCanvas.width * cols),
+                sh: Math.max(16, sample.h * primaryCanvas.height * rows),
+              };
+            } else {
+              pageDimsByRefId[ref.ref_id] = {
+                sw: Math.max(16, ref.source_bbox.w * primaryCanvas.width),
+                sh: Math.max(16, ref.source_bbox.h * primaryCanvas.height),
+              };
+            }
+          }
         }
 
         const cropBoxes = computeCropGridLayout(refsToRender, pageDimsByRefId);
         for (const box of cropBoxes) {
           if (cancelled) return;
           const { ref, dx, dy, dw, dh, labelX, labelY, labelMaxW } = box;
-          const pageCanvas = pageCanvasMap.get(ref.source_bbox.page_index);
-          if (!pageCanvas) continue;
 
-          const sx = ref.source_bbox.x * pageCanvas.width;
-          const sy = ref.source_bbox.y * pageCanvas.height;
-          const sw = Math.max(16, ref.source_bbox.w * pageCanvas.width);
-          const sh = Math.max(16, ref.source_bbox.h * pageCanvas.height);
+          if (ref.sub_crops && ref.sub_crops.length > 0) {
+            const subSprites = ref.sub_crops
+              .map((bb) => {
+                const pageCanvas = pageCanvasMap.get(bb.page_index);
+                if (!pageCanvas) return null;
+                return {
+                  pageCanvas,
+                  sx: bb.x * pageCanvas.width,
+                  sy: bb.y * pageCanvas.height,
+                  sw: Math.max(8, bb.w * pageCanvas.width),
+                  sh: Math.max(8, bb.h * pageCanvas.height),
+                  blendMode: bb.blend_mode,
+                };
+              })
+              .filter((v): v is NonNullable<typeof v> => v !== null);
+            const cells = computeSubCropCells(
+              dx,
+              dy,
+              dw,
+              dh,
+              subSprites,
+              ref.sub_crop_cols,
+              4,
+              5,
+            );
+            for (const cell of cells) {
+              const sp = subSprites[cell.index];
+              if (!sp) continue;
+              ctx.save();
+              if (useMultiply && sp.blendMode === "multiply") {
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(cell.dx, cell.dy, cell.dw, cell.dh);
+                ctx.globalCompositeOperation = "multiply";
+              }
+              ctx.drawImage(
+                sp.pageCanvas,
+                sp.sx,
+                sp.sy,
+                sp.sw,
+                sp.sh,
+                cell.dx,
+                cell.dy,
+                cell.dw,
+                cell.dh,
+              );
+              ctx.restore();
+            }
+          } else {
+            const pageCanvas = pageCanvasMap.get(ref.source_bbox.page_index);
+            if (!pageCanvas) continue;
 
-          ctx.save();
-          if (useMultiply && ref.source_bbox.blend_mode === "multiply") {
-            ctx.fillStyle = "#f8fafc";
-            ctx.fillRect(dx, dy, dw, dh);
-            ctx.globalCompositeOperation = "multiply";
+            const sx = ref.source_bbox.x * pageCanvas.width;
+            const sy = ref.source_bbox.y * pageCanvas.height;
+            const sw = Math.max(16, ref.source_bbox.w * pageCanvas.width);
+            const sh = Math.max(16, ref.source_bbox.h * pageCanvas.height);
+
+            ctx.save();
+            if (useMultiply && ref.source_bbox.blend_mode === "multiply") {
+              ctx.fillStyle = "#f8fafc";
+              ctx.fillRect(dx, dy, dw, dh);
+              ctx.globalCompositeOperation = "multiply";
+            }
+            ctx.drawImage(pageCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+            ctx.restore();
           }
-          ctx.drawImage(pageCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
-          ctx.restore();
 
           if (ref.placement.highlight) {
             ctx.save();

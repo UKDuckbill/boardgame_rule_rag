@@ -81,6 +81,80 @@ export interface CropLayoutBox {
   normRect: NormalizedRect;
 }
 
+export interface SubCropCell {
+  index: number;
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+/**
+ * Lay out individual sub-cropped component sprites (e.g. 6 Innovation tiles out of 18)
+ * inside a container rectangle without overlap while preserving aspect ratios.
+ */
+export function computeSubCropCells(
+  containerX: number,
+  containerY: number,
+  containerW: number,
+  containerH: number,
+  subDims: ReadonlyArray<{ sw: number; sh: number }>,
+  preferredCols?: number | null,
+  padding = 6,
+  gap = 5,
+): SubCropCell[] {
+  const count = subDims.length;
+  if (count === 0 || containerW <= 0 || containerH <= 0) return [];
+
+  const innerW = Math.max(4, containerW - padding * 2);
+  const innerH = Math.max(4, containerH - padding * 2);
+
+  let bestCols = preferredCols && preferredCols >= 1 ? Math.min(count, preferredCols) : 1;
+  if (!preferredCols || preferredCols < 1) {
+    let bestArea = -1;
+    for (let c = 1; c <= count; c++) {
+      const r = Math.ceil(count / c);
+      const cellW = Math.max(2, (innerW - gap * (c - 1)) / c);
+      const cellH = Math.max(2, (innerH - gap * (r - 1)) / r);
+      let area = 0;
+      for (const dim of subDims) {
+        const fit = Math.min(cellW / Math.max(1, dim.sw), cellH / Math.max(1, dim.sh));
+        area += dim.sw * fit * (dim.sh * fit);
+      }
+      if (area > bestArea) {
+        bestArea = area;
+        bestCols = c;
+      }
+    }
+  }
+
+  const rows = Math.ceil(count / bestCols);
+  const cellW = Math.max(2, (innerW - gap * (bestCols - 1)) / bestCols);
+  const cellH = Math.max(2, (innerH - gap * (rows - 1)) / rows);
+  const offsetX = containerX + padding;
+  const offsetY = containerY + padding;
+
+  return subDims.map((dim, idx) => {
+    const col = idx % bestCols;
+    const row = Math.floor(idx / bestCols);
+    const cellLeft = offsetX + col * (cellW + gap);
+    const cellTop = offsetY + row * (cellH + gap);
+    const fit = Math.max(
+      0.01,
+      Math.min(cellW / Math.max(1, dim.sw), cellH / Math.max(1, dim.sh)),
+    );
+    const dw = dim.sw * fit;
+    const dh = dim.sh * fit;
+    return {
+      index: idx,
+      dx: cellLeft + (cellW - dw) / 2,
+      dy: cellTop + (cellH - dh) / 2,
+      dw,
+      dh,
+    };
+  });
+}
+
 export function computeRectIoU(a: NormalizedRect, b: NormalizedRect): number {
   const ix0 = Math.max(a.x, b.x);
   const iy0 = Math.max(a.y, b.y);

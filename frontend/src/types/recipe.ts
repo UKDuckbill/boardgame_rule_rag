@@ -69,6 +69,8 @@ export interface OverlayRef {
   label: string;
   label_en?: string | null;
   source_bbox: NormalizedBBox;
+  sub_crops?: NormalizedBBox[];
+  sub_crop_cols?: number | null;
   placement: CanvasPlacement;
   fallback_icon: FallbackIconSpec;
 }

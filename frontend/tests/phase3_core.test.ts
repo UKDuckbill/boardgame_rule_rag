@@ -17,6 +17,7 @@ import {
 import {
   buildTabletopScene,
   computeBoardZoom,
+  computeSubCropCells,
   hitTestTabletopItem,
   resolveStepCamera,
 } from "../src/lib/tabletop-scene.ts";
@@ -473,4 +474,28 @@ test("i18n helpers, CSV import locale, and localized tabletop scene labels work 
   assert.equal(sceneEn.items[0]?.countBadge, "x1");
   const arrow = sceneEn.arrows[0];
   assert.equal(arrow?.label, "Place");
+
+  // Multi-tile individual sub_crops layout stays non-overlapping and aspect-preserved
+  const cells = computeSubCropCells(
+    10,
+    20,
+    210,
+    110,
+    Array.from({ length: 6 }, () => ({ sw: 84, sh: 52 })),
+    3,
+  );
+  assert.equal(cells.length, 6);
+  for (let i = 0; i < cells.length; i++) {
+    const a = cells[i];
+    assert.ok(a);
+    assert.ok(a.dx >= 10 && a.dy >= 20 && a.dx + a.dw <= 220 && a.dy + a.dh <= 130);
+    for (let j = i + 1; j < cells.length; j++) {
+      const b = cells[j];
+      assert.ok(b);
+      const overlap =
+        Math.max(0, Math.min(a.dx + a.dw, b.dx + b.dw) - Math.max(a.dx, b.dx)) *
+        Math.max(0, Math.min(a.dy + a.dh, b.dy + b.dh) - Math.max(a.dy, b.dy));
+      assert.equal(overlap, 0, "sub_crop tiles must not overlap");
+    }
+  }
 });

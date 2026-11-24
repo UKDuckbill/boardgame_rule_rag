@@ -117,22 +117,25 @@ def test_overlay_bboxes_match_real_rulebooks_when_present() -> None:
             for ch in recipe.chapters:
                 for step in ch.steps:
                     for ref in step.overlay_refs:
-                        bb = ref.source_bbox
-                        assert 0 <= bb.page_index < len(doc), (
-                            f"{recipe.game_id}/{ref.ref_id}: page_index={bb.page_index}"
-                        )
-                        assert bb.x + bb.w <= 1.001 and bb.y + bb.h <= 1.001
-                        pix = doc[bb.page_index].get_pixmap(dpi=96)
-                        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-                        x0, y0 = int(bb.x * img.width), int(bb.y * img.height)
-                        x1 = min(img.width, max(x0 + 1, int((bb.x + bb.w) * img.width)))
-                        y1 = min(img.height, max(y0 + 1, int((bb.y + bb.h) * img.height)))
-                        crop = img.crop((x0, y0, x1, y1)).convert("L")
-                        pixels = list(crop.get_flattened_data())
-                        non_white = sum(1 for p in pixels if p < 242) / max(1, len(pixels))
-                        assert non_white >= 0.05, (
-                            f"{recipe.game_id}/{ref.ref_id} looks blank (nw={non_white:.2f})"
-                        )
+                        boxes = [ref.source_bbox, *ref.sub_crops]
+                        for b_idx, bb in enumerate(boxes):
+                            assert 0 <= bb.page_index < len(doc), (
+                                f"{recipe.game_id}/{ref.ref_id}[{b_idx}]: "
+                                f"page_index={bb.page_index}"
+                            )
+                            assert bb.x + bb.w <= 1.001 and bb.y + bb.h <= 1.001
+                            pix = doc[bb.page_index].get_pixmap(dpi=96)
+                            img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                            x0, y0 = int(bb.x * img.width), int(bb.y * img.height)
+                            x1 = min(img.width, max(x0 + 1, int((bb.x + bb.w) * img.width)))
+                            y1 = min(img.height, max(y0 + 1, int((bb.y + bb.h) * img.height)))
+                            crop = img.crop((x0, y0, x1, y1)).convert("L")
+                            pixels = list(crop.get_flattened_data())
+                            non_white = sum(1 for p in pixels if p < 242) / max(1, len(pixels))
+                            assert non_white >= 0.05, (
+                                f"{recipe.game_id}/{ref.ref_id}[{b_idx}] looks blank "
+                                f"(nw={non_white:.2f})"
+                            )
         finally:
             doc.close()
 

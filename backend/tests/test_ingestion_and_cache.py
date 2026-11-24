@@ -329,3 +329,69 @@ def test_semantic_cache_locale_isolation_and_english_negation() -> None:
         }
     )
     assert cache.lookup(q_en_neg) is None
+
+
+def test_detect_grid_sub_crops_is_layout_and_background_agnostic() -> None:
+    """Verify SpatialReflectionEngine.detect_grid_sub_crops slices grids across rulebooks."""
+    import tempfile
+
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    from app.ingestion.spatial_ref import SpatialReflectionEngine
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf_path = Path(tmp) / "synthetic_grid.pdf"
+        img = Image.new("RGB", (600, 400), (240, 236, 224))
+        draw = ImageDraw.Draw(img)
+        for row in range(2):
+            for col in range(3):
+                if row == 1 and col == 2:
+                    continue  # 5 tiles in a 3x2 grid
+                x0 = 60 + col * 165
+                y0 = 60 + row * 145
+                draw.rectangle([(x0, y0), (x0 + 130, y0 + 100)], fill=(37, 99, 235))
+        img_bytes = pdf_path.with_suffix(".png")
+        img.save(img_bytes)
+        doc = pymupdf.open()
+        page = doc.new_page(width=600, height=400)
+        page.insert_image(page.rect, filename=str(img_bytes))
+        doc.save(pdf_path)
+        doc.close()
+
+        detected = SpatialReflectionEngine.detect_grid_sub_crops(
+            pdf_path,
+            NormalizedBBox(
+                page_index=0, x=0.05, y=0.08, w=0.90, h=0.84, blend_mode=BlendMode.NORMAL
+            ),
+        )
+        assert len(detected) == 5
+        limited = SpatialReflectionEngine.detect_grid_sub_crops(
+            pdf_path,
+            NormalizedBBox(
+                page_index=0, x=0.05, y=0.08, w=0.90, h=0.84, blend_mode=BlendMode.NORMAL
+            ),
+            limit=3,
+        )
+        assert len(limited) == 3
+
+    aoi_pdf = RAW_DIR / "age_of_innovation_en.pdf"
+    if aoi_pdf.exists():
+        aoi_innovs = SpatialReflectionEngine.detect_grid_sub_crops(
+            aoi_pdf,
+            NormalizedBBox(
+                page_index=2, x=0.055, y=0.035, w=0.395, h=0.145, blend_mode=BlendMode.NORMAL
+            ),
+            limit=6,
+        )
+        assert len(aoi_innovs) == 6
+
+    cen_pdf = RAW_DIR / "century_spice_road_en.pdf"
+    if cen_pdf.exists():
+        cen_cards = SpatialReflectionEngine.detect_grid_sub_crops(
+            cen_pdf,
+            NormalizedBBox(
+                page_index=0, x=0.245, y=0.395, w=0.510, h=0.100, blend_mode=BlendMode.NORMAL
+            ),
+        )
+        assert len(cen_cards) == 6

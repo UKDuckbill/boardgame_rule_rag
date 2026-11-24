@@ -108,6 +108,8 @@ class OverlayRef(BaseModel):
     label: str
     label_en: str | None = None
     source_bbox: NormalizedBBox
+    sub_crops: list[NormalizedBBox] = Field(default_factory=list)
+    sub_crop_cols: int | None = Field(default=None, ge=1, le=10)
     placement: CanvasPlacement
     fallback_icon: FallbackIconSpec
 

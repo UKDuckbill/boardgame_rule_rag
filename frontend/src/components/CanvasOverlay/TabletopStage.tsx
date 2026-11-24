@@ -11,6 +11,7 @@ import {
   buildTabletopScene,
   clampCamera,
   computePdfRenderScale,
+  computeSubCropCells,
   DEFAULT_CAMERA,
   focusOnItem,
   hitTestTabletopItem,
@@ -152,6 +153,8 @@ export function TabletopStage({
         const isBoard = item.layer === "board";
         const isFocused = camera.focusedItemId === item.id;
         const isDimmed = Boolean(camera.dimOthers && camera.focusedItemId && !isFocused);
+        const subCrops =
+          item.ref.sub_crops && item.ref.sub_crops.length > 0 ? item.ref.sub_crops : null;
 
         ctx.save();
         if (isDimmed) {
@@ -163,15 +166,91 @@ export function TabletopStage({
         ctx.shadowColor = "rgba(0, 0, 0, 0.52)";
         ctx.shadowBlur = isBoard ? 16 : 10;
         ctx.shadowOffsetY = isBoard ? 6 : 4;
-        ctx.fillStyle =
-          isBoard && item.ref.source_bbox.blend_mode === "normal" ? "#0f172a" : "#f8fafc";
+        ctx.fillStyle = subCrops
+          ? "rgba(15, 23, 42, 0.72)"
+          : isBoard && item.ref.source_bbox.blend_mode === "normal"
+            ? "#0f172a"
+            : "#f8fafc";
         ctx.beginPath();
         ctx.roundRect(dx, dy, boxW, boxH, isBoard ? 14 : 10);
         ctx.fill();
         ctx.restore();
 
         let drewSprite = false;
-        if (pdfDoc) {
+        if (pdfDoc && subCrops) {
+          const loadedSprites: Array<{
+            pageCanvas: HTMLCanvasElement;
+            sx: number;
+            sy: number;
+            sw: number;
+            sh: number;
+            blendMode: "normal" | "multiply";
+          }> = [];
+          for (const bb of subCrops) {
+            const pageCanvas = await renderPageToCanvas(bb.page_index, pdfScale);
+            if (!pageCanvas || cancelled) continue;
+            loadedSprites.push({
+              pageCanvas,
+              sx: bb.x * pageCanvas.width,
+              sy: bb.y * pageCanvas.height,
+              sw: Math.max(8, bb.w * pageCanvas.width),
+              sh: Math.max(8, bb.h * pageCanvas.height),
+              blendMode: bb.blend_mode,
+            });
+          }
+          if (!cancelled && loadedSprites.length > 0) {
+            const cells = computeSubCropCells(
+              dx,
+              dy,
+              boxW,
+              boxH,
+              loadedSprites,
+              item.ref.sub_crop_cols,
+              5,
+              5,
+            );
+            for (const cell of cells) {
+              const sp = loadedSprites[cell.index];
+              if (!sp) continue;
+              ctx.save();
+              if (isDimmed) {
+                ctx.globalAlpha = 0.36;
+              } else if (!item.isCurrentStep) {
+                ctx.globalAlpha = isBoard ? 0.96 : 0.92;
+              }
+              ctx.beginPath();
+              ctx.roundRect(cell.dx, cell.dy, cell.dw, cell.dh, 4);
+              ctx.clip();
+              if (sp.blendMode === "multiply") {
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(cell.dx, cell.dy, cell.dw, cell.dh);
+                ctx.globalCompositeOperation = "multiply";
+              }
+              ctx.drawImage(
+                sp.pageCanvas,
+                sp.sx,
+                sp.sy,
+                sp.sw,
+                sp.sh,
+                cell.dx,
+                cell.dy,
+                cell.dw,
+                cell.dh,
+              );
+              ctx.restore();
+
+              ctx.save();
+              if (isDimmed) ctx.globalAlpha = 0.36;
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+              ctx.lineWidth = 1 / camera.zoom;
+              ctx.beginPath();
+              ctx.roundRect(cell.dx, cell.dy, cell.dw, cell.dh, 4);
+              ctx.stroke();
+              ctx.restore();
+            }
+            drewSprite = true;
+          }
+        } else if (pdfDoc) {
           const pageCanvas = await renderPageToCanvas(item.ref.source_bbox.page_index, pdfScale);
           if (pageCanvas && !cancelled) {
             const sx = item.ref.source_bbox.x * pageCanvas.width;
@@ -207,24 +286,46 @@ export function TabletopStage({
         if (!drewSprite) {
           ctx.save();
           if (isDimmed) ctx.globalAlpha = 0.36;
-          ctx.fillStyle = item.ref.fallback_icon.color_hex;
-          ctx.beginPath();
-          const innerW = Math.max(4, boxW - 12);
-          const innerH = Math.max(4, boxH - 12);
-          ctx.roundRect(dx + 6, dy + 6, innerW, innerH, Math.min(8, innerW / 2, innerH / 2));
-          ctx.fill();
-          ctx.fillStyle = "#020617";
-          ctx.font = isBoard ? "700 13px system-ui, sans-serif" : "700 11px system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            pickText(
-              item.ref.fallback_icon.short_label,
-              item.ref.fallback_icon.short_label_en,
-              locale,
-            ),
-            cx,
-            cy + 3,
-          );
+          if (subCrops) {
+            const cells = computeSubCropCells(
+              dx,
+              dy,
+              boxW,
+              boxH,
+              subCrops.map((bb) => ({ sw: bb.w * 850, sh: bb.h * 1100 })),
+              item.ref.sub_crop_cols,
+              6,
+              5,
+            );
+            for (const cell of cells) {
+              ctx.fillStyle = item.ref.fallback_icon.color_hex;
+              ctx.beginPath();
+              ctx.roundRect(cell.dx, cell.dy, cell.dw, cell.dh, 4);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+              ctx.lineWidth = 1 / camera.zoom;
+              ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = item.ref.fallback_icon.color_hex;
+            ctx.beginPath();
+            const innerW = Math.max(4, boxW - 12);
+            const innerH = Math.max(4, boxH - 12);
+            ctx.roundRect(dx + 6, dy + 6, innerW, innerH, Math.min(8, innerW / 2, innerH / 2));
+            ctx.fill();
+            ctx.fillStyle = "#020617";
+            ctx.font = isBoard ? "700 13px system-ui, sans-serif" : "700 11px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(
+              pickText(
+                item.ref.fallback_icon.short_label,
+                item.ref.fallback_icon.short_label_en,
+                locale,
+              ),
+              cx,
+              cy + 3,
+            );
+          }
           ctx.restore();
         }
 
