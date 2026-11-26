@@ -858,5 +858,42 @@
     ]
   },
   "tagline_en": "14 asymmetric space factions terraform modular galaxy sectors and climb 6 Research tracks.",
-  "recipe_version": "2.0.0"
+  "recipe_version": "2.0.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "가이아 프로젝트",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "가이아",
+      "lang": "ko",
+      "kind": "alias"
+    },
+    {
+      "text": "Gaia Project",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "ガイアプロジェクト",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.feuerland-spiele.de/spiele/gaia_project.php",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "Feuerland Spiele 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/220308/gaia-project/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }

@@ -600,5 +600,52 @@
     ]
   },
   "tagline_en": "Push-your-luck bag building: draw potion ingredients simultaneously without exceeding White sum 7.",
-  "recipe_version": "2.0.0"
+  "recipe_version": "2.0.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "돌팔이 약장수",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "돌팔이",
+      "lang": "ko",
+      "kind": "alias"
+    },
+    {
+      "text": "The Quacks of Quedlinburg",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "Quacks of Quedlinburg",
+      "lang": "en",
+      "kind": "alias"
+    },
+    {
+      "text": "Die Quacksalber von Quedlinburg",
+      "lang": "de",
+      "kind": "official"
+    },
+    {
+      "text": "クアックサルバー",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.schmidtspiele.de",
+      "lang": "de",
+      "source_type": "publisher",
+      "label": "Schmidt Spiele 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/244521/quacks/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }

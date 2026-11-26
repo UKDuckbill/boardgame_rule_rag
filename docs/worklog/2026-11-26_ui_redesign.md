@@ -41,6 +41,17 @@
 - **검증 결과 (2026-11-26 최신 실행)**:
   - 백엔드: `make lint && uv run python backend/scripts/audit_checks.py && uv run pytest -v` -> **63 passed, 3 skipped** (PostgreSQL 통합 테스트 3건 skip).
   - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, **10/10 pass**, `next build` 성공.
+- **커밋**: `d534071` (`feat/ui-redesign`).
+
+### [2026-11-26] Phase 4 — 검색 우선 홈(`01/02`) · 다국어/초성·자모 검색 · 중복 확인(`17`) · `03` 5분 ETA (`완료`)
+- **변경/추가 파일**:
+  - `data/recipes/*.json`: 6개 파일럿 게임(`splendor`, `century_spice_road`, `orleans`, `quacks_of_quedlinburg`, `gaia_project`, `age_of_innovation`)에 `edition="base"`, 다국어/오타/일본어 포함 `names[]`, 출판사·BGG 공식 링크 `rulebook_sources[]` 적재.
+  - `frontend/src/lib/search.ts`, `frontend/tests/search.test.ts`: NFKC/악센트 제거/가나 통일/한글 초성(`ㅅㅍㄹㄷ`)·자모 분해(`스ㅍ`)·제한적 Damerau-Levenshtein 오타 보정 검색 엔진(LLM 0호출, 최대 5건, 하이라이트 인덱스) 구현 및 테스트.
+  - `frontend/src/lib/api.ts`, `frontend/src/context/AssistantContext.tsx`, `frontend/src/lib/messages.ts`, `frontend/src/app/globals.css`: `ApiError` 및 `credentials: "include"` 적용, `fetchMe`/`devLogin`/`logout`/`logSearchMiss`/`me`/판본·확장 상태 추가, `01/02/17/03` 전 UI 문구 `messages.ts` (`ko`/`en`) 사전 등록.
+  - `frontend/src/components/SearchFirstHome.tsx`, `frontend/src/components/RulebookUploadEntry.tsx`, `frontend/src/app/page.tsx`: 홈(`01`) 56px 업로드 버튼 제거 후 검색창 1개 + 보조 링크 구성, 검색 결과(`02`) 0건 시 힌트 자동 채움 업로드 & "룰북 찾는 곳" 링크 + `search/miss` 기록, 업로드 시트·중복 확인(`17`: 즉시 열기 vs 다른 판본/새로 만들기)·전용 대기 뷰(`03`: 대기열 `N번째 · 약 N×5분`, 광고 및 개발자 내부 상태 비노출) 구현. 기존 `HomeHero.tsx`, `CatalogBrowser.tsx` 제거.
+- **검증 결과 (2026-11-26 최신 실행)**:
+  - 백엔드 레시피: `uv run pytest backend/tests/test_recipes_and_ontology.py -v` -> **9 passed**.
+  - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, 단위 테스트 **11/11 pass**, `next build` 성공.
 
 ---
 
@@ -58,3 +69,6 @@
 | **DEC-008** | 업로드 중복 확인 시 SHA-256 일치와 제목 유사 일치 분리 | `/api/v1/rulebooks/upload`는 `pdf_sha256` 완전 일치만 즉시 `cache_hit=True`로 통과시키고, 파일명/제목/앞페이지 텍스트 매칭은 `status="duplicate_confirm"` 반환 | `title_hint` 일치를 `cache_hit=True`로 바로 처리하면 다른 판본·확장 PDF 업로드 시 스펙 §2.5(`17`)의 판본·새로만들기 선택 경로가 막힘 | 동일 파일은 0초 재사용, 다른 판본/새 파일만 확인 UI(`17`) + `X-Allow-Duplicate: true` 우회 보장 |
 | **DEC-009** | Postgres 동적 컬럼 f-string 제거 | `PostgresAccountStore`의 `qa_used`/`upload_used` 업데이트를 `if kind == "qa": ... else: ...` 명시적 리터럴 SQL 분기로 작성 | `f"SET {col} = ..."` 형태는 화이트리스트여도 Bandit `S608` 정적 감사를 유발하고 유지보수 시 실수 여지가 있음 | Audit Finding `0` 유지 및 SQL 인젝션 가능성 원천 차단 |
 | **DEC-010** | 기존 E2E 테스트의 인증 처리 방식 | 비인증 `POST /api/v1/qa/ask`(미스)와 `/upload`는 `401 login_required`로 fail-closed 유지하고, 기존 E2E 테스트가 `/api/v1/auth/dev-login`(`production`에서는 `404`)으로 로그인하도록 테스트를 갱신 | `app_env="test"`일 때 인증을 우회하면 프로덕션 인증·쿼터 경계 버그를 테스트가 놓치게 됨 | 프로덕션 동일 보안 경계를 테스트에서도 그대로 검증 |
+| **DEC-011** | `01 홈`에서 대형 업로드 CTA 제거 및 검색 중심 단일 동선 | 캔버스 `Main.dc.html`의 56px 노란 "룰북 PDF 올리기" 버튼 대신 스펙 우선 원칙에 따라 검색창 + 보조 텍스트 링크만 배치 | 56px CTA를 두면 검색 없이 업로드로 빠져 이미 구축된 게임 중복 업로드와 비용이 증가함 | `entry_flow_search_first.md` / `implementation_handoff.md` 스펙 1번 우선 준수 |
+| **DEC-012** | 클라이언트 검색 엔진에 LLM/백엔드 왕복 배제 | 카탈로그 `names[]` + 초성/자모 분해 + 악센트/가나 정규화 + Damerau-Levenshtein을 브라우저 메모리(`search.ts`)에서 `<10ms` 실행 | 매 키 입력마다 API나 LLM을 호출하면 100ms 응답 제한을 넘기고 서버 부하/비용을 유발함 | `<=100ms` 즉각 반응 및 오프라인 검색 보장 |
+| **DEC-013** | 업로드 확인/대기 UI에서 기존 `HomeHero`·`CatalogBrowser` 제거 | `/` 페이지에서 기존 그리드 카탈로그·영구 드롭존을 제거하고 모달 시트(`UploadSheet` `17`) + 전체 화면 대기(`ProcessingView` `03`)로 통합 | 구 카탈로그 그리드와 병존 시 검색-우선 UX 및 모바일 뷰포트(`390px`) 밀도가 무너짐 | Phase 7 E2E에서 새 검색-우선 플로우로 셀렉터 갱신 예정 |

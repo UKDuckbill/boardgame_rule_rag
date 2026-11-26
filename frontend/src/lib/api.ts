@@ -1,10 +1,12 @@
 import { loadCachedRecipe, saveCachedRecipe } from "@/lib/idb";
+import type { AccountTier, MeResponse, SearchMissRequest } from "@/types/auth";
 import type {
   AnswerPayload,
   AskQuestionRequest,
   AskQuestionResponse,
   FeedbackPayload,
   FeedbackResponse,
+  PlayedGameEntry,
   SlideAnchorItem,
   SlideAnchorRequest,
   SseChunkEvent,
@@ -13,11 +15,46 @@ import type {
 import type {
   DevRecipeSaveResponse,
   GameRecipe,
+  Locale,
   RulebookDeleteResponse,
   RulebookJobStatusResponse,
   RulebookResolveResponse,
   RulebookUploadResponse,
 } from "@/types/recipe";
+
+export class ApiError extends Error {
+  status: number;
+  code: string | null;
+
+  constructor(message: string, status: number, code: string | null = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function parseApiError(res: Response, fallbackPrefix: string): Promise<ApiError> {
+  let raw = "";
+  try {
+    raw = await res.text();
+    const parsed = JSON.parse(raw) as {
+      detail?: string | { code?: string; message?: string; message_en?: string };
+    };
+    if (parsed.detail && typeof parsed.detail === "object") {
+      return new ApiError(
+        parsed.detail.message ?? `${fallbackPrefix} (${res.status})`,
+        res.status,
+        parsed.detail.code ?? null,
+      );
+    }
+    if (typeof parsed.detail === "string" && parsed.detail.trim()) {
+      return new ApiError(parsed.detail, res.status, null);
+    }
+  } catch {
+    // Plain text fallback below
+  }
+  return new ApiError(raw ? `${fallbackPrefix} (${res.status}): ${raw}` : `${fallbackPrefix} (${res.status})`, res.status);
+}
 
 export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -76,12 +113,12 @@ export async function fetchRecipeWithOfflineCache(
 export async function askQuestion(payload: AskQuestionRequest): Promise<AskQuestionResponse> {
   const res = await fetch(`${getApiBaseUrl()}/api/v1/qa/ask`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`질의 전송 실패 (${res.status}): ${text}`);
+    throw await parseApiError(res, "질의 전송 실패");
   }
   return (await res.json()) as AskQuestionResponse;
 }
@@ -216,6 +253,7 @@ export async function uploadRulebookPdf(params: {
   filename: string;
   pdfSha256?: string;
   titleHint?: string;
+  allowDuplicate?: boolean;
 }): Promise<RulebookUploadResponse> {
   const headers: Record<string, string> = {
     "Content-Type": "application/pdf",
@@ -227,14 +265,17 @@ export async function uploadRulebookPdf(params: {
   if (params.titleHint && params.titleHint.trim()) {
     headers["X-Title-Hint"] = params.titleHint.trim();
   }
+  if (params.allowDuplicate) {
+    headers["X-Allow-Duplicate"] = "true";
+  }
   const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/upload`, {
     method: "POST",
+    credentials: "include",
     headers,
     body: params.bytes,
   });
   if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`룰북 업로드 실패 (${res.status}): ${detail}`);
+    throw await parseApiError(res, "룰북 업로드 실패");
   }
   return (await res.json()) as RulebookUploadResponse;
 }
@@ -265,10 +306,100 @@ export async function getRulebookJobStatus(gameId: string): Promise<RulebookJobS
 export async function deleteUploadedGame(gameId: string): Promise<RulebookDeleteResponse> {
   const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/${gameId}`, {
     method: "DELETE",
+    credentials: "include",
   });
   if (!res.ok) {
     const detail = await res.text();
     throw new Error(`검증용 게임 삭제 실패 (${res.status}): ${detail}`);
   }
   return (await res.json()) as RulebookDeleteResponse;
+}
+
+export async function fetchMe(): Promise<MeResponse | null> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/me`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as MeResponse;
+  } catch {
+    return null;
+  }
+}
+
+export function getGoogleAuthStartUrl(): string {
+  return `${getApiBaseUrl()}/api/v1/auth/google/start`;
+}
+
+export async function devLogin(params: {
+  email?: string;
+  display_name?: string;
+  tier?: AccountTier;
+}): Promise<MeResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/dev-login`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw await parseApiError(res, "개발용 로그인 실패");
+  }
+  return (await res.json()) as MeResponse;
+}
+
+export async function logoutSession(): Promise<void> {
+  await fetch(`${getApiBaseUrl()}/api/v1/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+}
+
+export async function getMyPlayedGames(): Promise<PlayedGameEntry[]> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/me/played-games`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    return (await res.json()) as PlayedGameEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export async function putMyPlayedGames(games: PlayedGameEntry[]): Promise<PlayedGameEntry[]> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/me/played-games`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ games }),
+  });
+  if (!res.ok) {
+    throw await parseApiError(res, "해본 게임 저장 실패");
+  }
+  return (await res.json()) as PlayedGameEntry[];
+}
+
+export async function logSearchMiss(
+  queryText: string,
+  locale: Locale,
+  resultCount = 0,
+): Promise<void> {
+  const payload: SearchMissRequest = {
+    query_text: queryText.trim().slice(0, 200),
+    locale,
+    result_count: resultCount,
+  };
+  if (!payload.query_text) return;
+  try {
+    await fetch(`${getApiBaseUrl()}/api/v1/search/miss`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // Non-blocking search miss telemetry
+  }
 }

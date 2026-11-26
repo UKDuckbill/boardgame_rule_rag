@@ -2417,5 +2417,52 @@
       }
     ]
   },
-  "recipe_version": "2.2.0"
+  "recipe_version": "2.2.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "혁신의 시대",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "에이지 오브 이노베이션",
+      "lang": "ko",
+      "kind": "romanized"
+    },
+    {
+      "text": "에오이",
+      "lang": "ko",
+      "kind": "alias"
+    },
+    {
+      "text": "Age of Innovation",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "AoI",
+      "lang": "en",
+      "kind": "alias"
+    },
+    {
+      "text": "革新の時代",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.feuerland-spiele.de",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "Feuerland Spiele 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/383179/age-of-innovation/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }

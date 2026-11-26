@@ -676,5 +676,42 @@
     ]
   },
   "tagline_en": "Draw Follower tiles from your bag onto Personal Action slots to expand across medieval France.",
-  "recipe_version": "2.0.0"
+  "recipe_version": "2.0.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "오를레앙",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "Orléans",
+      "lang": "fr",
+      "kind": "official"
+    },
+    {
+      "text": "Orleans",
+      "lang": "en",
+      "kind": "alias"
+    },
+    {
+      "text": "オルレアン",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.dlp-games.de/en/games/orleans",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "dlp games 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/164928/orleans/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }

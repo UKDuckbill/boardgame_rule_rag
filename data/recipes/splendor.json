@@ -944,5 +944,47 @@
     ]
   },
   "tagline_en": "Collect gem tokens to buy development cards with permanent gem discounts and attract 15 Prestige points.",
-  "recipe_version": "2.0.0"
+  "recipe_version": "2.0.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "스플렌더",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "Splendor",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "스플랜더",
+      "lang": "ko",
+      "kind": "misspelling"
+    },
+    {
+      "text": "세플렌더",
+      "lang": "ko",
+      "kind": "misspelling"
+    },
+    {
+      "text": "宝石の煌き",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.spacecowboys.fr/splendor",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "Space Cowboys 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/148228/splendor/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }

@@ -818,5 +818,52 @@
     ]
   },
   "tagline_en": "Acquire Merchant cards to build a spice conversion engine and claim 5-6 Point cards.",
-  "recipe_version": "2.0.0"
+  "recipe_version": "2.0.0",
+  "edition": "base",
+  "names": [
+    {
+      "text": "센추리: 향신료의 길",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "센추리 향신료의 길",
+      "lang": "ko",
+      "kind": "alias"
+    },
+    {
+      "text": "센추리",
+      "lang": "ko",
+      "kind": "alias"
+    },
+    {
+      "text": "Century: Spice Road",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "Century Spice Road",
+      "lang": "en",
+      "kind": "alias"
+    },
+    {
+      "text": "センチュリー：スパイスロード",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://planbgames.com/en/century-spice-road",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "Plan B Games 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/209685/century-spice-road/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ]
 }
