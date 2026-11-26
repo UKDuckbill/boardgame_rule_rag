@@ -62,7 +62,18 @@
   - `frontend/src/lib/track-math.ts`, `frontend/src/components/CanvasOverlay/IconKit.tsx`, `TrackKit.tsx`, `CardAnatomy.tsx`, `TabletopStage.tsx`, `frontend/tests/track_and_icon_kit.test.ts`: 결정론적 기물 도식 렌더러(`IconKit`), 나선/순환/띠 트랙 언롤링(`TrackKit`, `readable=false` 시 `?` + `"룰북에서 직접 확인해 주세요"` 불변식), 구역 해부(`CardAnatomy`) 구현 및 단위 테스트 추가.
   - `frontend/src/components/SlideViewer/SlideViewer.tsx`, `BoardgameWorkspace.tsx`, `QaDrawer.tsx`: 6대 챕터 `#F2B33D` 진행 바, 전원 개방 가로 전체화면 모드(`GuideActionLand`), 비유 카드 유사도 `%`/개발자 `linked_node_ids` 제거 및 `[비유 숨기기]`/`[이 비유가 맞지 않아요]` 추가, Q&A 동기 캐시 히트 즉시 렌더링 + `edition`/`expansion_ids` 전달 + 조건 태그 + 남은 횟수 표시.
 - **검증 결과 (2026-11-26 최신 실행)**:
+  - 백엔드: `make lint && uv run python backend/scripts/audit_checks.py && uv run pytest -v` -> **63 passed, 3 skipped**.
   - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, **12/12 pass**, `next build` 성공.
+- **커밋**: `29594c7` (`feat: add Phase 5-6 pre-start selector, unified guide store, deterministic kits, and redesigned QA drawer`).
+
+### [2026-11-26] Phase 7 — MyPage(`05/06`) · Support(`20`) · Login(`23`) · LimitGate(`24`) · Dev(`D1~D3`) · NFD 한글 검색 수정 & 격리 E2E (`완료`)
+- **변경/추가 파일**:
+  - `frontend/src/app/mypage/page.tsx` (`05`), `frontend/src/app/mypage/played/page.tsx` & `frontend/src/components/MyPlayedClient.tsx` (`06`: `"마스터"`/`"해봄"` 2단 탭, BGG/BGStats 가져오기 통합), `frontend/src/app/support/page.tsx` (`20`), `frontend/src/app/login/page.tsx` (`23`), `frontend/src/app/limit-gate/page.tsx` (`24`, 미리보기 탭 제외), `frontend/src/app/dev/page.tsx` (`D1~D3`).
+  - `frontend/src/lib/search.ts`, `frontend/tests/search.test.ts`: `normalizeSearchText()`에서 `NFD` 액센트 제거 후 `.normalize("NFC")` 재결합 + 단독 `NFKC`/`NFD` 선행·중성 자모(`\u1100-\u1112`, `\u1161-\u1175`)를 호환 자모(`CHOSUNG`/`JUNGSUNG`)로 복원하고, `scoreCandidate()`에 `qCompact`/`cCompact` 공백 조기 가드 추가 (한글 음절 분해 및 초성 검색 `0`건/전게임 오매칭 회귀 차단).
+  - `frontend/e2e/assistant.spec.ts`: 개편된 검색-우선 홈(`01/02`, `"ㅅㅍㄹㄷ"` -> 스플렌더), `04` (`Quacks` 5인 확장·요약표 모드), `07~16` (`gaia-project` `혁신의 시대` 비유 · 가로 전체화면 · Q&A 턴 보존), 모바일 `390px` 가로 넘침/금지어(`"잘 앎"`, `"기본 인원"`) 회귀 검증으로 전면 개편.
+  - `docs/architecture.md`, `docs/plans/ui_redesign_plan.md`: 신규 프론트엔드 라우트 및 Phase 7 완료 상태 동기화.
+- **격리 E2E 검증 결과 (`localhost:3001`/`8001`, `/tmp/e2e-data`)**:
+  - `cd frontend && PLAYWRIGHT_BASE_URL=http://localhost:3001 pnpm exec playwright test --reporter=list` -> **6 passed, 2 skipped, 0 failed** (11.3s; 모바일 프로젝트의 데스크톱 전용 2건은 의도적 skip).
 
 ---
 
@@ -86,3 +97,5 @@
 | **DEC-014** | `track-math.ts` 순수 로직 분리 | `TrackKit.tsx`에서 `formatTrackCellDisplay`/`layoutTrackStrip` 순수 함수를 `frontend/src/lib/track-math.ts`로 분리 | Node.js 네이티브 `--test` TS 스트리퍼는 `.tsx` JSX 임포트를 직접 실행하지 못함 | 브라우저 JSX와 Node 단위 테스트 양쪽에서 동일 불변식 검증 가능 |
 | **DEC-015** | `PreStartSheet` 직접 링크 우회(`?skip_gate=1`) 허용 + 기본 진입 게이트 유지 | `/games/[slug]` 기본 진입 시 `04` 선택 게이트를 표시하되 `?skip_gate=1` 또는 `session.preStartDone` 시 가이드 직행 | 항상 게이트를 건너뛰면 확장/인원/모드 선택 스펙이 무력화되고, 우회 경로가 없으면 딥링크·공유 URL이 불편함 | 일반 검색 진입은 `04` 흐름 준수, 딥링크/재진입 편의 확보 |
 | **DEC-016** | `GuideSessionStore` per-game 불변 상태 관리 | `SlideViewer`와 `QaDrawer`의 `useState`를 제거하고 `GuideSessionProvider`가 `game_id`별 `activeStepId`, `qaTurns`, `isLandscapeFullscreen`을 보관 | 컴포넌트 로컬 `useState`에 두면 세로↔가로 전체화면 전환 또는 조건부 마운트 시 스텝·Q&A 이력이 초기화됨 | 세로↔가로 전환 및 Q&A 드로어 열기/닫기 시 상태 100% 유지 |
+| **DEC-017** | `normalizeSearchText()` NFD→NFC 재결합 및 NFKC/NFD 자모 복원 | `NFD` 액센트 제거 직후 `.normalize("NFC")`로 한글 완성형 음절을 복원하고, standalone `\u1100-\u1112`/`\u1161-\u1175`를 호환 자모(`CHOSUNG`/`JUNGSUNG`)로 매핑 + `!qCompact \|\| !cCompact` 가드 추가 | `NFKC`가 호환 자모 `"ㅅㅍㄹㄷ"`를 `\u1109..`로 변환하고 `NFD`가 한글을 풀면서 `foldCompact`가 한국어·초성을 모두 `""`로 소거해 전 게임 동일 점수(1000) 또는 초성 0건 버그 발생 | 한글(`가이아`), 초성(`ㅅㅍㄹㄷ`), 프랑스어(`Orléans`) 동시 검색 100% 정확도 확보 |
+| **DEC-018** | 로컬 개발용 계정 전환 버튼 SSR 하이드레이션 분리 | `/login`, `/mypage`, `/support`의 `isLocalHost` 판정을 초기 `useState(false)` + `useEffect` 내부 `window.location.hostname` 검사로 분리 | 렌더 중 `typeof window !== "undefined"` 분기만 쓰면 SSR(`false`)과 CSR(`localhost` `true`) 간 React 하이드레이션 불일치 경고 발생 | 프로덕션(`non-localhost`) 노출 차단과 SSR 무결성 동시 만족 |

@@ -89,7 +89,14 @@ const CHOSUNG_SET = new Set<string>(CHOSUNG);
 /** Normalize whitespace, accents, and Japanese kana width for cross-lingual matching. */
 export function normalizeSearchText(raw: string): string {
   const nfkc = raw.normalize("NFKC").toLowerCase();
-  const stripped = nfkc.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Strip Latin combining accents then re-normalize NFC so Hangul syllables stay composed,
+  // and map any standalone NFKC/NFD leading/medial Jamo back to Compatibility Jamo.
+  const stripped = nfkc
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    .replace(/[\u1100-\u1112]/g, (ch) => CHOSUNG[ch.charCodeAt(0) - 0x1100] ?? ch)
+    .replace(/[\u1161-\u1175]/g, (ch) => JUNGSUNG[ch.charCodeAt(0) - 0x1161] ?? ch);
   // Normalize Hiragana -> Katakana so JP inputs match regardless of script
   const kanaNormalized = stripped.replace(/[\u3041-\u3096]/g, (ch) =>
     String.fromCharCode(ch.charCodeAt(0) + 0x60),
@@ -191,7 +198,7 @@ function scoreCandidate(query: string, candidateText: string, isPrimaryTitle: bo
   const qCompact = foldCompact(query);
   const cNorm = normalizeSearchText(candidateText);
   const cCompact = foldCompact(candidateText);
-  if (!qNorm || !cNorm) return 0;
+  if (!qNorm || !cNorm || !qCompact || !cCompact) return 0;
 
   // 1. Exact & Prefix matches
   if (cCompact === qCompact || cNorm === qNorm) {

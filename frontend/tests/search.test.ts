@@ -106,11 +106,39 @@ const FIXTURE_GAMES: GameSummary[] = [
 
 test("searchGames supports Korean prefix, chosung, jamo, diacritics, typos, and JP kana", () => {
   const koPrefix = searchGames(FIXTURE_GAMES, "스플", "ko");
+  assert.equal(koPrefix.length, 1);
   assert.equal(koPrefix[0]?.game.game_id, "splendor");
   assert.deepEqual(koPrefix[0]?.highlightRange, [0, 2]);
 
   const cho = searchGames(FIXTURE_GAMES, "ㅅㅍㄹㄷ", "ko");
+  assert.equal(cho.length, 1);
   assert.equal(cho[0]?.game.game_id, "splendor");
+
+  const koreanOther = searchGames(FIXTURE_GAMES, "가이아", "ko");
+  assert.equal(koreanOther.length, 1);
+  assert.equal(koreanOther[0]?.game.game_id, "gaia_project");
+
+  const koreanOnly = searchGames(
+    [
+      {
+        game_id: "age_of_innovation",
+        slug: "age-of-innovation",
+        title_ko: "혁신의 시대",
+        title_en: "Age of Innovation",
+        bgg_id: 383179,
+        weight: 4.26,
+        canonical_mechanics: ["cm:tech_tree"],
+        tagline_ko: "테라 미스티카 계보",
+        supported_player_counts: [2, 3, 4, 5],
+        names: [{ text: "혁신의 시대", lang: "ko", kind: "primary" }],
+      },
+      ...FIXTURE_GAMES,
+    ],
+    "ㅅㅍㄹㄷ",
+    "ko",
+  );
+  assert.equal(koreanOnly.length, 1);
+  assert.equal(koreanOnly[0]?.game.game_id, "splendor");
 
   const partialJamo = searchGames(FIXTURE_GAMES, "스ㅍ", "ko");
   assert.equal(partialJamo[0]?.game.game_id, "splendor");
