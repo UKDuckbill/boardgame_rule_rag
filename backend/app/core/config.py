@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_LOCAL_INTERNAL_TOKEN = "dev-local-internal-token-change-me"
+DEFAULT_LOCAL_AUTH_SECRET = "dev-local-auth-session-secret-change-me"
 
 
 class Settings(BaseSettings):
@@ -53,6 +54,17 @@ class Settings(BaseSettings):
     llm_ingest_max_output_tokens: int = Field(default=8192, ge=500)
     llm_usd_to_krw: float = 1400.0
 
+    # Auth, Tier Quotas (KST daily reset), Ads & Admin controls
+    ads_enabled: bool = False
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
+    google_oauth_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
+    frontend_base_url: str = "http://localhost:3000"
+    auth_session_secret: str = DEFAULT_LOCAL_AUTH_SECRET
+    auth_session_cookie_name: str = "bg_session"
+    auth_session_ttl_seconds: int = Field(default=60 * 60 * 24 * 30, ge=300)
+    admin_emails: list[str] = Field(default_factory=list)
+
     @property
     def recipes_dir(self) -> Path:
         return self.data_dir / "recipes"
@@ -75,6 +87,13 @@ class Settings(BaseSettings):
         ):
             raise ValueError(
                 "INTERNAL_API_TOKEN must be set to a non-default secret when APP_ENV != 'local'"
+            )
+        if self.app_env == "production" and (
+            not self.auth_session_secret.strip()
+            or self.auth_session_secret == DEFAULT_LOCAL_AUTH_SECRET
+        ):
+            raise ValueError(
+                "AUTH_SESSION_SECRET must be set to a non-default secret in production"
             )
         return self
 

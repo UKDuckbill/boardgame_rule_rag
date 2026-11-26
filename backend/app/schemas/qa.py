@@ -73,11 +73,12 @@ class AskQuestionRequest(BaseModel):
 
 
 class AskQuestionResponse(BaseModel):
-    """Immediate acceptance response returning stream subscription URL."""
+    """Immediate acceptance response returning stream subscription URL or sync cache hit."""
 
     query_id: str
     status: Literal["queued", "completed"]
     stream_url: str
+    answer: "AnswerPayload | None" = None
 
 
 class Citation(BaseModel):

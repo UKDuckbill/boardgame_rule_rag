@@ -12,11 +12,13 @@ from fastapi import APIRouter, Header, HTTPException, Request, status
 from fastapi import Path as ApiPath
 
 from app.agent.queue import atomic_write_json, validate_safe_id
-from app.api.dependencies import AppContainer, ContainerDep
+from app.api.dependencies import AppContainer, AuthenticatedUserDep, ContainerDep
+from app.core.accounts import QuotaExceededError, resolve_limits_and_ads
 from app.ingestion.recipe_scaffolder import clean_rulebook_title
 from app.ingestion.run_pipeline import CheckpointPaths, run_checkpoint_pipeline
 from app.schemas.graph import GameOntologyBundle
 from app.schemas.recipe import (
+    DuplicateCandidate,
     GameRecipe,
     RulebookDeleteResponse,
     RulebookJobProgress,
@@ -99,6 +101,76 @@ def match_existing_recipe(
     return None
 
 
+def _extract_front_page_text(raw_bytes: bytes, max_pages: int = 2) -> str:
+    """Quickly extract first 1~2 pages of text in-memory for zero-LLM duplicate detection."""
+    try:
+        import pymupdf
+
+        with pymupdf.open(stream=raw_bytes, filetype="pdf") as doc:
+            pages = [doc[idx].get_text("text") for idx in range(min(max_pages, len(doc)))]
+            return "\n".join(pages)
+    except Exception:
+        return ""
+
+
+def find_duplicate_candidates(
+    recipes: list[GameRecipe],
+    *,
+    filename: str,
+    title_hint: str | None = None,
+    front_text: str = "",
+) -> list[DuplicateCandidate]:
+    """Detect likely duplicate games via filename, hint, or front-page text before LLM spend."""
+    file_norm = _normalize_stem(filename)
+    hint_norm = _normalize_stem(title_hint) if title_hint and title_hint.strip() else ""
+    hint_raw = (title_hint or "").strip().lower()
+    front_lower = front_text.lower()
+
+    matches: list[DuplicateCandidate] = []
+    for recipe in recipes:
+        reason: str | None = None
+        ref_norm = (
+            _normalize_stem(recipe.official_pdf.reference_filename)
+            if recipe.official_pdf.reference_filename
+            else ""
+        )
+        slug_norm = _normalize_stem(recipe.slug)
+        en_norm = _normalize_stem(recipe.title_en)
+        ko_lower = recipe.title_ko.strip().lower()
+        en_lower = recipe.title_en.strip().lower()
+        alias_lowers = {n.text.strip().lower() for n in recipe.names if n.text.strip()}
+
+        if file_norm and file_norm in {recipe.game_id.lower(), slug_norm, en_norm, ref_norm}:
+            reason = "filename"
+        elif hint_norm and (
+            hint_norm in {recipe.game_id.lower(), slug_norm, en_norm, ref_norm}
+            or hint_raw in {ko_lower, en_lower, *alias_lowers}
+        ):
+            reason = "title_hint"
+        elif front_lower:
+            significant_names = [
+                candidate
+                for candidate in (ko_lower, en_lower, *alias_lowers)
+                if len(candidate) >= 3
+            ]
+            if any(name in front_lower for name in significant_names):
+                reason = "front_page_text"
+
+        if reason is not None:
+            matches.append(
+                DuplicateCandidate(
+                    game_id=recipe.game_id,
+                    slug=recipe.slug,
+                    title_ko=recipe.title_ko,
+                    title_en=recipe.title_en,
+                    edition=recipe.edition,
+                    publisher=recipe.official_pdf.publisher,
+                    match_reason=reason,
+                )
+            )
+    return matches[:5]
+
+
 @router.post("/resolve", response_model=RulebookResolveResponse)
 async def resolve_rulebook(
     request: Request,
@@ -134,11 +206,13 @@ async def resolve_rulebook(
 async def upload_and_ingest_rulebook(
     request: Request,
     container: ContainerDep,
+    user: AuthenticatedUserDep,
     x_rulebook_filename: Annotated[str | None, Header()] = "rulebook.pdf",
     x_pdf_sha256: Annotated[str | None, Header()] = None,
     x_title_hint: Annotated[str | None, Header()] = None,
+    x_allow_duplicate: Annotated[str | None, Header()] = None,
 ) -> RulebookUploadResponse:
-    """Resolve an uploaded PDF or run Stage 0..6 ingestion and hot-load into live catalog."""
+    """Resolve PDF, detect duplicates before LLM tokens, and queue prioritized upload."""
     client_host = request.client.host if request.client else "unknown"
     container.limiter.check_or_raise(
         key=f"upload:{client_host}",
@@ -169,24 +243,74 @@ async def upload_and_ingest_rulebook(
             detail="Provided X-Pdf-Sha256 does not match uploaded bytes",
         )
 
-    matched = match_existing_recipe(
-        container.recipes.list_recipes(),
-        filename=filename,
-        pdf_sha256=sha256_hex,
-        title_hint=x_title_hint,
+    all_recipes = container.recipes.list_recipes()
+    allow_duplicate = (x_allow_duplicate or "").strip().lower() == "true"
+
+    # Exact SHA-256 match guarantees identical PDF file -> instant zero-cost entry
+    exact_sha_match = next(
+        (
+            r
+            for r in all_recipes
+            if r.official_pdf.pdf_sha256 and r.official_pdf.pdf_sha256.lower() == sha256_hex
+        ),
+        None,
     )
-    if matched is not None:
+    if exact_sha_match is not None and not allow_duplicate:
         return RulebookUploadResponse(
             cache_hit=True,
-            game_id=matched.game_id,
-            slug=matched.slug,
-            title_ko=matched.title_ko,
-            title_en=matched.title_en,
-            recipe_version=matched.recipe_version,
+            game_id=exact_sha_match.game_id,
+            slug=exact_sha_match.slug,
+            title_ko=exact_sha_match.title_ko,
+            title_en=exact_sha_match.title_en,
+            recipe_version=exact_sha_match.recipe_version,
             verification_passed=True,
+            pdf_sha256=sha256_hex,
         )
 
+    if not allow_duplicate:
+        front_text = await asyncio.to_thread(_extract_front_page_text, raw_bytes)
+        duplicates = find_duplicate_candidates(
+            all_recipes,
+            filename=filename,
+            title_hint=x_title_hint,
+            front_text=front_text,
+        )
+        if duplicates:
+            primary = duplicates[0]
+            return RulebookUploadResponse(
+                cache_hit=False,
+                status="duplicate_confirm",
+                game_id=primary.game_id,
+                slug=primary.slug,
+                title_ko=primary.title_ko,
+                title_en=primary.title_en,
+                recipe_version="0.0.0",
+                verification_passed=False,
+                pdf_sha256=sha256_hex,
+                duplicate_candidates=duplicates,
+            )
+
     game_id = _build_safe_game_id(filename, x_title_hint, sha256_hex)
+    try:
+        await asyncio.to_thread(
+            container.accounts.reserve_quota,
+            user_id=user.user_id,
+            kind="upload",
+            resource_id=game_id,
+        )
+    except QuotaExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "code": "daily_quota_exceeded",
+                "kind": "upload",
+                "limit": exc.limit,
+                "kst_date": exc.kst_date.isoformat(),
+                "message": f"오늘 룰북 업로드 횟수({exc.limit}회)를 모두 사용했어요.",
+                "message_en": f"Daily upload limit ({exc.limit}) reached.",
+            },
+        ) from exc
+
     upload_dir = (container.settings.queue_dir / "uploads" / game_id).resolve()
     upload_dir.mkdir(parents=True, exist_ok=True)
     pdf_path = upload_dir / f"{game_id}.pdf"
@@ -195,14 +319,22 @@ async def upload_and_ingest_rulebook(
     resolved_title = clean_rulebook_title(
         x_title_hint.strip() if x_title_hint and x_title_hint.strip() else Path(filename).stem
     )
-    report = await asyncio.to_thread(
-        run_checkpoint_pipeline,
-        game_id,
-        pdf_path,
-        upload_dir,
-        max_pages=80,
-        title_en=resolved_title,
-    )
+    try:
+        report = await asyncio.to_thread(
+            run_checkpoint_pipeline,
+            game_id,
+            pdf_path,
+            upload_dir,
+            max_pages=80,
+            title_en=resolved_title,
+        )
+    except Exception:
+        await asyncio.to_thread(
+            container.accounts.refund_reservation,
+            kind="upload",
+            resource_id=game_id,
+        )
+        raise
 
     paths = CheckpointPaths.for_game(upload_dir, game_id)
     solved_recipe = GameRecipe.model_validate_json(
@@ -217,6 +349,7 @@ async def upload_and_ingest_rulebook(
     )
     atomic_write_json(paths.recipe_solved_path, solved_recipe.model_dump_json(indent=2))
 
+    _, _, _, upload_priority, _ = resolve_limits_and_ads(user)
     job_payload: dict[str, object] = {
         "game_id": solved_recipe.game_id,
         "slug": solved_recipe.slug,
@@ -228,6 +361,9 @@ async def upload_and_ingest_rulebook(
         "recipe_version": solved_recipe.recipe_version,
         "verification_passed": False,
         "verification_errors": list(report.get("verification_errors", [])),
+        "priority": upload_priority,
+        "created_at": time.time(),
+        "user_id": user.user_id,
     }
     await asyncio.to_thread(
         atomic_write_json,
@@ -245,6 +381,7 @@ async def upload_and_ingest_rulebook(
         title_en=solved_recipe.title_en,
         recipe_version=solved_recipe.recipe_version,
         verification_passed=False,
+        pdf_sha256=sha256_hex,
     )
 
 
@@ -368,6 +505,75 @@ def _job_file(upload_dir: Path, safe_id: str) -> Path:
     return upload_dir / f"{safe_id}.job.json"
 
 
+def _compute_queue_position(uploads_root: Path, safe_id: str) -> tuple[int | None, int | None]:
+    """Return (1-based priority queue rank, estimated wait minutes = rank * 5) if pending."""
+    if not uploads_root.is_dir():
+        return None, None
+    ranked: list[tuple[int, float, str]] = []
+    for folder in sorted(uploads_root.iterdir()):
+        if not folder.is_dir() or folder.name.startswith("."):
+            continue
+        job_path = folder / f"{folder.name}.job.json"
+        if not job_path.is_file():
+            continue
+        try:
+            data = json.loads(job_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if data.get("status") in {"awaiting_subagent", "calibrating"}:
+            prio = int(data.get("priority") or 0)
+            created_at = float(data.get("created_at") or folder.stat().st_mtime)
+            ranked.append((-prio, created_at, folder.name))
+    ranked.sort()
+    for idx, (_, _, gid) in enumerate(ranked, start=1):
+        if gid == safe_id:
+            return idx, idx * 5
+    return None, None
+
+
+def restore_calibrated_uploads_sync(container: AppContainer) -> int:
+    """Reload already-calibrated uploaded games on startup so restarts don't drop them."""
+    uploads_root = (container.settings.queue_dir / "uploads").resolve()
+    if not uploads_root.is_dir():
+        return 0
+    restored = 0
+    for folder in sorted(uploads_root.iterdir()):
+        if not folder.is_dir() or folder.name.startswith("."):
+            continue
+        safe_id = folder.name
+        try:
+            validate_safe_id(safe_id, field_name="game_id")
+        except ValueError:
+            continue
+        if container.recipes.get(safe_id) is not None:
+            continue
+        job_path = _job_file(folder, safe_id)
+        if not job_path.is_file():
+            continue
+        try:
+            job_data = json.loads(job_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if job_data.get("status") != "calibrated":
+            continue
+        paths = CheckpointPaths.for_game(folder, safe_id)
+        if not paths.recipe_solved_path.is_file() or not paths.ontology_path.is_file():
+            continue
+        try:
+            recipe = GameRecipe.model_validate_json(
+                paths.recipe_solved_path.read_text(encoding="utf-8")
+            )
+            ontology = GameOntologyBundle.model_validate_json(
+                paths.ontology_path.read_text(encoding="utf-8")
+            )
+            container.recipes.register_runtime_recipe(recipe)
+            container.graph_repo.sync_bundle(ontology)
+            restored += 1
+        except Exception as exc:
+            logger.warning("Failed to restore calibrated upload %s: %s", safe_id, exc)
+    return restored
+
+
 def _is_calibrated_recipe(recipe: GameRecipe, job_data: dict[str, object]) -> bool:
     if job_data.get("status") == "calibrated":
         return True
@@ -461,6 +667,11 @@ async def promote_calibrated_upload(
             )
             container.recipes.register_runtime_recipe(solved_recipe)
             await asyncio.to_thread(container.graph_repo.sync_bundle, ontology)
+            await asyncio.to_thread(
+                container.accounts.commit_reservation,
+                kind="upload",
+                resource_id=safe_id,
+            )
 
             errs_raw = report_data.get(
                 "verification_errors", job_data.get("verification_errors", [])
@@ -511,6 +722,7 @@ async def promote_calibrated_upload(
     pending_status: Literal["awaiting_subagent", "calibrating"] = (
         "calibrating" if job_data.get("status") == "calibrating" else "awaiting_subagent"
     )
+    queue_pos, wait_minutes = _compute_queue_position(upload_dir.parent, safe_id)
     return RulebookJobStatusResponse(
         game_id=safe_id,
         slug=str(job_data.get("slug") or safe_id.replace("_", "-")),
@@ -520,6 +732,8 @@ async def promote_calibrated_upload(
         recipe_version=str(recipe_ver) if recipe_ver else None,
         verification_passed=False,
         verification_errors=pending_errors,
+        queue_position=queue_pos,
+        estimated_wait_minutes=wait_minutes,
         progress=_build_live_progress(
             upload_dir=upload_dir,
             safe_id=safe_id,

@@ -4,16 +4,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.broker import QaStreamBroker
+from app.agent.cache import TwoStageSemanticCache
+from app.agent.judge import JudgeValidator
 from app.agent.queue import FileQueueAdapter
 from app.api.dependencies import AppContainer, RecipeCatalog
 from app.api.rate_limit import SlidingWindowRateLimiter
+from app.api.routes_auth import router as auth_router
 from app.api.routes_dev import recipes_router as dev_recipes_router
 from app.api.routes_dev import router as dev_router
 from app.api.routes_games import router as games_router
 from app.api.routes_internal import router as internal_router
 from app.api.routes_internal import rulebooks_internal_router
 from app.api.routes_qa import router as qa_router
+from app.api.routes_rulebooks import restore_calibrated_uploads_sync
 from app.api.routes_rulebooks import router as rulebooks_router
+from app.core.accounts import build_account_store
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.graph.factory import build_graph_repository
@@ -34,14 +39,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging()
     resolved_settings = settings or get_settings()
 
+    recipes = RecipeCatalog(resolved_settings.recipes_dir)
+    graph_repo = build_graph_repository(resolved_settings)
+    title_maps = recipes.title_maps_by_locale()
+    judge = JudgeValidator(similarity_threshold=resolved_settings.similarity_analogy_threshold)
+    semantic_cache = TwoStageSemanticCache(
+        graph_repo=graph_repo,
+        game_titles=title_maps["ko"],
+        game_titles_en=title_maps["en"],
+        similarity_analogy_threshold=resolved_settings.similarity_analogy_threshold,
+        judge=judge,
+    )
+    promoted_path = resolved_settings.queue_dir / "promoted_cache.json"
+    if promoted_path.is_file():
+        semantic_cache.load_promoted_file(promoted_path)
+
     container = AppContainer(
         settings=resolved_settings,
-        recipes=RecipeCatalog(resolved_settings.recipes_dir),
-        graph_repo=build_graph_repository(resolved_settings),
+        recipes=recipes,
+        graph_repo=graph_repo,
         queue=FileQueueAdapter(resolved_settings.queue_dir),
         broker=QaStreamBroker(),
         limiter=SlidingWindowRateLimiter(),
+        accounts=build_account_store(resolved_settings),
+        semantic_cache=semantic_cache,
     )
+    restore_calibrated_uploads_sync(container)
 
     application = FastAPI(
         title="Boardgame Ontology Assistant API",
@@ -58,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    application.include_router(auth_router)
     application.include_router(games_router)
     application.include_router(rulebooks_router)
     application.include_router(qa_router)

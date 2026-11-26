@@ -71,6 +71,14 @@ def test_file_queue_atomic_lifecycle_and_cleanup(tmp_path: Path) -> None:
     assert not out_path.exists()
 
 
+async def _dev_login(client: httpx.AsyncClient, tier: str = "supporter_2") -> None:
+    resp = await client.post(
+        "/api/v1/auth/dev-login",
+        json={"email": f"{tier}@test.local", "display_name": "Test Player", "tier": tier},
+    )
+    assert resp.status_code == 200, resp.text
+
+
 @pytest.mark.asyncio
 async def test_ask_stream_and_internal_callback_e2e(tmp_path: Path) -> None:
     settings = _make_isolated_settings(tmp_path)
@@ -78,6 +86,7 @@ async def test_ask_stream_and_internal_callback_e2e(tmp_path: Path) -> None:
     transport = httpx.ASGITransport(app=app)
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        await _dev_login(client)
         # 1. Ask question -> persisted into inbox/
         ask_resp = await client.post(
             "/api/v1/qa/ask",
@@ -186,6 +195,7 @@ async def test_live_concurrent_sse_chunk_streaming(tmp_path: Path) -> None:
     transport = httpx.ASGITransport(app=app)
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        await _dev_login(client)
         ask_resp = await client.post(
             "/api/v1/qa/ask",
             json={
@@ -282,6 +292,7 @@ async def test_dev_rulebook_endpoint_only_enabled_in_local_env(tmp_path: Path) -
             app_env="production",
             data_dir=data_dir,
             internal_api_token="prod-secret-token",
+            auth_session_secret="prod-session-secret",
         )
     )
 
@@ -531,6 +542,7 @@ async def test_dev_recipe_save_rate_limiter_and_health_telemetry(tmp_path: Path)
         reloaded = local_app.state.container.recipes.get("splendor")
         assert reloaded is not None and reloaded.recipe_version == "1.2.3-hitl"
 
+        await _dev_login(client)
         for idx in range(2):
             ok_qa = await client.post(
                 "/api/v1/qa/ask",
@@ -683,6 +695,7 @@ async def test_bilingual_ask_and_anchor_endpoints(tmp_path: Path) -> None:
     transport = httpx.ASGITransport(app=app)
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        await _dev_login(client)
         ask_resp = await client.post(
             "/api/v1/qa/ask",
             json={
@@ -761,6 +774,7 @@ async def test_rulebook_resolve_hit_and_upload_ingest_lifecycle(tmp_path: Path) 
     transport = httpx.ASGITransport(app=app)
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        await _dev_login(client)
         # 1. Existing pre-built game hits immediately (estimated_wait_seconds == 0)
         hit = await client.post(
             "/api/v1/rulebooks/resolve",

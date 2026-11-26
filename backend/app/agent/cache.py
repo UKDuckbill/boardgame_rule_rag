@@ -381,7 +381,15 @@ class TwoStageSemanticCache:
             return None
 
         q_norm = normalize_question(query.question)
-        best_entry = self._entries.get(make_cache_id(query, q_norm))
+        cache_id = make_cache_id(query, q_norm)
+        best_entry = self._entries.get(cache_id)
+        if best_entry is None and self.graph_repo is not None:
+            try:
+                loaded = self.graph_repo.get_semantic_cache_record(cache_id)
+                if loaded is not None:
+                    best_entry = self._put_memory(loaded[0], loaded[1])
+            except Exception:
+                logger.warning("Direct semantic cache lookup failed for %s", cache_id)
         if best_entry is None:
             return None
 

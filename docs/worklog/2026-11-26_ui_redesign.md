@@ -25,6 +25,22 @@
 - **검증 결과 (2026-11-26 최신 실행)**:
   - 백엔드: `make lint && uv run python backend/scripts/audit_checks.py && uv run pytest -v` -> **58 passed, 3 skipped** (PostgreSQL 통합 테스트 3건은 로컬 `TEST_DATABASE_URL` 미설정으로 skip).
   - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, 단위 테스트 **10/10 pass**, `next build` 성공.
+- **커밋**: `fef8401` (`feat/ui-redesign`).
+
+### [2026-11-26] Phase 3 — Auth(Google OAuth+손님) · KST 원자적 쿼터 · `/api/v1/me` · 동기 캐시 분기 · 우선순위 큐 (`완료`)
+- **변경/추가 파일**:
+  - `backend/app/schemas/auth.py`, `backend/app/schemas/__init__.py`, `frontend/src/types/auth.ts`: `AccountTier`, `UserProfile`, `AdPolicy`, `QuotaSnapshot`, `MeResponse`, `QuotaReservation`, `PlayedGamesSyncRequest`, `SearchMissRequest` 정의 및 동기화.
+  - `backend/app/schemas/qa.py`, `backend/app/schemas/recipe.py`, `frontend/src/types/qa.ts`, `frontend/src/types/recipe.ts`: `AskQuestionResponse.answer`, `DuplicateCandidate`, `RulebookUploadResponse.duplicate_confirm`, `RulebookJobStatusResponse.queue_position`/`estimated_wait_minutes` 추가.
+  - `backend/app/core/config.py`, `deploy/cloudflared/config.example.yml`: `ads_enabled=False`, Google OAuth/HMAC 세션 시크릿 설정 및 프로덕션 기본 시크릿 거부 validator 추가, Cloudflared `^/api/v1/admin/` 404 차단 추가.
+  - `docker/postgres/init.sql`, `backend/app/graph/base.py`, `backend/app/graph/postgres_repo.py`: `semantic_cache` 조건 컬럼(`edition`, `expansion_ids`, `density_mode`, `locale`) + 단건 `get_semantic_cache_record(cache_id)` 추가, `users`, `daily_quotas`, `quota_reservations`, `user_played_games`, `llm_usage_logs`, `search_miss_logs` DDL 추가.
+  - `backend/app/core/accounts.py`: `AccountStore` 추상화 + `InMemoryAccountStore` / `PostgresAccountStore` 구현 (KST 자정 기준 일일 한도 `guest: 0/0`, `member: 5/3`, `supporter_1: 25/5`, `supporter_2: 40/10`, 원자적 예약/커밋/날짜 고정 환불, HMAC-SHA256 쿠키 토큰).
+  - `backend/app/api/routes_auth.py`, `backend/app/api/dependencies.py`, `backend/app/main.py`: `/api/v1/me`, `/api/v1/auth/google/*`, `/api/v1/auth/dev-login`(production 404), `/api/v1/auth/logout`, `/api/v1/me/played-games`, `/api/v1/search/miss` 등록 및 재시작 시 calibrated 업로드 자동 복구(`restore_calibrated_uploads_sync`).
+  - `backend/app/api/routes_qa.py`, `backend/app/api/routes_internal.py`, `backend/app/agent/watcher.py`, `backend/app/agent/cache.py`, `backend/app/feedback/promote_cache.py`: `POST /api/v1/qa/ask` 동기 캐시 히트 선행 분기(손님 허용, 0차감), 캐시 미스 시 `401 login_required` / `429 daily_quota_exceeded`, 실패·Judge 불합격 시 `/fail` 콜백 환불, `promote_cache.py` 정규화 키 일치.
+  - `backend/app/api/routes_rulebooks.py`: PyMuPDF 앞 1~2페이지 텍스트+파일명+제목 힌트 기반 선제 중복 판별(`duplicate_confirm`, 토큰/쿼터 0소모, `X-Allow-Duplicate: true` 우회), 후원2 우선순위(`priority DESC, created_at ASC`) 큐 적재 및 `queue_position`/`estimated_wait_minutes` 계산.
+  - `backend/tests/test_auth_and_quotas.py`, `backend/tests/test_queue_and_streaming_e2e.py`: 티어/광고/손님 캐시 vs 미스, 8동시 요청 경합, KST 자정 경계 환불 멱등성, 중복 확인->우회->우선순위 큐->재시작 복구 테스트 추가.
+- **검증 결과 (2026-11-26 최신 실행)**:
+  - 백엔드: `make lint && uv run python backend/scripts/audit_checks.py && uv run pytest -v` -> **63 passed, 3 skipped** (PostgreSQL 통합 테스트 3건 skip).
+  - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, **10/10 pass**, `next build` 성공.
 
 ---
 
@@ -38,3 +54,7 @@
 | **DEC-004** | LLM 응답 구조 vs Judge 근거 검증 결합 | LLM은 `{"mechanics", "delta", "used_node_ids"}` JSON만 생성하고, `anchor`·`citations`·조건 태그·`Anchor -> Mechanics -> Delta` 마크다운 직렬화는 `retriever`의 결정적 헬퍼를 재사용 | LLM에게 최종 마크다운과 페이지 인용 전체를 자유 생성시키면 없는 페이지 번호 환각·순서 역전·`used_node_ids` 누락이 잦음 | `"used_node_ids"`가 JSON에 명시되면 그대로 `JudgeValidator`에 전달해 누락 시 `Sonnet` 1회 에스컬레이션 트리거, 미명시 자유 텍스트 fallback만 context IDs 보완 |
 | **DEC-005** | `TrackCell` 비가독 숫자 방어 계층 | `TrackCell` Pydantic `@model_validator`에서 `not self.readable and self.value is not None` 시 `ValueError` 발생 + `fill_sequential_values()`의 미판독 칸 자동 채우기 제거 | 프론트엔드 UI에서만 `?`로 가리면 API/DB/JSON 파일에 추측 값이 오염되어 재사용 시 거짓 규칙 노출 위험 | 데이터 생성(Ingestion)·검증·저장 전 계층에서 `"모르면 추측 금지"` 스펙 원천 봉쇄 |
 | **DEC-006** | `LlmUsageLogger` 저장 위치 (Phase 2 -> Phase 3 이행) | Phase 2에서는 `settings.queue_dir / "llm_usage.jsonl"` append-only 원장 + `sink` 콜백 훅 우선 구현 | Phase 3 DB 마이그레이션(`llm_usage_logs` 테이블) 전까지 Postgres 미연결 환경에서도 토큰/KRW 단가 측정 및 단위 테스트 가능 | Phase 3에서 `sink` 또는 리포지토리에 `llm_usage_logs` DB 적재만 바로 연결 가능 (`data/queue/`는 `.gitignore` 대상) |
+| **DEC-007** | 서명된 HMAC-SHA256 무상태 세션 쿠키 vs DB 세션 테이블 | `AUTH_SESSION_SECRET` 서명 쿠키(`HttpOnly`, `SameSite=Lax`)에 `uid`+`exp` 저장 + DB `users` 조회 | 별도 `sessions` 테이블 매 요청 쓰기는 로컬/테스트 I/O와 만료 정리 부담을 늘림 | 서버 재시작·스케일아웃에도 무상태 검증 가능하며, 쿠키 탈취·변조 시 상수시간 `hmac.compare_digest`로 거부 |
+| **DEC-008** | 업로드 중복 확인 시 SHA-256 일치와 제목 유사 일치 분리 | `/api/v1/rulebooks/upload`는 `pdf_sha256` 완전 일치만 즉시 `cache_hit=True`로 통과시키고, 파일명/제목/앞페이지 텍스트 매칭은 `status="duplicate_confirm"` 반환 | `title_hint` 일치를 `cache_hit=True`로 바로 처리하면 다른 판본·확장 PDF 업로드 시 스펙 §2.5(`17`)의 판본·새로만들기 선택 경로가 막힘 | 동일 파일은 0초 재사용, 다른 판본/새 파일만 확인 UI(`17`) + `X-Allow-Duplicate: true` 우회 보장 |
+| **DEC-009** | Postgres 동적 컬럼 f-string 제거 | `PostgresAccountStore`의 `qa_used`/`upload_used` 업데이트를 `if kind == "qa": ... else: ...` 명시적 리터럴 SQL 분기로 작성 | `f"SET {col} = ..."` 형태는 화이트리스트여도 Bandit `S608` 정적 감사를 유발하고 유지보수 시 실수 여지가 있음 | Audit Finding `0` 유지 및 SQL 인젝션 가능성 원천 차단 |
+| **DEC-010** | 기존 E2E 테스트의 인증 처리 방식 | 비인증 `POST /api/v1/qa/ask`(미스)와 `/upload`는 `401 login_required`로 fail-closed 유지하고, 기존 E2E 테스트가 `/api/v1/auth/dev-login`(`production`에서는 `404`)으로 로그인하도록 테스트를 갱신 | `app_env="test"`일 때 인증을 우회하면 프로덕션 인증·쿼터 경계 버그를 테스트가 놓치게 됨 | 프로덕션 동일 보안 경계를 테스트에서도 그대로 검증 |

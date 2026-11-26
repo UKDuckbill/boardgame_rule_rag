@@ -486,11 +486,23 @@ class RulebookResolveResponse(BaseModel):
     estimated_wait_seconds: int = Field(default=0, ge=0)
 
 
+class DuplicateCandidate(BaseModel):
+    """Candidate existing game matched during pre-ingest duplicate check."""
+
+    game_id: str
+    slug: str
+    title_ko: str
+    title_en: str
+    edition: str = "base"
+    publisher: str | None = None
+    match_reason: str = "title"
+
+
 class RulebookUploadResponse(BaseModel):
-    """Response after resolving or queuing an uploaded local rulebook PDF."""
+    """Response after resolving, flagging duplicates, or queuing an uploaded PDF."""
 
     cache_hit: bool
-    status: Literal["ready", "awaiting_subagent"] = "ready"
+    status: Literal["ready", "duplicate_confirm", "awaiting_subagent"] = "ready"
     status_url: str | None = None
     game_id: str
     slug: str
@@ -498,6 +510,8 @@ class RulebookUploadResponse(BaseModel):
     title_en: str
     recipe_version: str
     verification_passed: bool = True
+    pdf_sha256: str | None = None
+    duplicate_candidates: list[DuplicateCandidate] = Field(default_factory=list)
 
 
 class RulebookJobProgress(BaseModel):
@@ -531,6 +545,8 @@ class RulebookJobStatusResponse(BaseModel):
     recipe_version: str | None = None
     verification_passed: bool = False
     verification_errors: list[str] = Field(default_factory=list)
+    queue_position: int | None = Field(default=None, ge=1)
+    estimated_wait_minutes: int | None = Field(default=None, ge=1)
     progress: RulebookJobProgress | None = None
 
 

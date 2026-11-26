@@ -34,6 +34,7 @@ export interface AskQuestionResponse {
   query_id: string;
   status: "queued" | "completed";
   stream_url: string;
+  answer?: AnswerPayload | null;
 }
 
 export interface Citation {

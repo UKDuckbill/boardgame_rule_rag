@@ -195,9 +195,19 @@ class LocalQaProcessor:
                     f"worker_error: {type(exc).__name__}: {exc}",
                     kind="worker",
                 )
+                await self._notify_fail_best_effort(query.query_id)
             raise
         finally:
             self._in_flight.discard(query_id)
+
+    async def _notify_fail_best_effort(self, query_id: str) -> None:
+        url = f"{self.base_url}/api/v1/internal/qa/{query_id}/fail"
+        headers = {"X-Internal-Token": self.settings.internal_api_token}
+        try:
+            async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
+                await client.post(url, headers=headers)
+        except httpx.HTTPError:
+            logger.debug("Internal failure callback skipped for query %s", query_id)
 
     async def _deliver_stream_best_effort(self, answer: AnswerPayload) -> None:
         """Broadcast SSE chunks via internal API without losing durable outbox state on failure."""
@@ -301,10 +311,10 @@ class LocalUploadProcessor:
         self._in_flight: set[str] = set()
 
     def list_pending_upload_ids(self) -> list[str]:
-        """Return safe game_ids currently marked status='awaiting_subagent'."""
+        """Return awaiting game_ids ordered by priority DESC then FIFO created_at ASC."""
         if not self.uploads_dir.exists():
             return []
-        pending: list[str] = []
+        ranked: list[tuple[int, float, str]] = []
         for folder in sorted(self.uploads_dir.iterdir()):
             if not folder.is_dir():
                 continue
@@ -317,8 +327,11 @@ class LocalUploadProcessor:
                 logger.warning("Skipping unreadable upload job %s: %s", job_path.name, exc)
                 continue
             if data.get("status") == "awaiting_subagent":
-                pending.append(folder.name)
-        return pending
+                priority = int(data.get("priority") or 0)
+                created_at = float(data.get("created_at") or folder.stat().st_mtime)
+                ranked.append((-priority, created_at, folder.name))
+        ranked.sort()
+        return [item[2] for item in ranked]
 
     async def process_upload_job(self, game_id: str) -> bool:
         """Dispatch an awaiting upload job to `ingest_subagent_cmd` and notify FastAPI."""

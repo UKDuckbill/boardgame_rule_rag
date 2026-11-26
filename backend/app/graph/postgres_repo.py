@@ -649,11 +649,16 @@ class PostgresGraphRepository(GraphRepository):
             cur.execute(
                 """
                 INSERT INTO public.semantic_cache (
-                    cache_id, game_id, player_count, linked_node_ids,
+                    cache_id, game_id, edition, expansion_ids, player_count,
+                    density_mode, locale, linked_node_ids,
                     question_norm, numeric_tokens, answer_json, embedding
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
                 ON CONFLICT (cache_id) DO UPDATE SET
+                    edition = EXCLUDED.edition,
+                    expansion_ids = EXCLUDED.expansion_ids,
+                    density_mode = EXCLUDED.density_mode,
+                    locale = EXCLUDED.locale,
                     linked_node_ids = EXCLUDED.linked_node_ids,
                     numeric_tokens = EXCLUDED.numeric_tokens,
                     answer_json = EXCLUDED.answer_json,
@@ -662,7 +667,11 @@ class PostgresGraphRepository(GraphRepository):
                 (
                     cache_id,
                     query.game_id,
+                    query.edition,
+                    sorted({exp for exp in query.expansion_ids if exp}),
                     query.player_count,
+                    str(query.density_mode.value),
+                    query.locale,
                     query.linked_node_ids,
                     question_norm,
                     numeric_tokens,
@@ -670,6 +679,55 @@ class PostgresGraphRepository(GraphRepository):
                     emb_vec,
                 ),
             )
+
+    def get_semantic_cache_record(
+        self,
+        cache_id: str,
+    ) -> tuple[QueryPayload, AnswerPayload] | None:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT cache_id, game_id, player_count, linked_node_ids,
+                       question_norm, answer_json, edition, expansion_ids,
+                       density_mode, locale
+                FROM public.semantic_cache
+                WHERE cache_id = %s
+                LIMIT 1;
+                """,
+                (cache_id,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        return self._decode_semantic_cache_row(row)
+
+    @staticmethod
+    def _decode_semantic_cache_row(
+        row: tuple[Any, ...],
+    ) -> tuple[QueryPayload, AnswerPayload] | None:
+        raw_doc = row[5] if isinstance(row[5], dict) else json.loads(row[5])
+        if not isinstance(raw_doc, dict):
+            return None
+        cached_query_raw = raw_doc.get("_cached_query")
+        clean_ans_doc = {k: v for k, v in raw_doc.items() if k != "_cached_query"}
+        answer = AnswerPayload.model_validate(clean_ans_doc)
+        if isinstance(cached_query_raw, dict):
+            query = QueryPayload.model_validate(cached_query_raw)
+        else:
+            query = QueryPayload(
+                query_id=answer.query_id,
+                created_at=answer.ai_disclosure.generated_at,
+                game_id=row[1],
+                edition=str(row[6] or "base") if len(row) > 6 else answer.edition,
+                expansion_ids=list(row[7] or []) if len(row) > 7 else answer.expansion_ids,
+                player_count=row[2],
+                slide_id="db_cached",
+                linked_node_ids=list(row[3] or []),
+                density_mode=str(row[8] or "dense") if len(row) > 8 else "dense",  # type: ignore[arg-type]
+                locale=str(row[9] or "ko") if len(row) > 9 else answer.ai_disclosure.locale,  # type: ignore[arg-type]
+                question=str(row[4]),
+            )
+        return query, answer
 
     def load_semantic_cache_records(
         self,
@@ -679,7 +737,8 @@ class PostgresGraphRepository(GraphRepository):
             cur.execute(
                 """
                 SELECT cache_id, game_id, player_count, linked_node_ids,
-                       question_norm, answer_json
+                       question_norm, answer_json, edition, expansion_ids,
+                       density_mode, locale
                 FROM public.semantic_cache
                 ORDER BY hit_count DESC, created_at DESC
                 LIMIT %s;
@@ -690,25 +749,9 @@ class PostgresGraphRepository(GraphRepository):
 
         records: list[tuple[QueryPayload, AnswerPayload]] = []
         for row in rows:
-            raw_doc = row[5] if isinstance(row[5], dict) else json.loads(row[5])
-            if not isinstance(raw_doc, dict):
-                continue
-            cached_query_raw = raw_doc.get("_cached_query")
-            clean_ans_doc = {k: v for k, v in raw_doc.items() if k != "_cached_query"}
-            answer = AnswerPayload.model_validate(clean_ans_doc)
-            if isinstance(cached_query_raw, dict):
-                query = QueryPayload.model_validate(cached_query_raw)
-            else:
-                query = QueryPayload(
-                    query_id=answer.query_id,
-                    created_at=answer.ai_disclosure.generated_at,
-                    game_id=row[1],
-                    player_count=row[2],
-                    slide_id="db_cached",
-                    linked_node_ids=list(row[3] or []),
-                    question=str(row[4]),
-                )
-            records.append((query, answer))
+            decoded = self._decode_semantic_cache_row(row)
+            if decoded is not None:
+                records.append(decoded)
         return records
 
     def increment_semantic_cache_hit(self, cache_id: str) -> None:

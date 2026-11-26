@@ -276,9 +276,19 @@ export interface RulebookResolveResponse {
   estimated_wait_seconds: number;
 }
 
+export interface DuplicateCandidate {
+  game_id: string;
+  slug: string;
+  title_ko: string;
+  title_en: string;
+  edition?: string;
+  publisher?: string | null;
+  match_reason?: string;
+}
+
 export interface RulebookUploadResponse {
   cache_hit: boolean;
-  status?: "ready" | "awaiting_subagent";
+  status?: "ready" | "duplicate_confirm" | "awaiting_subagent";
   status_url?: string | null;
   game_id: string;
   slug: string;
@@ -286,6 +296,8 @@ export interface RulebookUploadResponse {
   title_en: string;
   recipe_version: string;
   verification_passed: boolean;
+  pdf_sha256?: string | null;
+  duplicate_candidates?: DuplicateCandidate[];
 }
 
 export interface RulebookJobProgress {
@@ -315,6 +327,8 @@ export interface RulebookJobStatusResponse {
   recipe_version?: string | null;
   verification_passed: boolean;
   verification_errors: string[];
+  queue_position?: number | null;
+  estimated_wait_minutes?: number | null;
   progress?: RulebookJobProgress | null;
 }
 

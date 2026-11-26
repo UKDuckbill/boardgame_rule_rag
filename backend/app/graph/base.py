@@ -109,6 +109,13 @@ class GraphRepository(ABC):
         """Optional backend hook to reload persisted semantic cache entries."""
         return []
 
+    def get_semantic_cache_record(
+        self,
+        cache_id: str,
+    ) -> tuple[QueryPayload, AnswerPayload] | None:
+        """Optional backend hook to load one persisted semantic cache entry by cache_id."""
+        return None
+
     def increment_semantic_cache_hit(self, cache_id: str) -> None:
         """Optional backend hook to increment hit counter on cache hit."""
         return None

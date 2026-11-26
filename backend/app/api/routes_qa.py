@@ -10,7 +10,9 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi import Path as ApiPath
 from fastapi.responses import StreamingResponse
 
-from app.api.dependencies import ContainerDep
+from app.api.dependencies import ContainerDep, OptionalUserDep
+from app.core.accounts import QuotaExceededError
+from app.schemas.auth import UserProfile
 from app.schemas.qa import (
     AnswerPayload,
     AskQuestionRequest,
@@ -34,8 +36,9 @@ async def ask_question(
     request: Request,
     body: AskQuestionRequest,
     container: ContainerDep,
+    user: OptionalUserDep,
 ) -> AskQuestionResponse:
-    """Enqueue structured Q&A request atomically into data/queue/inbox/."""
+    """Resolve synchronous exact-match cache hit first; enqueue miss with KST quota."""
     client_host = request.client.host if request.client else "unknown"
     container.limiter.check_or_raise(
         key=f"qa:{client_host}",
@@ -57,10 +60,13 @@ async def ask_question(
         )
 
     query_id = uuid.uuid4().hex
+    clean_expansions = sorted({exp.strip() for exp in body.expansion_ids if exp and exp.strip()})
     payload = QueryPayload(
         query_id=query_id,
         created_at=datetime.now(UTC),
         game_id=body.game_id,
+        edition=body.edition,
+        expansion_ids=clean_expansions,
         player_count=body.player_count,
         slide_id=body.slide_id,
         linked_node_ids=body.linked_node_ids,
@@ -70,7 +76,60 @@ async def ask_question(
         question=body.question,
         recent_history=body.recent_history,
     )
-    await asyncio.to_thread(container.queue.enqueue_query, payload)
+
+    # 1. Exact-match cache lookup runs BEFORE login check & quota deduction.
+    if not body.recent_history and container.semantic_cache is not None:
+        cached = await asyncio.to_thread(container.semantic_cache.lookup, payload)
+        if cached is not None:
+            await container.broker.publish_complete(cached)
+            return AskQuestionResponse(
+                query_id=query_id,
+                status="completed",
+                stream_url=f"/api/v1/qa/{query_id}/stream",
+                answer=cached,
+            )
+
+    # 2. Cache miss: block guests and reserve KST quota atomically for authenticated users.
+    if not isinstance(user, UserProfile):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "code": "login_required",
+                "message": "새 질문(AI 답변 생성)은 구글 로그인 후 이용할 수 있습니다.",
+                "message_en": "Please sign in with Google to ask new questions.",
+            },
+        )
+
+    try:
+        await asyncio.to_thread(
+            container.accounts.reserve_quota,
+            user_id=user.user_id,
+            kind="qa",
+            resource_id=query_id,
+        )
+    except QuotaExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "code": "daily_quota_exceeded",
+                "kind": "qa",
+                "limit": exc.limit,
+                "kst_date": exc.kst_date.isoformat(),
+                "message": f"오늘 질문 횟수({exc.limit}회)를 모두 사용했어요.",
+                "message_en": f"Daily Q&A limit ({exc.limit}) reached.",
+            },
+        ) from exc
+
+    try:
+        await asyncio.to_thread(container.queue.enqueue_query, payload)
+    except Exception:
+        await asyncio.to_thread(
+            container.accounts.refund_reservation,
+            kind="qa",
+            resource_id=query_id,
+        )
+        raise
+
     return AskQuestionResponse(
         query_id=query_id,
         status="queued",

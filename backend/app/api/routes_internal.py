@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -35,6 +36,21 @@ async def push_internal_stream_chunk(
             detail="Path query_id does not match payload query_id",
         )
     await container.broker.publish_chunk(body)
+    if body.is_final and body.answer is not None:
+        if body.answer.judge_passed:
+            await asyncio.to_thread(
+                container.accounts.commit_reservation,
+                kind="qa",
+                resource_id=query_id,
+            )
+            if container.semantic_cache is not None:
+                pass
+        else:
+            await asyncio.to_thread(
+                container.accounts.refund_reservation,
+                kind="qa",
+                resource_id=query_id,
+            )
     return InternalAck(ok=True, query_id=query_id, is_final=body.is_final)
 
 
@@ -50,7 +66,33 @@ async def complete_internal_query(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Path query_id does not match payload query_id",
         )
+    if body.judge_passed:
+        await asyncio.to_thread(
+            container.accounts.commit_reservation,
+            kind="qa",
+            resource_id=query_id,
+        )
+    else:
+        await asyncio.to_thread(
+            container.accounts.refund_reservation,
+            kind="qa",
+            resource_id=query_id,
+        )
     await container.broker.publish_complete(body)
+    return InternalAck(ok=True, query_id=query_id, is_final=True)
+
+
+@router.post("/{query_id}/fail", response_model=InternalAck)
+async def fail_internal_query(
+    query_id: SafeQueryId,
+    container: ContainerDep,
+) -> InternalAck:
+    """Refund reserved KST daily quota when worker processing errors out."""
+    await asyncio.to_thread(
+        container.accounts.refund_reservation,
+        kind="qa",
+        resource_id=query_id,
+    )
     return InternalAck(ok=True, query_id=query_id, is_final=True)
 
 
@@ -67,4 +109,25 @@ async def complete_internal_rulebook_calibration(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No upload job found for game_id='{safe_id}'",
         )
+    if res.status == "calibrated":
+        await asyncio.to_thread(
+            container.accounts.commit_reservation,
+            kind="upload",
+            resource_id=safe_id,
+        )
     return res
+
+
+@rulebooks_internal_router.post("/{game_id}/fail")
+async def fail_internal_rulebook_upload(
+    game_id: SafeQueryId,
+    container: ContainerDep,
+) -> dict[str, object]:
+    """Refund reserved daily upload quota when ingestion fails or non-rulebook is rejected."""
+    safe_id = validate_safe_id(game_id, field_name="game_id")
+    refunded = await asyncio.to_thread(
+        container.accounts.refund_reservation,
+        kind="upload",
+        resource_id=safe_id,
+    )
+    return {"ok": True, "game_id": safe_id, "refunded": refunded}
