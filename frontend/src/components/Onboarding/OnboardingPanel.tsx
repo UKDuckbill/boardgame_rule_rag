@@ -5,6 +5,7 @@ import { FileSpreadsheet, Star, Trash2, Upload, X } from "lucide-react";
 
 import { useAssistant } from "@/context/AssistantContext";
 import { useOnboardingProfile } from "@/hooks/useOnboardingProfile";
+import { skillLabel, t } from "@/lib/messages";
 import type { SkillLevel } from "@/types/qa";
 import type { GameSummary } from "@/types/recipe";
 
@@ -50,9 +51,7 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 : "플레이 경험 온보딩 (2단계 탭 & CSV/BG Stats 업로더)"}
             </h2>
             <p className="text-xs text-slate-400">
-              {isEn
-                ? '"Mastered" games are prioritized for Anchor analogies; "Played" games power recommendations.'
-                : '"잘 앎" 게임은 비유(Anchor) 최우선 후보로, "해봄" 게임은 추천에 활용됩니다.'}
+              {t(locale, "onboarding.description")}
             </p>
           </div>
           <button
@@ -77,7 +76,7 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
             }`}
           >
             <Star className="h-3.5 w-3.5" />
-            {isEn ? "Mastered (Primary Anchors)" : "잘 앎 (비유 앵커 최우선)"}
+            {skillLabel("mastered", locale)} ({t(locale, "skill.masteredHint")})
           </button>
           <button
             type="button"
@@ -88,7 +87,7 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 : "border border-slate-700 bg-slate-950 text-slate-300"
             }`}
           >
-            {isEn ? "Played (Recommendations)" : "해봄 (추천용)"}
+            {skillLabel("played", locale)} ({t(locale, "skill.playedHint")})
           </button>
         </div>
 
@@ -115,20 +114,12 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
                 <div className="font-semibold">{gameTitle}</div>
                 <div className="mt-0.5 text-[11px] text-slate-400">
                   {isSelectedInTab
-                    ? activeTab === "mastered"
-                      ? isEn
-                        ? "★ Mastered"
-                        : "★ 잘 앎 선택됨"
-                      : isEn
-                        ? "✓ Played"
-                        : "✓ 해봄 선택됨"
+                    ? `${activeTab === "mastered" ? "★" : "✓"} ${t(locale, "skill.selected", {
+                        level: skillLabel(activeTab, locale),
+                      })}`
                     : otherTier
-                      ? isEn
-                        ? `In "${otherTier === "mastered" ? "Mastered" : "Played"}"`
-                        : `(${otherTier === "mastered" ? "잘 앎" : "해봄"}에 등록됨)`
-                      : isEn
-                        ? "Click to add"
-                        : "클릭하여 추가"}
+                      ? t(locale, "skill.registeredIn", { level: skillLabel(otherTier, locale) })
+                      : t(locale, "skill.clickToAdd")}
                 </div>
               </button>
             );

@@ -221,14 +221,8 @@ class SpatialReflectionEngine:
             max(abs(px[0] - bg_r), abs(px[1] - bg_g), abs(px[2] - bg_b)) > bg_tolerance
             for px in rgb_pixels
         ]
-        row_flags = [
-            sum(1 for x in range(w) if fg[y * w + x]) / w > 0.08
-            for y in range(h)
-        ]
-        col_flags = [
-            sum(1 for y in range(h) if fg[y * w + x]) / h > 0.08
-            for x in range(w)
-        ]
+        row_flags = [sum(1 for x in range(w) if fg[y * w + x]) / w > 0.08 for y in range(h)]
+        col_flags = [sum(1 for y in range(h) if fg[y * w + x]) / h > 0.08 for x in range(w)]
 
         row_spans = _contiguous_true_spans(row_flags, max(4, int(min_cell_h * scale_y)))
         col_spans = _contiguous_true_spans(col_flags, max(4, int(min_cell_w * scale_x)))
@@ -237,9 +231,7 @@ class SpatialReflectionEngine:
         for y0, y1 in row_spans:
             for x0, x1 in col_spans:
                 cell_area = max(1, (y1 - y0) * (x1 - x0))
-                fg_count = sum(
-                    1 for y in range(y0, y1) for x in range(x0, x1) if fg[y * w + x]
-                )
+                fg_count = sum(1 for y in range(y0, y1) for x in range(x0, x1) if fg[y * w + x])
                 if fg_count / cell_area < min_cell_fill:
                     continue
                 detected.append(

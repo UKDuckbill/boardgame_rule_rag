@@ -11,7 +11,9 @@ from app.api.routes_dev import recipes_router as dev_recipes_router
 from app.api.routes_dev import router as dev_router
 from app.api.routes_games import router as games_router
 from app.api.routes_internal import router as internal_router
+from app.api.routes_internal import rulebooks_internal_router
 from app.api.routes_qa import router as qa_router
+from app.api.routes_rulebooks import router as rulebooks_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.graph.factory import build_graph_repository
@@ -57,8 +59,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     application.include_router(games_router)
+    application.include_router(rulebooks_router)
     application.include_router(qa_router)
     application.include_router(internal_router)
+    application.include_router(rulebooks_internal_router)
     if resolved_settings.app_env == "local":
         application.include_router(dev_router)
         application.include_router(dev_recipes_router)

@@ -82,23 +82,6 @@ export interface FeedbackResponse {
   routed_to: "review_queue" | "cache_candidate";
 }
 
-export interface RecommendationItem {
-  game_id: string;
-  title_ko: string;
-  title_en: string;
-  score: number;
-  shared_canonical_mechanics: string[];
-  reason_ko: string;
-  reason_en?: string | null;
-}
-
-export interface RecommendRequest {
-  played_game_ids: string[];
-  exclude_game_ids?: string[];
-  limit: number;
-  locale?: Locale;
-}
-
 export interface SlideAnchorRequest {
   game_id: string;
   node_ids: string[];

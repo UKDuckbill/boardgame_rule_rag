@@ -81,6 +81,204 @@
       "title_en": "Worker Placement",
       "description": "제한된 행동 칸에 말·추종자를 배치해 자원을 획득하거나 특수 액션을 발동하는 메커니즘.",
       "description_en": "Deploy limited workers or scholars into exclusive spaces to claim advancements or trigger actions."
+    },
+    {
+      "node_id": "cm:action_points",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "액션 포인트 (Action Points)",
+      "title_en": "Action Points",
+      "description": "매 턴 주어진 고정 액션 포인트를 다양한 이동·건설·공격 행동에 자유롭게 배분하는 메커니즘.",
+      "description_en": "Spend a fixed allowance of action points each turn across multiple movement, build, or tactical options."
+    },
+    {
+      "node_id": "cm:action_drafting",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "액션 드래프팅 / 행동 선점 (Action Drafting)",
+      "title_en": "Action Drafting",
+      "description": "공용 액션 보드나 타일 풀에서 이번 라운드에 사용할 행동을 돌아가며 선택해 선점하는 메커니즘.",
+      "description_en": "Draft available action slots or round tiles from a shared pool, restricting or taxing later picks."
+    },
+    {
+      "node_id": "cm:auction_bidding",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "경매 및 비딩 (Auction & Bidding)",
+      "title_en": "Auction & Bidding",
+      "description": "카드·타일·권리의 가치를 평가해 재화나 턴 순서로 경쟁 입찰하는 메커니즘.",
+      "description_en": "Bid currency, resources, or turn priority against opponents to win shared cards, tiles, or privileges."
+    },
+    {
+      "node_id": "cm:card_drafting",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "카드 드래프팅 (Card Drafting)",
+      "title_en": "Card Drafting",
+      "description": "공개 시장이나 돌리는 손패에서 카드를 한 장씩 골라 조합을 만들어 가는 메커니즘.",
+      "description_en": "Pick cards one at a time from a shared market display or passed hand to assemble synergies."
+    },
+    {
+      "node_id": "cm:deck_building",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "덱 빌딩 (Deck Building)",
+      "title_en": "Deck Building",
+      "description": "약한 초기 덱으로 시작해 게임 중 카드를 구매·압축하며 자기 덱의 순환 효율을 높이는 메커니즘.",
+      "description_en": "Start with a basic deck and acquire or trash cards during play to strengthen future hands."
+    },
+    {
+      "node_id": "cm:dice_rolling",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "주사위 굴림 & 눈금 보정 (Dice Rolling & Mitigation)",
+      "title_en": "Dice Rolling & Mitigation",
+      "description": "주사위 결과로 행동 가능 여부를 정하고, 토큰·카드로 눈금을 보정해 확률을 통제하는 메커니즘.",
+      "description_en": "Roll dice to drive turns or combat and spend modifiers, rerolls, or workers to mitigate luck."
+    },
+    {
+      "node_id": "cm:cooperative",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "협력 게임 (Cooperative Game)",
+      "title_en": "Cooperative Game",
+      "description": "모든 플레이어가 한 팀이 되어 게임 시스템의 위기·오토마에 맞서 공동 목표를 달성하는 구조.",
+      "description_en": "Work together as a single team against shared threats or scenario timers to win or lose collectively."
+    },
+    {
+      "node_id": "cm:hidden_roles",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "숨겨진 역할 & 추리 (Hidden Roles & Deduction)",
+      "title_en": "Hidden Roles & Social Deduction",
+      "description": "비공개 정체성과 팀 소속을 숨긴 채 대화·투표·행동 단서로 아군과 적을 가려내는 메커니즘.",
+      "description_en": "Conceal secret team identities while deducing allies and traitors through discussion, votes, and clues."
+    },
+    {
+      "node_id": "cm:modular_board",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "모듈형 보드 (Modular Board)",
+      "title_en": "Modular Board",
+      "description": "섹터·타일 조합을 매 판 다르게 배치하거나 탐험하며 지도 지형을 새로 구성하는 메커니즘.",
+      "description_en": "Assemble or explore variable map sectors and tiles so board geography changes every session."
+    },
+    {
+      "node_id": "cm:network_route_building",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "네트워크 & 루트 연결 (Network & Route Building)",
+      "title_en": "Network & Route Building",
+      "description": "지도 위 거점 사이를 도로·다리·항로·철도로 연결해 보너스와 연결 점수를 얻는 메커니즘.",
+      "description_en": "Connect locations across a map with links, bridges, or routes to expand reach and score networks."
+    },
+    {
+      "node_id": "cm:pattern_building",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "패턴 배치 (Pattern Building)",
+      "title_en": "Pattern Building",
+      "description": "개인 보드나 공용 격자 위에 특정 색상·모양 배열을 맞춰 보너스와 점수를 얻는 메커니즘.",
+      "description_en": "Arrange tiles or tokens on a grid to satisfy specific geometric or color patterns."
+    },
+    {
+      "node_id": "cm:pickup_and_deliver",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "운송 및 배달 (Pick-up and Deliver)",
+      "title_en": "Pick-up and Deliver",
+      "description": "특정 위치에서 화물·자원을 실어 수요처까지 이동해 보상과 계약 점수를 획득하는 메커니즘.",
+      "description_en": "Load goods at origin spaces and transport them across the map to fulfill demands at destinations."
+    },
+    {
+      "node_id": "cm:resource_conversion",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "자원 변환 & 거래 (Resource Conversion)",
+      "title_en": "Resource Conversion",
+      "description": "기본 자원을 상위 자원·특수 재화·승점으로 단계별 교환하거나 업그레이드하는 메커니즘.",
+      "description_en": "Exchange and upgrade lower-tier resources through multi-step conversion chains into points or goods."
+    },
+    {
+      "node_id": "cm:rondel_track",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "론델 & 트랙 이동 (Rondel & Track Movement)",
+      "title_en": "Rondel & Track Movement",
+      "description": "원형 바퀴나 일방향 트랙을 따라 말을 전진시키며 칸별 액션을 수행하는 메커니즘.",
+      "description_en": "Advance a marker around a circular wheel or linear track, triggering the landed action space."
+    },
+    {
+      "node_id": "cm:simultaneous_selection",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "동시 선택 & 공개 (Simultaneous Action Selection)",
+      "title_en": "Simultaneous Action Selection",
+      "description": "모든 플레이어가 비밀리에 행동 카드·계획을 고른 뒤 동시에 공개해 해결하는 메커니즘.",
+      "description_en": "Secretly select actions or cards at the same time and reveal them simultaneously to resolve turns."
+    },
+    {
+      "node_id": "cm:take_that",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "직접 견제 (Take That)",
+      "title_en": "Take That",
+      "description": "상대의 자원을 빼앗거나 진로를 막아 직접적인 역전·상호작용을 일으키는 메커니즘.",
+      "description_en": "Play cards or effects that directly hinder opponents' resources, boards, or planned actions."
+    },
+    {
+      "node_id": "cm:tile_placement",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "타일 놓기 (Tile Placement)",
+      "title_en": "Tile Placement",
+      "description": "인접 조건과 지형 규칙에 맞춰 타일을 배치해 영역 확장과 시너지 보너스를 얻는 메커니즘.",
+      "description_en": "Place shaped or coded tiles adjacent to existing features to expand territory and trigger bonuses."
+    },
+    {
+      "node_id": "cm:trick_taking",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "트릭 테이킹 (Trick-Taking)",
+      "title_en": "Trick-Taking",
+      "description": "선도 수트(문양) 추종 규칙과 으뜸패 비교로 매 트릭의 승자와 점수를 겨루는 카드 메커니즘.",
+      "description_en": "Play cards sequentially following lead suit and trump rules to win or avoid tricks."
+    },
+    {
+      "node_id": "cm:turn_order_auction",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "턴 순서 선점 & 패스 순서 (Turn Order Manipulation)",
+      "title_en": "Turn Order Manipulation",
+      "description": "패스 타이밍이나 별도 행동으로 다음 라운드 선 플레이어 순서를 확보해 이점을 얻는 메커니즘.",
+      "description_en": "Claim priority slots via passing order, spaces, or bids to act earlier in subsequent rounds."
+    },
+    {
+      "node_id": "cm:variable_phase_order",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "변동 페이즈·역할 선택 (Variable Phase Order)",
+      "title_en": "Variable Phase Order",
+      "description": "플레이어가 이번 라운드에 발동할 단계나 역할 카드를 직접 고르고 모두가 따라가는 메커니즘.",
+      "description_en": "Players choose which round phases or roles trigger and often earn a lead bonus while others follow."
+    },
+    {
+      "node_id": "cm:victory_point_salad",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "복합 승점 구조 (Point Salad)",
+      "title_en": "Point Salad Scoring",
+      "description": "게임 중 획득과 종료 시 트랙·네트워크·세트 등 다양한 경로가 모두 점수로 환산되는 구조.",
+      "description_en": "Score victory points from numerous diverse sources throughout play and across final end-game tallies."
+    },
+    {
+      "node_id": "cm:solo_automa",
+      "node_type": "CanonicalMechanic",
+      "game_id": null,
+      "title": "가상 세력 / 오토마 (Dummy & Automa AI)",
+      "title_en": "Dummy Faction & Automa AI",
+      "description": "2인 또는 1인 플레이 시 공백 자리를 메우고 견제·순위 경쟁에 개입하는 가상 플레이어 규칙.",
+      "description_en": "Automated or dummy player rules used in solo or 2-player modes to occupy board spaces and score."
     }
   ],
   "edges": []

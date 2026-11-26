@@ -39,6 +39,8 @@ def extract_ontology_candidates(
         metadata: dict[str, object] = {"bbox": chunk.bbox.model_dump(mode="json")}
         if chunk.chapter_hint is not None:
             metadata["chapter_hint"] = chunk.chapter_hint.value
+        if chunk.is_toc:
+            metadata["is_toc"] = True
 
         nodes.append(
             GraphNode(
@@ -54,6 +56,8 @@ def extract_ontology_candidates(
         )
 
         lower = chunk.text.lower()
+        if chunk.is_toc:
+            continue
         if any(hint in lower for hint in _EXCEPTION_HINTS):
             exc_id = f"{prefix}:extracted_exc:p{chunk.page_number}_{idx}"
             nodes.append(

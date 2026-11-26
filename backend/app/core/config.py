@@ -36,8 +36,10 @@ class Settings(BaseSettings):
     similarity_analogy_threshold: float = 0.72
     allow_realtime_cache_put: bool = False
     rate_limit_qa_per_minute: int = 30
-    rate_limit_recommend_per_minute: int = 60
+    # Per-client limit for cheap lookups (slide anchors, rulebook resolve).
+    rate_limit_lookup_per_minute: int = 60
     forwarded_allow_ips: str = "127.0.0.1"
+    ingest_subagent_cmd: str | None = None
 
     @property
     def recipes_dir(self) -> Path:

@@ -204,9 +204,8 @@ export function computeCropGridLayout(
 
   const cols = count === 1 ? 1 : count <= 4 ? 2 : Math.ceil(Math.sqrt(count));
   const rows = Math.ceil(count / cols);
-  const outerPad = 12;
-  const gap = 10;
-  const labelH = 22;
+  const outerPad = 6;
+  const gap = 8;
 
   const usableW = CROP_LOGICAL_WIDTH - outerPad * 2 - gap * (cols - 1);
   const usableH = CROP_LOGICAL_HEIGHT - outerPad * 2 - gap * (rows - 1);
@@ -223,15 +222,14 @@ export function computeCropGridLayout(
     const sw = dims ? Math.max(16, dims.sw) : Math.max(16, ref.source_bbox.w * 850);
     const sh = dims ? Math.max(16, dims.sh) : Math.max(16, ref.source_bbox.h * 1100);
 
-    const maxDrawW = Math.max(24, cellW - 8);
-    const maxDrawH = Math.max(24, cellH - labelH - 6);
+    const maxDrawW = Math.max(24, cellW - 2);
+    const maxDrawH = Math.max(24, cellH - 2);
     const fitScale = Math.min(maxDrawW / sw, maxDrawH / sh);
     const dw = sw * fitScale;
     const dh = sh * fitScale;
 
     const dx = cellX + (cellW - dw) / 2;
-    const dy = cellY + labelH + (maxDrawH - dh) / 2;
-    const labelY = Math.max(4, dy - labelH);
+    const dy = cellY + (maxDrawH - dh) / 2;
 
     return {
       ref,
@@ -240,7 +238,7 @@ export function computeCropGridLayout(
       dw,
       dh,
       labelX: cellX + 4,
-      labelY,
+      labelY: Math.max(4, dy),
       labelMaxW: cellW - 8,
       normRect: {
         id: ref.ref_id,
@@ -484,6 +482,37 @@ function localizeInline(ko: string, en: string | null | undefined, locale: Local
   return locale === "en" && en && en.trim().length > 0 ? en : ko;
 }
 
+function placeItemAtSeat(
+  itemByKey: Map<string, TabletopItem>,
+  itemId: string,
+  seat: TabletopSeat,
+  ref: OverlayRef,
+  stepId: string,
+  stepTitle: string,
+  isCurrentStep: boolean,
+  layer: TableLayer,
+  refLabel: string,
+  countBadge: string | null,
+): void {
+  const pos = projectSeatBoardPosition(seat);
+  itemByKey.set(itemId, {
+    id: itemId,
+    ref,
+    stepId,
+    stepTitle,
+    zone: seat.zone,
+    layer,
+    x: pos.x,
+    y: pos.y,
+    w: Math.min(ref.placement.w ?? 0.14, 0.14),
+    h: Math.min(ref.placement.h ?? 0.14, 0.14),
+    label: refLabel,
+    isCurrentStep,
+    countBadge,
+    seatNumber: seat.seatNumber,
+  });
+}
+
 function appendOverlayRefItems(
   itemByKey: Map<string, TabletopItem>,
   ref: OverlayRef,
@@ -508,25 +537,40 @@ function appendOverlayRefItems(
 
   if (zone === "all_players") {
     for (const seat of seats) {
-      const pos = projectSeatBoardPosition(seat);
-      const itemId = `${ref.ref_id}__seat_${seat.seatNumber}`;
-      itemByKey.set(itemId, {
-        id: itemId,
+      placeItemAtSeat(
+        itemByKey,
+        `${ref.ref_id}__seat_${seat.seatNumber}`,
+        seat,
         ref,
         stepId,
         stepTitle,
-        zone: seat.zone,
-        layer,
-        x: pos.x,
-        y: pos.y,
-        w: Math.min(ref.placement.w ?? 0.14, 0.14),
-        h: Math.min(ref.placement.h ?? 0.14, 0.14),
-        label: refLabel,
         isCurrentStep,
-        countBadge: seat.seatNumber === 1 ? rawBadge : null,
-        seatNumber: seat.seatNumber,
-      });
+        layer,
+        refLabel,
+        seat.seatNumber === 1 ? rawBadge : null,
+      );
     }
+    return;
+  }
+
+  if (zone.startsWith("player_")) {
+    const targetSeat = seats.find((seat) => seat.zone === zone);
+    if (!targetSeat) {
+      // Inactive seat for the currently selected playerCount (e.g., player_4 in 2P)
+      return;
+    }
+    placeItemAtSeat(
+      itemByKey,
+      ref.ref_id,
+      targetSeat,
+      ref,
+      stepId,
+      stepTitle,
+      isCurrentStep,
+      layer,
+      refLabel,
+      rawBadge,
+    );
     return;
   }
 

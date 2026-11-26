@@ -181,4 +181,134 @@ test.describe("Boardgame Assistant E2E", () => {
     await expect(page.getByText(/Core Mechanics/)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Format Verified/)).toBeVisible();
   });
+
+  test("User scenario: TAMSK 6-chapter walkthrough, rulebook crop view, and multi-turn Q&A", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name.includes("mobile")) {
+      test.skip();
+    }
+
+    await page.goto("/games/age-of-innovation");
+    await expect(page.getByRole("heading", { name: "혁신의 시대" })).toBeVisible();
+
+    // 1. User selects 2P and activates Gaia Project as a known game
+    await page.getByRole("button", { name: "2인", exact: true }).click();
+    await page.getByRole("button", { name: /가이아 프로젝트/ }).click();
+    await expect(page.getByLabel("아는 게임 기준 비교 설명")).toContainText("가이아 프로젝트");
+
+    // 2. Verify TAMSK 6 chapters appear in order and jump to Chapter 6 (잔룰 & 게임 종료)
+    await expect(page.getByText("1. 게임 개요", { exact: true })).toBeVisible();
+    await expect(page.getByText("3. 기본 개념", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /2인 전용: 가상 세력\(더미\) 최종 순위/ }).click();
+
+    // 3. Switch canvas mode to 룰북 원본 크롭 뷰 and verify crop canvas renders
+    await page.getByRole("button", { name: "룰북 원본 크롭 뷰" }).click();
+    const cropCanvas = page.locator("canvas").first();
+    await expect(cropCanvas).toBeVisible();
+    const box = await cropCanvas.boundingBox();
+    expect((box?.width ?? 0) > 200).toBeTruthy();
+
+    // 4. Multi-turn Q&A: Turn 1 introduces dummy scoring, Turn 2 omits the subject
+    await page.getByRole("button", { name: /현재 슬라이드 Q&A/ }).click();
+    const input = page.getByPlaceholder("현재 슬라이드에 대해 궁금한 규칙을 물어보세요...");
+    await input.fill("2인 게임에서 가상 세력 더미는 어떻게 계산하나요?");
+    await page.getByRole("button", { name: "질문", exact: true }).click();
+    await expect(page.getByText(/정석 동작 \(Mechanics/).first()).toBeVisible({ timeout: 15_000 });
+
+    await input.fill("그럼 그 경우 열쇠 없이도 8레벨에 올라갈 수 있나요?");
+    await page.getByRole("button", { name: "질문", exact: true }).click();
+    await expect(page.getByText(/열쇠/).last()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/형식 검증 통과/).nth(1)).toBeVisible();
+
+    // 5. Close Q&A drawer, then switch purpose mode: Real Play Setup Only -> Player Aid Summary
+    await page.getByRole("button", { name: "Q&A 닫기" }).click();
+    await page.getByRole("button", { name: "실제 플레이 세팅", exact: true }).click();
+    await expect(page.getByText("실제 플레이 세팅 순서", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "플레이 요약표", exact: true }).click();
+    await expect(page.getByLabel("플레이 요약 정리")).toBeVisible();
+    await expect(page.getByText("1. 내 턴에 해야 할 일")).toBeVisible();
+    await expect(page.getByText("2. 게임 목표 & 점수 원천")).toBeVisible();
+    await expect(page.getByText("3. 중요 자원 수급처 · 사용처 총정리")).toBeVisible();
+  });
+
+  test("Home PDF upload entry resolves known game instantly and supports guide launch", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name.includes("mobile")) {
+      test.skip();
+    }
+
+    await page.goto("/");
+    const uploadSection = page.getByLabel("룰북 PDF 바로 업로드");
+    await expect(uploadSection).toBeVisible();
+    await expect(page.getByRole("button", { name: "PDF 올리고 설명 시작" })).toBeVisible();
+
+    const minimalPdf = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
+    await page.getByLabel("룰북 PDF 파일 선택").setInputFiles({
+      name: "splendor_en.pdf",
+      mimeType: "application/pdf",
+      buffer: minimalPdf,
+    });
+
+    await expect(page).toHaveURL(/\/games\/splendor/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "스플렌더" })).toBeVisible();
+  });
+
+  test("Home PDF upload entry auto-resumes live calibrating progress and shows health & avg timing", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name.includes("mobile")) {
+      test.skip();
+    }
+
+    const mockProgress = {
+      stage: "running_subagent",
+      message_ko: "서브에이전트 실시간 처리 중 (T42: write_file)",
+      message_en: "Subagent active (T42: write_file)",
+      started_at: 1795590000,
+      updated_at: 1795590120,
+      elapsed_seconds: 125,
+      heartbeat_age_seconds: 2,
+      is_alive: true,
+      estimated_total_seconds: 397,
+      avg_duration_seconds: 397,
+      sample_count: 1,
+      total_pages: 24,
+      current_turn: 42,
+      last_events: ["T41: tool [DONE]", "T42: write_file [ACTIVE]"],
+      artifacts_ready: {
+        full_text: true,
+        page_pngs: true,
+        som_rendered: true,
+        ontology_updated: false,
+        recipe_updated: false,
+      },
+    };
+    const mockJob = {
+      game_id: "mock_live_job",
+      slug: "mock-live-job",
+      status: "calibrating",
+      title_ko: "테스트 보드게임",
+      title_en: "Mock Live Game",
+      recipe_version: "0.9.0-draft",
+      verification_passed: false,
+      verification_errors: [],
+      progress: mockProgress,
+    };
+
+    await page.route("**/api/v1/rulebooks/jobs", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([mockJob]) });
+    });
+    await page.route("**/api/v1/rulebooks/jobs/mock_live_job", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mockJob) });
+    });
+
+    await page.goto("/");
+    await expect(page.getByTestId("subagent-health-badge")).toContainText("동작 중 (LIVE)");
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect(page.getByText(/실측 평균 \(1건\): 06:37/)).toBeVisible();
+    await expect(page.getByText(/T42: write_file \[ACTIVE\]/)).toBeVisible();
+  });
 });

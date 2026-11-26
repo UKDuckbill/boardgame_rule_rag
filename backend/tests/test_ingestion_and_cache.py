@@ -99,21 +99,31 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
     assert ans.judge_passed is True
 
     cache = TwoStageSemanticCache(
-        similarity_threshold=0.95,
         graph_repo=repo,
         game_titles=titles,
     )
     cache.put(q_2p, ans)
 
-    # Near-identical question with same player_count & numbers hits cache
+    # Same question with only whitespace differences hits cache
     q_hit = q_2p.model_copy(
-        update={"query_id": "cache-q2", "question": "2인  보석 토큰 4개씩 놓나요"}
+        update={"query_id": "cache-q2", "question": " 2인  보석토큰 4개씩\t놓나요? "}
     )
     hit = cache.lookup(q_hit)
     assert hit is not None
     assert hit.query_id == "cache-q2"
     assert hit.ai_disclosure.model_or_worker == "semantic-cache"
     assert hit.judge_passed is True
+
+    # Any non-whitespace character difference misses: punctuation, wording, word order
+    for idx, variant in enumerate(
+        [
+            "2인 보석 토큰 4개씩 놓나요",
+            "2인 보석 토큰을 4개씩 놓나요?",
+            "보석 토큰 2인 4개씩 놓나요?",
+        ]
+    ):
+        miss = q_2p.model_copy(update={"query_id": f"cache-miss-{idx}", "question": variant})
+        assert cache.lookup(miss) is None
 
     # Different number ("5개" vs "4개") must NOT hit cache
     q_num_diff = q_2p.model_copy(
@@ -198,7 +208,7 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
         ("추가 이동이 허용되나요?", "추가 이동이 금지되나요?"),
     ]
     for idx, (q_base_text, q_diff_text) in enumerate(mismatched_pairs):
-        pair_cache = TwoStageSemanticCache(similarity_threshold=0.80)
+        pair_cache = TwoStageSemanticCache()
         q_base = q_2p.model_copy(update={"query_id": f"pair-a-{idx}", "question": q_base_text})
         q_diff = q_2p.model_copy(update={"query_id": f"pair-b-{idx}", "question": q_diff_text})
         pair_cache.put(q_base, ans)
@@ -239,7 +249,7 @@ def test_batch_cache_promotion_respects_judge_and_feedback(tmp_path: Path) -> No
     assert report.skipped_negative == 1
     assert out_file.exists()
 
-    reloaded_cache = TwoStageSemanticCache(similarity_threshold=0.95)
+    reloaded_cache = TwoStageSemanticCache()
     assert reloaded_cache.load_promoted_file(out_file) == 1
     assert reloaded_cache.lookup(q1.model_copy(update={"query_id": "replay-1"})) is not None
     # Different density_mode must NOT falsely reuse cached answer
@@ -296,7 +306,7 @@ def test_semantic_cache_locale_isolation_and_english_negation() -> None:
     repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
     synth = LocalGraphRagSynthesizer(repo)
     judge = JudgeValidator()
-    cache = TwoStageSemanticCache(similarity_threshold=0.88)
+    cache = TwoStageSemanticCache()
 
     q_ko = QueryPayload(
         query_id="q-cache-ko",
@@ -396,3 +406,476 @@ def test_detect_grid_sub_crops_is_layout_and_background_agnostic() -> None:
             ),
         )
         assert len(cen_cards) == 6
+
+
+def test_prompt_templates_valid_yaml_and_cover_ingestion_stages() -> None:
+    import yaml
+
+    prompts_dir = Path(__file__).resolve().parents[2] / "backend" / "prompts"
+    expected_prompts = {
+        "ingest_glossary.yaml",
+        "ingest_catalog.yaml",
+        "ingest_ontology.yaml",
+        "ingest_recipe.yaml",
+        "qa_anchor_answer.yaml",
+        "qa_judge.yaml",
+        "spatial_critic.yaml",
+    }
+    actual_names = {p.name for p in prompts_dir.glob("*.yaml")}
+    assert expected_prompts.issubset(actual_names)
+
+    for fname in sorted(expected_prompts):
+        parsed = yaml.safe_load((prompts_dir / fname).read_text(encoding="utf-8"))
+        assert isinstance(parsed, dict)
+        assert parsed.get("version")
+        assert parsed.get("name") == fname.removesuffix(".yaml")
+        assert parsed.get("system_prompt") or parsed.get("checks")
+
+    qa_prompt = yaml.safe_load((prompts_dir / "qa_anchor_answer.yaml").read_text(encoding="utf-8"))
+    assert float(qa_prompt["version"]) >= 1.3
+    assert "recent_history" in qa_prompt["system_prompt"]
+    assert "forbidden_terms" in (prompts_dir / "ingest_glossary.yaml").read_text(encoding="utf-8")
+
+
+def test_prompt_loader_renders_ingestion_templates() -> None:
+    from app.ingestion.prompt_loader import load_prompt_template
+
+    tpl = load_prompt_template("ingest_recipe")
+    assert float(tpl.version) >= 1.2
+    rendered = tpl.render(total_pages=24)
+    assert "1..24" in rendered
+    assert "{missing_key}" not in rendered
+
+
+def test_layout_solver_prevents_overlaps_across_all_player_counts_and_asymmetry() -> None:
+    from app.ingestion.layout_solver import (
+        _from_center,
+        _rect_iou,
+        _reserved_seat_rects,
+        _seat_zone_rects,
+        solve_recipe_layout,
+    )
+    from app.schemas.recipe import (
+        AsymmetryLevel,
+        CanvasPlacement,
+        ChapterSlide,
+        FactionSpec,
+        FallbackIconSpec,
+        OfficialPdfInfo,
+        OverlayRef,
+        SlideStep,
+        TableLayer,
+        TableZone,
+    )
+
+    def _ref(
+        ref_id: str,
+        zone: TableZone,
+        layer: TableLayer,
+        persist: bool,
+    ) -> OverlayRef:
+        return OverlayRef(
+            ref_id=ref_id,
+            component_id=f"asym:comp:{ref_id}",
+            label=ref_id,
+            source_bbox=NormalizedBBox(
+                page_index=0, x=0.1, y=0.1, w=0.3, h=0.25, blend_mode=BlendMode.MULTIPLY
+            ),
+            placement=CanvasPlacement(
+                x=0.5,
+                y=0.5,
+                scale=1.0,
+                highlight=True,
+                zone=zone,
+                layer=layer,
+                persist=persist,
+            ),
+            fallback_icon=FallbackIconSpec(
+                shape="board" if layer == TableLayer.BOARD else "tile",
+                color_hex="#0F766E",
+                short_label=ref_id[:8],
+            ),
+        )
+
+    chapters = [
+        ChapterSlide(
+            chapter_id=ch_id,
+            title=ch_id.value,
+            summary=ch_id.value,
+            steps=[
+                SlideStep(
+                    step_id=f"{ch_id.value}_1",
+                    title=ch_id.value,
+                    subtitle_dense="설명",
+                    subtitle_concise="요약",
+                    overlay_refs=[_ref("main_map", TableZone.CENTER, TableLayer.BOARD, True)],
+                )
+            ],
+        )
+        for ch_id in ChapterId
+    ]
+    chapters[1] = ChapterSlide(
+        chapter_id=ChapterId.SETUP,
+        title="2. 게임 세팅",
+        summary="비대칭 세팅",
+        steps=[
+            SlideStep(
+                step_id="setup_shared",
+                title="공용 지도 & 공급처",
+                subtitle_dense="공용 지도와 공급처 보드를 놓습니다.",
+                subtitle_concise="공용 보드",
+                overlay_refs=[
+                    _ref("main_map", TableZone.CENTER, TableLayer.BOARD, True),
+                    _ref("supply_tray", TableZone.SUPPLY, TableLayer.ZONE, True),
+                    _ref("transient_rule", TableZone.CENTER, TableLayer.PIECE, False),
+                ],
+            ),
+            SlideStep(
+                step_id="setup_factions",
+                title="세력별 개인 보드",
+                subtitle_dense="1~4번 좌석에 세력 보드를 놓습니다.",
+                subtitle_concise="세력 보드",
+                overlay_refs=[
+                    _ref("cat_board", TableZone.PLAYER_1, TableLayer.BOARD, True),
+                    _ref("bird_board", TableZone.PLAYER_2, TableLayer.BOARD, True),
+                    _ref("wood_board", TableZone.PLAYER_3, TableLayer.BOARD, True),
+                    _ref("vaga_board", TableZone.PLAYER_4, TableLayer.BOARD, True),
+                ],
+            ),
+        ],
+    )
+    recipe = GameRecipe(
+        game_id="test_asym_layout",
+        slug="test-asym-layout",
+        title_ko="레이아웃 테스트",
+        title_en="Layout Test",
+        bgg_id=2,
+        supported_player_counts=[2, 3, 4],
+        weight=3.5,
+        asymmetry_level=AsymmetryLevel.ASYMMETRIC,
+        factions=[
+            FactionSpec(faction_id="cats", name="고양이"),
+            FactionSpec(faction_id="birds", name="이어리"),
+        ],
+        canonical_mechanics=["cm:area_control"],
+        tagline_ko="테스트",
+        official_pdf=OfficialPdfInfo(publisher="Test", reference_filename="t.pdf", total_pages=8),
+        chapters=chapters,
+    )
+
+    solved = solve_recipe_layout(recipe)
+    assert solved.chapters[1].steps[0].camera_focus is not None
+
+    for pc in solved.supported_player_counts:
+        rects = list(_reserved_seat_rects([pc]))
+        for ch in solved.chapters:
+            for st in ch.steps:
+                for ref in st.overlay_refs:
+                    if not ref.placement.persist:
+                        continue
+                    if ref.placement.zone in {TableZone.CENTER, TableZone.SUPPLY}:
+                        w = ref.placement.w or 0.14
+                        h = ref.placement.h or 0.18
+                        if not any(
+                            r == _from_center(ref.placement.x, ref.placement.y, w, h) for r in rects
+                        ):
+                            rects.append(_from_center(ref.placement.x, ref.placement.y, w, h))
+                    elif ref.placement.zone.value.startswith("player_"):
+                        rects.extend(_seat_zone_rects(ref.placement.zone, [pc]))
+
+        # Deduplicate seat_zone_rects added once; verify pairwise IoU <= 0.01
+        unique_rects = list(dict.fromkeys(rects))
+        for i in range(len(unique_rects)):
+            for j in range(i + 1, len(unique_rects)):
+                assert _rect_iou(unique_rects[i], unique_rects[j]) <= 0.01
+
+
+def test_checkpoint_pipeline_end_to_end_with_sub_crops_and_verification(tmp_path: Path) -> None:
+    import json
+
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    from app.ingestion.run_pipeline import CheckpointPaths, run_checkpoint_pipeline
+    from app.schemas.recipe import (
+        CanvasPlacement,
+        ChapterSlide,
+        FallbackIconSpec,
+        OfficialPdfInfo,
+        OverlayRef,
+        SlideStep,
+        TableLayer,
+        TableZone,
+    )
+
+    # Create a real single-page PDF with 4 colored tiles arranged in a 2x2 grid
+    pdf_path = tmp_path / "mini_game_en.pdf"
+    img = Image.new("RGB", (600, 400), (245, 240, 232))
+    draw = ImageDraw.Draw(img)
+    for row in range(2):
+        for col in range(2):
+            x0 = 60 + col * 140
+            y0 = 60 + row * 110
+            draw.rectangle([x0, y0, x0 + 90, y0 + 75], fill=(30 + col * 80, 110, 150))
+    png_path = tmp_path / "page.png"
+    img.save(png_path)
+    doc = pymupdf.open()
+    page = doc.new_page(width=600, height=400)
+    page.insert_image(page.rect, filename=str(png_path))
+    doc.save(pdf_path)
+    doc.close()
+
+    stage_dir = tmp_path / "stages"
+    paths = CheckpointPaths.for_game(stage_dir, "mini_game")
+    grid_bbox = NormalizedBBox(
+        page_index=0, x=0.05, y=0.08, w=0.55, h=0.70, blend_mode=BlendMode.NORMAL
+    )
+    paths.stage_dir.mkdir(parents=True, exist_ok=True)
+    paths.catalog_path.write_text(
+        json.dumps(
+            {
+                "catalog": [
+                    {
+                        "ref_id": "min_tiles",
+                        "source_bbox": grid_bbox.model_dump(mode="json"),
+                        "is_n_of_m": True,
+                        "grid_limit": 3,
+                        "sub_crop_cols": 3,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    raw_recipe = GameRecipe(
+        game_id="mini_game",
+        slug="mini-game",
+        title_ko="미니 게임",
+        title_en="Mini Game",
+        bgg_id=99,
+        supported_player_counts=[2, 4],
+        weight=2.0,
+        canonical_mechanics=["cm:set_collection"],
+        tagline_ko="테스트",
+        official_pdf=OfficialPdfInfo(
+            publisher="Test", reference_filename="mini_game_en.pdf", total_pages=1
+        ),
+        chapters=[
+            ChapterSlide(
+                chapter_id=ch_id,
+                title=ch_id.value,
+                summary=ch_id.value,
+                steps=[
+                    SlideStep(
+                        step_id=f"min_{ch_id.value}",
+                        title=ch_id.value,
+                        subtitle_dense="상세 설명",
+                        subtitle_concise="요약 설명",
+                        overlay_refs=[
+                            OverlayRef(
+                                ref_id="min_tiles",
+                                component_id="min:comp:tiles",
+                                label="보너스 타일",
+                                source_bbox=grid_bbox,
+                                placement=CanvasPlacement(
+                                    x=0.5,
+                                    y=0.5,
+                                    scale=1.0,
+                                    highlight=True,
+                                    zone=TableZone.CENTER,
+                                    layer=TableLayer.PIECE,
+                                    persist=True,
+                                ),
+                                fallback_icon=FallbackIconSpec(
+                                    shape="tile",
+                                    color_hex="#0F766E",
+                                    short_label="타일",
+                                ),
+                            )
+                        ],
+                        rulebook_page=1,
+                    )
+                ],
+            )
+            for ch_id in ChapterId
+        ],
+    )
+    paths.recipe_raw_path.write_text(raw_recipe.model_dump_json(indent=2), encoding="utf-8")
+
+    report = run_checkpoint_pipeline("mini_game", pdf_path, stage_dir)
+    assert report["verification_passed"] is True, report["verification_errors"]
+
+    solved = GameRecipe.model_validate_json(paths.recipe_solved_path.read_text(encoding="utf-8"))
+    tiles_ref = solved.chapters[0].steps[0].overlay_refs[0]
+    assert len(tiles_ref.sub_crops) == 3
+    assert tiles_ref.sub_crop_cols == 3
+
+
+def test_glossary_consistency_gate_blocks_forbidden_mistranslations() -> None:
+    from app.ingestion.run_pipeline import find_glossary_violations
+    from app.schemas.graph import GameOntologyBundle
+    from app.schemas.recipe import GlossaryTerm
+
+    recipes_dir = RAW_DIR.parent / "recipes"
+    aoi = GameRecipe.model_validate_json(
+        (recipes_dir / "age_of_innovation.json").read_text(encoding="utf-8")
+    )
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    aoi_nodes = [n for n in repo._nodes.values() if n.game_id == "age_of_innovation"]
+    bundle = GameOntologyBundle(game_id="age_of_innovation", nodes=aoi_nodes, edges=[])
+
+    # Real curated recipe + ontology must have zero forbidden mistranslation leaks
+    assert find_glossary_violations(aoi, bundle) == []
+
+    leaky = aoi.model_copy(
+        update={
+            "glossary": [
+                GlossaryTerm(
+                    term_id="aoi:term:planning_display",
+                    source_term="Planning Display",
+                    source_language="en",
+                    term_ko="설계판",
+                    term_en="Planning Display",
+                    forbidden_terms=["기획 보드"],
+                )
+            ],
+            "chapters": [
+                aoi.chapters[0].model_copy(
+                    update={
+                        "steps": [
+                            aoi.chapters[0]
+                            .steps[0]
+                            .model_copy(update={"subtitle_dense": "기획 보드를 가져옵니다."})
+                        ]
+                    }
+                ),
+                *aoi.chapters[1:],
+            ],
+        }
+    )
+    violations = find_glossary_violations(leaky, bundle)
+    assert any("기획 보드" in msg for msg in violations)
+
+
+def test_sync_bundle_incremental_pruning_and_delete_game() -> None:
+    from app.schemas.graph import EdgeType, GameOntologyBundle, GraphEdge, GraphNode, NodeType
+
+    repo = InMemoryGraphRepository()
+    n1 = GraphNode(
+        node_id="tst:chunk:1",
+        node_type=NodeType.RULE_CHUNK,
+        game_id="test_sync",
+        title="규칙 1",
+        description="초기 설명 A",
+        page_number=1,
+    )
+    n_orphan = GraphNode(
+        node_id="tst:chunk:orphan",
+        node_type=NodeType.RULE_CHUNK,
+        game_id="test_sync",
+        title="옛 규칙",
+        description="재파싱 후 사라질 노드",
+        page_number=2,
+    )
+    m1 = GraphNode(
+        node_id="tst:mech:1",
+        node_type=NodeType.GAME_MECHANIC,
+        game_id="test_sync",
+        title="핵심 행동",
+        description="액션 설명",
+        canonical_mechanic_id="cm:hand_management",
+        page_number=1,
+    )
+    b1 = GameOntologyBundle(
+        game_id="test_sync",
+        nodes=[n1, n_orphan, m1],
+        edges=[
+            GraphEdge(
+                source_id="tst:mech:1", target_id="tst:chunk:1", edge_type=EdgeType.GROUNDED_IN
+            ),
+            GraphEdge(
+                source_id="tst:mech:1", target_id="tst:chunk:orphan", edge_type=EdgeType.GROUNDED_IN
+            ),
+        ],
+    )
+    res1 = repo.sync_bundle(b1)
+    assert res1["upserted_nodes"] == 3
+    assert repo.get_node("tst:chunk:orphan") is not None
+
+    # Second sync: keep n1 unchanged, modify m1, drop n_orphan
+    m1_updated = m1.model_copy(update={"description": "수정된 액션 설명"})
+    b2 = GameOntologyBundle(
+        game_id="test_sync",
+        nodes=[n1, m1_updated],
+        edges=[
+            GraphEdge(
+                source_id="tst:mech:1", target_id="tst:chunk:1", edge_type=EdgeType.GROUNDED_IN
+            )
+        ],
+    )
+    res2 = repo.sync_bundle(b2)
+    assert res2["skipped_unchanged"] == 1
+    assert res2["upserted_nodes"] == 1
+    assert res2["deleted_nodes"] == 1
+    assert repo.get_node("tst:chunk:orphan") is None
+    assert repo.get_node("tst:mech:1").description == "수정된 액션 설명"  # type: ignore[union-attr]
+
+    del_res = repo.delete_game("test_sync")
+    assert del_res["deleted_nodes"] == 2
+    assert repo.get_node("tst:chunk:1") is None
+    assert repo.get_node("tst:mech:1") is None
+
+
+def test_toc_filter_component_clustering_and_draft_all_chapter_overlays(tmp_path: Path) -> None:
+    import pymupdf
+    from PIL import Image, ImageDraw
+
+    from app.ingestion.pdf_parser import is_toc_or_header_text
+    from app.ingestion.run_pipeline import CheckpointPaths, run_checkpoint_pipeline
+
+    assert is_toc_or_header_text("2 WORLD ORDER • TABLE OF CONTENTS") is True
+    assert is_toc_or_header_text("ACTION PHASE 12 Actions 12 Trade 13 Invest 14") is True
+    assert is_toc_or_header_text("Place the central map on the table.") is False
+
+    # Build a synthetic 2-page PDF: p.1 TOC, p.2 real text + clustered component grid + full-page bg
+    pdf_path = tmp_path / "Sample_Game_-_Rulebook_v1.0.pdf"
+    doc = pymupdf.open()
+    p1 = doc.new_page(width=600, height=400)
+    p1.insert_text((40, 60), "2 SAMPLE • TABLE OF CONTENTS\nGAME SETUP 4 ACTION PHASE 6 GAME END 8")
+
+    p2 = doc.new_page(width=600, height=400)
+    p2.insert_text(
+        (40, 40),
+        "GAME SETUP: Place the central board and give each player 5 Coins and 2 Action cards.",
+    )
+    # Create an image with clustered small icons on clean cream background
+    img = Image.new("RGB", (300, 180), (245, 240, 230))
+    draw = ImageDraw.Draw(img)
+    for col in range(3):
+        draw.rectangle([20 + col * 85, 30, 75 + col * 85, 130], fill=(40 + col * 60, 110, 160))
+    icon_path = tmp_path / "icons.png"
+    img.save(icon_path)
+    p2.insert_image(pymupdf.Rect(50, 90, 350, 270), filename=str(icon_path))
+    doc.save(pdf_path)
+    doc.close()
+
+    stage_dir = tmp_path / "stages"
+    report = run_checkpoint_pipeline(
+        "sample_game",
+        pdf_path,
+        stage_dir,
+        title_en="Sample_Game_-_Rulebook_v1.0",
+    )
+    assert report["verification_passed"] is True, report["verification_errors"]
+
+    solved = GameRecipe.model_validate_json(
+        CheckpointPaths.for_game(stage_dir, "sample_game").recipe_solved_path.read_text(
+            encoding="utf-8"
+        )
+    )
+    assert solved.title_en == "Sample Game"
+    assert solved.official_pdf.total_pages == 2
+    for ch in solved.chapters:
+        assert sum(len(s.overlay_refs) for s in ch.steps) >= 1
+        for st in ch.steps:
+            assert "TABLE OF CONTENTS" not in st.subtitle_dense

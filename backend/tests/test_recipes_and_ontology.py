@@ -6,7 +6,17 @@ from app.api.dependencies import RecipeCatalog
 from app.graph.memory_repo import InMemoryGraphRepository
 from app.ingestion.spatial_ref import compute_iou
 from app.schemas.graph import EdgeType, NodeType
-from app.schemas.recipe import ChapterId, OverlayRef
+from app.schemas.recipe import (
+    AsymmetryLevel,
+    BlendMode,
+    ChapterId,
+    ChapterSlide,
+    FactionSpec,
+    GameRecipe,
+    OfficialPdfInfo,
+    OverlayRef,
+    SlideStep,
+)
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 PILOT_GAME_IDS = {
@@ -36,6 +46,10 @@ def test_all_recipes_valid_and_include_pilot_games() -> None:
     for recipe in recipes:
         assert (DATA_DIR / "recipes" / f"{recipe.game_id}.json").exists()
         assert [c.chapter_id for c in recipe.chapters] == expected_chapters
+        assert recipe.player_aid is not None, f"{recipe.game_id} missing player_aid summary"
+        assert len(recipe.player_aid.turn_checklist) >= 1
+        assert recipe.player_aid.goal_and_scoring.strip()
+        assert len(recipe.player_aid.resource_economy) >= 1
         for chapter in recipe.chapters:
             assert len(chapter.steps) >= 1
             for step in chapter.steps:
@@ -230,6 +244,13 @@ def test_v2_detailed_recipes_bilingual_and_overlay_completeness() -> None:
         assert recipe.official_pdf.notes_en and recipe.official_pdf.notes_en.strip(), (
             f"{recipe.game_id}: missing official_pdf.notes_en"
         )
+        assert recipe.player_aid is not None
+        assert len(recipe.player_aid.turn_checklist_en) >= 1, (
+            f"{recipe.game_id}: missing player_aid.turn_checklist_en"
+        )
+        assert recipe.player_aid.goal_and_scoring_en, (
+            f"{recipe.game_id}: missing player_aid.goal_and_scoring_en"
+        )
 
         for ch in recipe.chapters:
             assert ch.title_en and ch.title_en.strip(), (
@@ -272,3 +293,95 @@ def test_v2_detailed_recipes_bilingual_and_overlay_completeness() -> None:
                 assert node.description_en and node.description_en.strip(), (
                     f"{node.node_id}: missing description_en"
                 )
+
+
+def test_canonical_mechanics_expanded_and_bilingual() -> None:
+    repo = InMemoryGraphRepository.from_directory(DATA_DIR / "ontology")
+    canonical = [
+        node for node in repo._nodes.values() if node.node_type == NodeType.CANONICAL_MECHANIC
+    ]
+    assert len(canonical) >= 30
+    for node in canonical:
+        assert node.node_id.startswith("cm:")
+        assert node.title.strip()
+        assert node.title_en and node.title_en.strip(), f"{node.node_id}: missing title_en"
+        assert node.description.strip()
+        assert node.description_en and node.description_en.strip(), (
+            f"{node.node_id}: missing description_en"
+        )
+
+
+def test_asymmetric_faction_filtering_on_recipe() -> None:
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    aoi = catalog.get("age_of_innovation")
+    assert aoi is not None
+    assert aoi.asymmetry_level == AsymmetryLevel.VARIABLE_POWERS
+
+    base_chapters = [
+        ChapterSlide(
+            chapter_id=ch_id,
+            title=ch_id.value,
+            summary=ch_id.value,
+            steps=[
+                SlideStep(
+                    step_id=f"{ch_id.value}_shared",
+                    title="공통",
+                    subtitle_dense="공통 설명",
+                    subtitle_concise="공통",
+                )
+            ],
+        )
+        for ch_id in ChapterId
+    ]
+    base_chapters[1] = ChapterSlide(
+        chapter_id=ChapterId.SETUP,
+        title="2. 게임 세팅",
+        summary="비대칭 세팅",
+        steps=[
+            SlideStep(
+                step_id="setup_shared_map",
+                title="공용 지도",
+                subtitle_dense="공용 지도 세팅",
+                subtitle_concise="공용",
+            ),
+            SlideStep(
+                step_id="setup_cats",
+                title="고양이 세팅",
+                factions=["marquise"],
+                subtitle_dense="고양이 세력 개인 세팅",
+                subtitle_concise="고양이",
+            ),
+            SlideStep(
+                step_id="setup_birds",
+                title="이어리 세팅",
+                factions=["eyrie"],
+                subtitle_dense="이어리 세력 개인 세팅",
+                subtitle_concise="이어리",
+            ),
+        ],
+    )
+    asym_recipe = GameRecipe(
+        game_id="test_asym",
+        slug="test-asym",
+        title_ko="테스트 비대칭",
+        title_en="Test Asymmetric",
+        bgg_id=1,
+        supported_player_counts=[2, 4],
+        weight=3.8,
+        asymmetry_level=AsymmetryLevel.ASYMMETRIC,
+        factions=[
+            FactionSpec(faction_id="marquise", name="고양이"),
+            FactionSpec(faction_id="eyrie", name="이어리"),
+        ],
+        canonical_mechanics=["cm:variable_player_powers", "cm:area_control"],
+        tagline_ko="테스트",
+        official_pdf=OfficialPdfInfo(publisher="Test", reference_filename="x.pdf", total_pages=10),
+        chapters=base_chapters,
+    )
+    filtered = asym_recipe.filter_for_player_count(4, faction_id="marquise")
+    setup_steps = next(c for c in filtered.chapters if c.chapter_id == ChapterId.SETUP).steps
+    assert [s.step_id for s in setup_steps] == ["setup_shared_map", "setup_cats"]
+
+    with pytest.raises(ValueError):
+        asym_recipe.filter_for_player_count(4, faction_id="unknown_faction")
+    assert BlendMode.MULTIPLY.value == "multiply"

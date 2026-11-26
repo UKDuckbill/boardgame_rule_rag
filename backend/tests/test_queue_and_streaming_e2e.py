@@ -241,7 +241,7 @@ async def test_live_concurrent_sse_chunk_streaming(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_games_catalog_recipe_filter_and_recommend_endpoints(tmp_path: Path) -> None:
+async def test_games_catalog_and_recipe_filter_endpoints(tmp_path: Path) -> None:
     settings = _make_isolated_settings(tmp_path)
     app = create_app(settings=settings)
     transport = httpx.ASGITransport(app=app)
@@ -262,14 +262,9 @@ async def test_games_catalog_recipe_filter_and_recommend_endpoints(tmp_path: Pat
         assert "spl_setup_gems_2p" in step_ids
         assert "spl_setup_gems_4p" not in step_ids
 
-        rec_resp = await client.post(
-            "/api/v1/games/recommend",
-            json={"played_game_ids": ["orleans"], "limit": 2},
-        )
-        assert rec_resp.status_code == 200
-        recs = rec_resp.json()
-        assert len(recs) >= 1
-        assert recs[0]["game_id"] == "quacks_of_quedlinburg"
+        # The game recommendation feature was removed (2026-11-26).
+        removed = await client.post("/api/v1/games/recommend", json={"played_game_ids": []})
+        assert removed.status_code in (404, 405)
 
 
 @pytest.mark.asyncio
@@ -566,18 +561,6 @@ async def test_dev_recipe_save_rate_limiter_and_health_telemetry(tmp_path: Path)
         assert hdata["db_ok"] is True
         assert hdata["queue_counts"]["inbox"] == 2
 
-        rec_resp = await client.post(
-            "/api/v1/games/recommend",
-            json={
-                "played_game_ids": ["splendor"],
-                "exclude_game_ids": ["century_spice_road"],
-                "limit": 3,
-            },
-        )
-        assert rec_resp.status_code == 200
-        rec_ids = [item["game_id"] for item in rec_resp.json()]
-        assert "century_spice_road" not in rec_ids
-
 
 def test_watcher_instance_lock_prevents_duplicate_workers(tmp_path: Path) -> None:
     from app.agent.watcher import acquire_watcher_lock
@@ -694,29 +677,12 @@ async def test_worker_persists_outbox_when_callback_down_and_separates_review_su
 
 
 @pytest.mark.asyncio
-async def test_bilingual_recommend_and_ask_endpoints(tmp_path: Path) -> None:
+async def test_bilingual_ask_and_anchor_endpoints(tmp_path: Path) -> None:
     settings = _make_isolated_settings(tmp_path)
     app = create_app(settings=settings)
     transport = httpx.ASGITransport(app=app)
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        rec_resp = await client.post(
-            "/api/v1/games/recommend",
-            json={
-                "played_game_ids": ["splendor"],
-                "exclude_game_ids": ["splendor"],
-                "locale": "en",
-                "limit": 3,
-            },
-        )
-        assert rec_resp.status_code == 200
-        recs = rec_resp.json()
-        assert isinstance(recs, list) and len(recs) >= 1
-        assert all(item["game_id"] != "splendor" for item in recs)
-        assert all(
-            isinstance(item["reason_en"], str) and len(item["reason_en"]) > 0 for item in recs
-        )
-
         ask_resp = await client.post(
             "/api/v1/qa/ask",
             json={
@@ -783,3 +749,160 @@ async def test_bilingual_recommend_and_ask_endpoints(tmp_path: Path) -> None:
         anchors_en_data = anchors_en.json()
         assert anchors_en_data["aoi:mech:power_bowls"]["anchor_game_title"] == "Gaia Project"
         assert "Gaia Project" in (anchors_en_data["aoi:mech:power_bowls"]["delta_note"] or "")
+
+
+@pytest.mark.asyncio
+async def test_rulebook_resolve_hit_and_upload_ingest_lifecycle(tmp_path: Path) -> None:
+    import httpx
+    import pymupdf
+
+    settings = _make_isolated_settings(tmp_path / "rb_upload")
+    app = create_app(settings)
+    transport = httpx.ASGITransport(app=app)
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        # 1. Existing pre-built game hits immediately (estimated_wait_seconds == 0)
+        hit = await client.post(
+            "/api/v1/rulebooks/resolve",
+            json={"filename": "splendor_en.pdf", "total_pages": 4},
+        )
+        assert hit.status_code == 200
+        hit_data = hit.json()
+        assert hit_data["matched"] is True
+        assert hit_data["game_id"] == "splendor"
+        assert hit_data["estimated_wait_seconds"] == 0
+
+        # 2. Unknown PDF misses -> triggers ad-wait generation (~30s)
+        miss = await client.post(
+            "/api/v1/rulebooks/resolve",
+            json={"filename": "brand_new_euro.pdf", "total_pages": 12},
+        )
+        assert miss.status_code == 200
+        assert miss.json()["matched"] is False
+        assert miss.json()["estimated_wait_seconds"] > 0
+
+        # 3. Upload valid PDF -> creates awaiting_subagent job (no 0.1.0-draft in live catalog)
+        doc = pymupdf.open()
+        page = doc.new_page(width=600, height=400)
+        page.insert_text((60, 80), "Brand New Euro Setup: place the central market board.")
+        pdf_bytes = doc.tobytes()
+        doc.close()
+
+        upload_resp = await client.post(
+            "/api/v1/rulebooks/upload",
+            content=pdf_bytes,
+            headers={
+                "Content-Type": "application/pdf",
+                "X-Rulebook-Filename": "brand_new_euro_en.pdf",
+                "X-Title-Hint": "Brand New Euro",
+            },
+        )
+        assert upload_resp.status_code == 200, upload_resp.text
+        uploaded = upload_resp.json()
+        assert uploaded["cache_hit"] is False
+        assert uploaded["status"] == "awaiting_subagent"
+        new_gid = uploaded["game_id"]
+
+        # Uncalibrated draft must not appear in live /api/v1/recipes yet
+        pre_rec_resp = await client.get(f"/api/v1/recipes/{new_gid}")
+        assert pre_rec_resp.status_code == 404
+
+        job_resp = await client.get(f"/api/v1/rulebooks/jobs/{new_gid}")
+        assert job_resp.status_code == 200
+        job_json = job_resp.json()
+        assert job_json["status"] == "awaiting_subagent"
+        assert job_json["progress"] is not None
+        assert job_json["progress"]["elapsed_seconds"] >= 0.0
+
+        jobs_list_resp = await client.get("/api/v1/rulebooks/jobs")
+        assert jobs_list_resp.status_code == 200
+        jobs_list = jobs_list_resp.json()
+        assert any(item["game_id"] == new_gid for item in jobs_list)
+
+        # Simulate subagent calibration completing on disk + calling internal callback
+        from app.agent.queue import atomic_write_json
+        from app.ingestion.run_pipeline import CheckpointPaths
+        from app.schemas.recipe import GameRecipe
+
+        upload_dir = settings.queue_dir / "uploads" / new_gid
+        paths = CheckpointPaths.for_game(upload_dir, new_gid)
+        calibrated_recipe = GameRecipe.model_validate_json(
+            paths.recipe_solved_path.read_text(encoding="utf-8")
+        ).model_copy(update={"recipe_version": "2.0.0"})
+        atomic_write_json(paths.recipe_solved_path, calibrated_recipe.model_dump_json(indent=2))
+
+        complete_resp = await client.post(
+            f"/api/v1/internal/rulebooks/{new_gid}/complete",
+            headers={"X-Internal-Token": settings.internal_api_token},
+        )
+        assert complete_resp.status_code == 200, complete_resp.text
+        assert complete_resp.json()["status"] == "calibrated"
+
+        # Calibrated recipe must now serve GET /api/v1/recipes/{game_id} & jobs/{game_id}
+        rec_resp = await client.get(f"/api/v1/recipes/{new_gid}")
+        assert rec_resp.status_code == 200
+        assert len(rec_resp.json()["chapters"]) == 6
+        assert rec_resp.json()["recipe_version"] == "2.0.0"
+
+        job_done_resp = await client.get(f"/api/v1/rulebooks/jobs/{new_gid}")
+        assert job_done_resp.status_code == 200
+        assert job_done_resp.json()["status"] == "calibrated"
+
+        # Curated recipes must be protected from runtime deletion
+        prot_resp = await client.delete("/api/v1/rulebooks/splendor")
+        assert prot_resp.status_code == 400
+
+        # Dynamically uploaded test game can be deleted completely (catalog + ontology + dir)
+        del_resp = await client.delete(f"/api/v1/rulebooks/{new_gid}")
+        assert del_resp.status_code == 200, del_resp.text
+        del_data = del_resp.json()
+        assert del_data["deleted"] is True
+        assert del_data["removed_upload_dir"] is True
+
+        gone_resp = await client.get(f"/api/v1/recipes/{new_gid}")
+        assert gone_resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_upload_watcher_triggers_subagent_cmd_and_notifies_completion(tmp_path: Path) -> None:
+    import json
+    import sys
+
+    from app.agent.queue import atomic_write_json
+    from app.agent.watcher import LocalUploadProcessor
+
+    settings = _make_isolated_settings(tmp_path / "upload_watch")
+    gid = "sample_watch_1234abcd"
+    upload_dir = settings.queue_dir / "uploads" / gid
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    job_path = upload_dir / f"{gid}.job.json"
+    atomic_write_json(
+        job_path,
+        json.dumps({"game_id": gid, "slug": "sample-watch", "status": "awaiting_subagent"}),
+    )
+
+    helper_script = tmp_path / "fake_ingest.py"
+    helper_script.write_text(
+        "\n".join(
+            [
+                "import json, sys",
+                "from pathlib import Path",
+                "jp = Path(sys.argv[1])",
+                "d = json.loads(jp.read_text(encoding='utf-8'))",
+                "d['status'] = 'calibrated'",
+                "d['verification_passed'] = True",
+                "jp.write_text(json.dumps(d), encoding='utf-8')",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    processor = LocalUploadProcessor(
+        settings=settings,
+        base_url="http://127.0.0.1:1",
+        ingest_subagent_cmd=f"{sys.executable} {helper_script} {{job_path}}",
+    )
+    done_count = await processor.drain_existing_uploads()
+    assert done_count == 1
+    assert json.loads(job_path.read_text(encoding="utf-8"))["status"] == "calibrated"
+    assert processor.list_pending_upload_ids() == []

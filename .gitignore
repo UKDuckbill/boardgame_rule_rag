@@ -14,6 +14,10 @@ __pycache__/
 # Copyrighted / runtime local queue data
 data/raw_rulebooks/
 data/queue/
+data/ui_reference/
+/*.mp4
+/*.vtt
+/*.info.json
 
 # Node / Next.js
 .pnpm-store/
@@ -29,3 +33,8 @@ frontend/playwright-report/
 
 # OS
 .DS_Store
+
+# Self-hosted server secrets (see deploy/README.md)
+deploy/server.env
+deploy/cloudflared/config.yml
+deploy/logs/

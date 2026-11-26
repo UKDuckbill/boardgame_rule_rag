@@ -2,9 +2,9 @@ import hashlib
 import json
 import logging
 import re
+import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from difflib import SequenceMatcher
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.agent.judge import JudgeValidator
@@ -15,7 +15,6 @@ from app.agent.retriever import (
 )
 from app.core.compliance import build_ai_disclosure
 from app.graph.base import GraphRepository
-from app.graph.embeddings import EmbeddingProvider, LocalFeatureEmbedder, cosine_similarity
 from app.schemas.qa import AnswerPayload, DensityMode, Locale, QueryPayload
 
 logger = logging.getLogger(__name__)
@@ -75,9 +74,16 @@ _NEGATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
 def normalize_question(text: str) -> str:
-    cleaned = " ".join(text.strip().lower().split())
-    return cleaned.rstrip("?.!")
+    """Exact-match cache key text: NFC-normalize and drop every whitespace character.
+
+    Nothing else is changed (case, punctuation and all other characters must match), so a
+    cached answer is reused only for the very same question typed with different spacing.
+    """
+    return _WHITESPACE_RE.sub("", unicodedata.normalize("NFC", text))
 
 
 def extract_guard_tokens(text: str) -> tuple[set[str], set[str]]:
@@ -94,7 +100,7 @@ def make_cache_id(query: QueryPayload, question_norm: str) -> str:
     """Build deterministic user-agnostic primary key partitioned by query locale."""
     linked = ",".join(sorted(query.linked_node_ids))
     raw = (
-        f"{query.game_id}|{query.player_count}|{query.density_mode.value}|"
+        f"{query.game_id}|{query.player_count}|{DensityMode(query.density_mode).value}|"
         f"{query.locale}|{linked}|{question_norm}"
     )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
@@ -141,39 +147,40 @@ class CacheEntry:
     player_count: int
     linked_node_ids: frozenset[str]
     question_norm: str
+    question: str
     numbers: set[str]
     phases: set[str]
     answer: AnswerPayload
-    embedding: list[float] = field(default_factory=list)
     density_mode: DensityMode = DensityMode.DENSE
     locale: Locale = "ko"
 
 
 class TwoStageSemanticCache:
-    """Stage 1: Fact Pre-filter + Similarity -> Stage 2: Guard -> Per-user Anchor + Judge."""
+    """Exact-question answer cache -> per-user Anchor + Judge.
+
+    A hit requires the same game, player count, density, locale, linked scene nodes and the
+    same question text after removing whitespace (see `normalize_question`). No similarity
+    matching is done, so differently worded questions always go to the answer pipeline.
+    """
 
     def __init__(
         self,
-        similarity_threshold: float = 0.95,
         max_entries: int = 1000,
         graph_repo: GraphRepository | None = None,
-        embedder: EmbeddingProvider | None = None,
         game_titles: Mapping[str, str] | None = None,
         game_titles_en: Mapping[str, str] | None = None,
         similarity_analogy_threshold: float = 0.72,
         judge: JudgeValidator | None = None,
     ) -> None:
-        self.similarity_threshold = similarity_threshold
         self.max_entries = max_entries
         self.graph_repo = graph_repo
-        self.embedder = embedder or LocalFeatureEmbedder()
         self.game_titles: dict[str, str] = dict(game_titles) if game_titles is not None else {}
         self.game_titles_en: dict[str, str] = (
             dict(game_titles_en) if game_titles_en is not None else {}
         )
         self.similarity_analogy_threshold = similarity_analogy_threshold
         self.judge = judge or JudgeValidator(similarity_threshold=similarity_analogy_threshold)
-        self._entries: list[CacheEntry] = []
+        self._entries: dict[str, CacheEntry] = {}
         if self.graph_repo is not None:
             self.load_from_repository()
 
@@ -202,23 +209,23 @@ class TwoStageSemanticCache:
         linked = frozenset(canonical_query.linked_node_ids)
         cache_id = make_cache_id(canonical_query, q_norm)
 
-        self._entries = [e for e in self._entries if e.cache_id != cache_id]
+        self._entries.pop(cache_id, None)
         entry = CacheEntry(
             cache_id=cache_id,
             game_id=canonical_query.game_id,
             player_count=canonical_query.player_count,
             linked_node_ids=linked,
             question_norm=q_norm,
+            question=canonical_query.question,
             numbers=numbers,
             phases=phases,
             answer=canonical_answer,
-            embedding=self.embedder.embed(q_norm),
             density_mode=canonical_query.density_mode,
             locale=canonical_query.locale,
         )
-        self._entries.append(entry)
-        if len(self._entries) > self.max_entries:
-            self._entries = self._entries[-self.max_entries :]
+        self._entries[cache_id] = entry
+        while len(self._entries) > self.max_entries:
+            del self._entries[next(iter(self._entries))]
         return entry
 
     def put(self, query: QueryPayload, answer: AnswerPayload) -> None:
@@ -346,43 +353,15 @@ class TwoStageSemanticCache:
             return None
 
         q_norm = normalize_question(query.question)
-        q_numbers, q_phases = extract_guard_tokens(q_norm)
-        q_nodes = frozenset(query.linked_node_ids)
-        q_vec = self.embedder.embed(q_norm)
-
-        best_score = 0.0
-        best_entry: CacheEntry | None = None
-
-        for entry in self._entries:
-            # Stage 1: User-agnostic fact pre-filter (game + players + density + locale + nodes)
-            if (
-                entry.game_id != query.game_id
-                or entry.player_count != query.player_count
-                or entry.density_mode != query.density_mode
-                or entry.locale != query.locale
-            ):
-                continue
-            if entry.linked_node_ids and q_nodes and not (entry.linked_node_ids & q_nodes):
-                continue
-
-            seq_sim = SequenceMatcher(None, q_norm, entry.question_norm).ratio()
-            vec_sim = cosine_similarity(q_vec, entry.embedding)
-            sim = max(seq_sim, vec_sim)
-            if sim < self.similarity_threshold:
-                continue
-
-            # Stage 2: Strict numeric & phase/negation guard cross-check
-            if q_numbers != entry.numbers or q_phases != entry.phases:
-                continue
-
-            if sim > best_score:
-                best_score = sim
-                best_entry = entry
-
+        best_entry = self._entries.get(make_cache_id(query, q_norm))
         if best_entry is None:
             return None
 
-        personalized = self._personalize_hit(query, best_entry.answer)
+        # Re-retrieve context with the stored wording: the texts are equal apart from
+        # whitespace, and lexical retrieval should not depend on the user's spacing.
+        personalized = self._personalize_hit(
+            query.model_copy(update={"question": best_entry.question}), best_entry.answer
+        )
         if personalized is None:
             return None
 

@@ -47,10 +47,6 @@ def test_postgres_hybrid_graphrag_and_app_factory() -> None:
     assert ctx.anchor_match.anchor_game_id == "age_of_innovation"
     assert ctx.anchor_match.similarity >= 0.90
 
-    recs = repo.recommend_games(["splendor"], limit=2)
-    assert recs and recs[0].game_id == "century_spice_road"
-    assert "엔진 빌딩" in recs[0].reason_ko
-
     repo.record_feedback(
         query_id="pg-test-fb-1",
         game_id="splendor",

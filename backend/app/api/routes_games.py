@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi import Path as ApiPath
 
 from app.api.dependencies import ContainerDep
-from app.schemas.qa import RecommendationItem, RecommendRequest, SlideAnchorItem, SlideAnchorRequest
+from app.schemas.qa import SlideAnchorItem, SlideAnchorRequest
 from app.schemas.recipe import GameRecipe, GameSummary
 
 router = APIRouter(prefix="/api/v1", tags=["games"])
@@ -43,47 +43,6 @@ async def get_recipe(
     return recipe
 
 
-@router.post("/games/recommend", response_model=list[RecommendationItem])
-async def recommend_games(
-    request: Request,
-    body: RecommendRequest,
-    container: ContainerDep,
-) -> list[RecommendationItem]:
-    """Recommend games sharing CanonicalMechanic implementations."""
-    client_host = request.client.host if request.client else "unknown"
-    container.limiter.check_or_raise(
-        key=f"rec:{client_host}",
-        limit=container.settings.rate_limit_recommend_per_minute,
-    )
-    excluded = set(body.exclude_game_ids)
-    candidate_ids = [
-        r.game_id for r in container.recipes.list_recipes() if r.game_id not in excluded
-    ]
-    recs = await asyncio.to_thread(
-        container.graph_repo.recommend_games,
-        body.played_game_ids,
-        candidate_ids,
-        body.limit,
-    )
-    items: list[RecommendationItem] = []
-    for rec in recs:
-        recipe = container.recipes.get(rec.game_id)
-        if recipe is None:
-            continue
-        items.append(
-            RecommendationItem(
-                game_id=rec.game_id,
-                title_ko=recipe.title_ko,
-                title_en=recipe.title_en,
-                score=rec.score,
-                shared_canonical_mechanics=rec.shared_canonical_mechanics,
-                reason_ko=rec.reason_ko,
-                reason_en=rec.reason_en,
-            )
-        )
-    return items
-
-
 @router.post("/games/anchors", response_model=dict[str, SlideAnchorItem])
 async def resolve_slide_anchors(
     request: Request,
@@ -94,7 +53,7 @@ async def resolve_slide_anchors(
     client_host = request.client.host if request.client else "unknown"
     container.limiter.check_or_raise(
         key=f"anchors:{client_host}",
-        limit=container.settings.rate_limit_recommend_per_minute,
+        limit=container.settings.rate_limit_lookup_per_minute,
     )
     if not body.player_profile or not body.node_ids:
         return {}

@@ -3,11 +3,19 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi import Path as ApiPath
 
+from app.agent.queue import validate_safe_id
 from app.api.dependencies import ContainerDep, verify_internal_token
+from app.api.routes_rulebooks import promote_calibrated_upload
 from app.schemas.qa import AnswerPayload, InternalAck, StreamChunkPayload
+from app.schemas.recipe import RulebookJobStatusResponse
 
 router = APIRouter(
     prefix="/api/v1/internal/qa",
+    tags=["internal"],
+    dependencies=[Depends(verify_internal_token)],
+)
+rulebooks_internal_router = APIRouter(
+    prefix="/api/v1/internal/rulebooks",
     tags=["internal"],
     dependencies=[Depends(verify_internal_token)],
 )
@@ -44,3 +52,19 @@ async def complete_internal_query(
         )
     await container.broker.publish_complete(body)
     return InternalAck(ok=True, query_id=query_id, is_final=True)
+
+
+@rulebooks_internal_router.post("/{game_id}/complete", response_model=RulebookJobStatusResponse)
+async def complete_internal_rulebook_calibration(
+    game_id: SafeQueryId,
+    container: ContainerDep,
+) -> RulebookJobStatusResponse:
+    """Hot-load a subagent-calibrated upload recipe + ontology into live app state."""
+    safe_id = validate_safe_id(game_id, field_name="game_id")
+    res = await promote_calibrated_upload(container, safe_id)
+    if res.status == "not_found":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No upload job found for game_id='{safe_id}'",
+        )
+    return res

@@ -8,6 +8,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { OnboardingPanel } from "@/components/Onboarding/OnboardingPanel";
 import { useAssistant } from "@/context/AssistantContext";
 import { pickText } from "@/lib/i18n";
+import { skillLabel } from "@/lib/messages";
 import type { GameSummary } from "@/types/recipe";
 
 interface CatalogBrowserProps {
@@ -179,13 +180,7 @@ export function CatalogBrowser({ games }: CatalogBrowserProps) {
                         {profile ? (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-medium text-sky-200">
                             <Star className="h-2.5 w-2.5" />
-                            {profile.skill_level === "mastered"
-                              ? isEn
-                                ? "Mastered"
-                                : "잘 앎"
-                              : isEn
-                                ? "Played"
-                                : "해봄"}
+                            {skillLabel(profile.skill_level, locale)}
                           </span>
                         ) : null}
                       </div>

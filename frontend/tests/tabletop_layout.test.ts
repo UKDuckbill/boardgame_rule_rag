@@ -12,7 +12,7 @@ import {
   computeTabletopItemRect,
   type NormalizedRect,
 } from "../src/lib/tabletop-scene.ts";
-import type { GameRecipe } from "../src/types/recipe.ts";
+import type { GameRecipe, OverlayRef, SlideStep } from "../src/types/recipe.ts";
 
 const RECIPES_DIR = path.resolve(process.cwd(), "..", "data", "recipes");
 
@@ -84,4 +84,52 @@ test("computePdfRenderScale caps mobile viewports at <= 2.0", () => {
   assert.ok(computePdfRenderScale(1.0, 390, 2) <= 2.0);
   assert.equal(computePdfRenderScale(2.3, 1440, 2), 3.5);
   assert.equal(computePdfRenderScale(1.0, 1440, 2), 2.5);
+});
+
+test("asymmetric player_1..player_4 zones project cleanly onto active seats without badge overlap", () => {
+  const mkSeatRef = (zone: "player_1" | "player_2" | "player_3" | "player_4", label: string): OverlayRef => ({
+    ref_id: `asym_${zone}`,
+    component_id: `asym:comp:${zone}`,
+    label,
+    source_bbox: { page_index: 0, x: 0.1, y: 0.1, w: 0.2, h: 0.2, blend_mode: "multiply" },
+    placement: { x: 0.5, y: 0.5, w: 0.14, h: 0.14, scale: 1.0, highlight: true, zone, layer: "board", persist: true },
+    fallback_icon: { shape: "board", color_hex: "#0F766E", short_label: label },
+  });
+  const step: SlideStep = {
+    step_id: "asym_setup",
+    title: "비대칭 개인 보드",
+    subtitle_dense: "각 좌석 세력 보드",
+    subtitle_concise: "세력 보드",
+    linked_node_ids: [],
+    overlay_refs: [
+      mkSeatRef("player_1", "고양이 보드"),
+      mkSeatRef("player_2", "이어리 보드"),
+      mkSeatRef("player_3", "우드랜드"),
+      mkSeatRef("player_4", "방랑자"),
+    ],
+  };
+
+  const scene2p = buildTabletopScene([step], 0, 2);
+  assert.deepEqual(
+    scene2p.items.map((item) => item.id),
+    ["asym_player_1", "asym_player_2"],
+  );
+
+  for (const pc of [2, 3, 4]) {
+    const scene = buildTabletopScene([step], 0, pc);
+    assert.equal(scene.items.length, pc);
+    const boxes: NormalizedRect[] = [
+      ...computeSeatBadgeRects(scene.seats),
+      ...scene.items.map(computeTabletopItemRect),
+    ];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const iou = computeRectIoU(boxes[i], boxes[j]);
+        assert.ok(
+          iou <= 0.01,
+          `asymmetric (${pc}P) overlap IoU=${iou.toFixed(3)} between ${boxes[i].id} and ${boxes[j].id}`,
+        );
+      }
+    }
+  }
 });

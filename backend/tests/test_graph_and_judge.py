@@ -126,16 +126,6 @@ def test_forced_analogy_guardrail_omits_low_similarity_anchor() -> None:
     assert any("Mechanics must precede Delta" in r for r in judged_swapped.judge_reasons)
 
 
-def test_explainable_canonical_mechanic_recommendations() -> None:
-    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
-
-    recs_spl = repo.recommend_games(["splendor"], limit=2)
-    assert recs_spl[0].game_id == "century_spice_road"
-
-    recs_gp = repo.recommend_games(["gaia_project"], limit=2)
-    assert recs_gp[0].game_id == "age_of_innovation"
-
-
 def test_global_exception_label_and_rulebook_accuracy_fixes() -> None:
     repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
     titles = RecipeCatalog(RECIPES_DIR).title_map()
@@ -391,3 +381,66 @@ def test_age_of_innovation_bilingual_detailed_qa() -> None:
         assert ans.judge_passed is True, f"{question}: {ans.judge_reasons}"
         assert expected_term in ans.rendered_markdown
         assert len(ans.citations) >= 1
+
+
+def test_multiturn_followup_disambiguation_uses_recent_history() -> None:
+    from app.schemas.qa import ChatTurn
+
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synthesizer = LocalGraphRagSynthesizer(repo, similarity_threshold=0.72)
+    judge = JudgeValidator(similarity_threshold=0.72)
+
+    followup_query = QueryPayload(
+        query_id="q-multiturn-1",
+        created_at=datetime.now(UTC),
+        game_id="age_of_innovation",
+        player_count=2,
+        slide_id="aoi_end_1",
+        linked_node_ids=["aoi:mech:end_scoring"],
+        density_mode=DensityMode.DENSE,
+        locale="ko",
+        recent_history=[
+            ChatTurn(role="user", content="2인 게임에서 가상 세력 더미는 어떻게 계산하나요?"),
+            ChatTurn(
+                role="assistant",
+                content="### 정석 동작\n가상 세력 더미는 순위 정산에 개입합니다.",
+            ),
+        ],
+        question="그럼 그 경우 열쇠 없이도 8레벨에 올라갈 수 있나요?",
+    )
+    ctx = synthesizer.retrieve(followup_query)
+    ans = judge.validate(synthesizer.synthesize(followup_query, ctx), ctx)
+    assert ans.judge_passed is True, ans.judge_reasons
+    assert "aoi:exc:two_player_dummy_scoring" in ans.used_node_ids
+    assert "열쇠" in ans.rendered_markdown
+
+
+def test_cross_lingual_glossary_alias_expansion_resolves_foreign_and_legacy_terms() -> None:
+    from app.core.recipes import RecipeCatalog
+
+    recipes_dir = Path(__file__).resolve().parents[2] / "data" / "recipes"
+    catalog = RecipeCatalog(recipes_dir)
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synthesizer = LocalGraphRagSynthesizer(
+        repo,
+        similarity_threshold=0.72,
+        glossary_by_game=catalog.glossary_map(),
+    )
+    judge = JudgeValidator(similarity_threshold=0.72)
+
+    q = QueryPayload(
+        query_id="q-glossary-alias-1",
+        created_at=datetime.now(UTC),
+        game_id="age_of_innovation",
+        player_count=4,
+        slide_id="aoi_setup_draft",
+        linked_node_ids=["aoi:setup:draft_distribution"],
+        density_mode=DensityMode.DENSE,
+        locale="ko",
+        question="Planning Display랑 기획 보드는 언제 가져가나요?",
+    )
+    ctx = synthesizer.retrieve(q)
+    ans = judge.validate(synthesizer.synthesize(q, ctx), ctx)
+    assert ans.judge_passed is True, ans.judge_reasons
+    assert "설계판" in ans.rendered_markdown
+    assert "기획 보드" not in ans.rendered_markdown

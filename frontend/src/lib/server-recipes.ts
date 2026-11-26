@@ -93,5 +93,29 @@ export async function loadRecipeBySlugServer(slug: string): Promise<GameRecipe |
       return recipe;
     }
   }
+
+  // Fallback for dynamically uploaded/ingested games held in FastAPI live memory
+  try {
+    const gamesRes = await fetch(`${getServerApiBase()}/api/v1/games`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (gamesRes.ok) {
+      const allGames = (await gamesRes.json()) as GameSummary[];
+      const match = allGames.find((g) => g.slug === slug || g.game_id === slug);
+      if (match) {
+        const recRes = await fetch(`${getServerApiBase()}/api/v1/recipes/${match.game_id}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(1500),
+        });
+        if (recRes.ok) {
+          return hydrateRecipeDefaults((await recRes.json()) as GameRecipe);
+        }
+      }
+    }
+  } catch {
+    // FastAPI unavailable
+  }
+
   return null;
 }

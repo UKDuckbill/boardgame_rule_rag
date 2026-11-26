@@ -2,21 +2,26 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Compass,
   MessageSquare,
   Subtitles,
   Users,
   WifiOff,
+  Wrench,
 } from "lucide-react";
 
 import { AiDisclosureBadge } from "@/components/AiDisclosureBadge";
 import { TabletopStage } from "@/components/CanvasOverlay/TabletopStage";
+import { PlayerAidPanel } from "@/components/SlideViewer/PlayerAidPanel";
 import { useAssistant } from "@/context/AssistantContext";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
 import { fetchSlideAnchors } from "@/lib/api";
 import { formatPlayersCount, pickText } from "@/lib/i18n";
+import { skillLabel } from "@/lib/messages";
 import type { SlideAnchorItem } from "@/types/qa";
 import type { GameRecipe, GameSummary, SlideStep } from "@/types/recipe";
 
@@ -29,6 +34,8 @@ interface SlideViewerProps {
   onOpenQa: () => void;
   onOpenOnboarding?: () => void;
 }
+
+type GuideMode = "full" | "setup" | "summary";
 
 interface FlatStepItem {
   chapterId: string;
@@ -56,10 +63,19 @@ export function SlideViewer({
     togglePlayedGame,
   } = useAssistant();
   const isEn = locale === "en";
+  const [guideMode, setGuideMode] = useState<GuideMode>("full");
+
+  const visibleChapters = useMemo(
+    () =>
+      guideMode === "setup"
+        ? recipe.chapters.filter((chapter) => chapter.chapter_id === "setup")
+        : recipe.chapters,
+    [recipe.chapters, guideMode],
+  );
 
   const flatSteps = useMemo<FlatStepItem[]>(() => {
     const items: FlatStepItem[] = [];
-    recipe.chapters.forEach((chapter, chapterIndex) => {
+    visibleChapters.forEach((chapter, chapterIndex) => {
       const localizedChapterTitle = pickText(chapter.title, chapter.title_en, locale);
       chapter.steps.forEach((step) => {
         items.push({
@@ -71,7 +87,7 @@ export function SlideViewer({
       });
     });
     return items;
-  }, [recipe, locale]);
+  }, [visibleChapters, locale]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const lastLocationRef = useRef<{ gameId: string; stepId: string; chapterId: string }>({
@@ -79,6 +95,25 @@ export function SlideViewer({
     stepId: "",
     chapterId: "",
   });
+
+  const handleSelectGuideMode = (nextMode: GuideMode, jumpChapterId?: string) => {
+    setGuideMode(nextMode);
+    if (nextMode === "setup") {
+      setActiveIndex(0);
+      return;
+    }
+    if (nextMode === "full" && jumpChapterId) {
+      const allSteps = recipe.chapters.flatMap((ch) =>
+        ch.steps.map((st) => ({ chapterId: ch.chapter_id, stepId: st.step_id })),
+      );
+      const targetIdx = allSteps.findIndex((entry) => entry.chapterId === jumpChapterId);
+      setActiveIndex(targetIdx !== -1 ? targetIdx : 0);
+      return;
+    }
+    if (nextMode === "full") {
+      setActiveIndex(0);
+    }
+  };
 
   useEffect(() => {
     const prev = lastLocationRef.current;
@@ -307,7 +342,7 @@ export function SlideViewer({
               >
                 {isMastered ? "★ " : isPlayed ? "○ " : "+ "}
                 {chipTitle}
-                {isPlayed ? (isEn ? " (Played)" : " (해봄)") : ""}
+                {isPlayed ? ` (${skillLabel("played", locale)})` : ""}
               </button>
             );
           })}
@@ -323,176 +358,293 @@ export function SlideViewer({
         ) : null}
       </div>
 
-      {/* Mobile Horizontal Step Pill Strip */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
-        {flatSteps.map((item, idx) => (
+      {/* Purpose Mode Prompt Bar: Setup Quick-Start vs Full Tutorial vs Final Player Aid */}
+      <div
+        aria-label={isEn ? "Explanation mode selector" : "설명 목적 선택"}
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/75 px-3.5 py-2.5 text-xs"
+      >
+        <span className="font-medium text-slate-300">
+          {isEn
+            ? "What do you need right now?"
+            : "지금 어떤 설명이 필요하신가요? (목적에 따라 다르게 안내합니다)"}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
-            key={item.step.step_id}
             type="button"
-            onClick={() => setActiveIndex(idx)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-              idx === activeIndex
-                ? "bg-amber-500 text-slate-950"
-                : "border border-slate-800 bg-slate-900 text-slate-300"
+            onClick={() => handleSelectGuideMode("setup")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition ${
+              guideMode === "setup"
+                ? "bg-emerald-500 text-slate-950 shadow"
+                : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-500/50"
             }`}
           >
-            {idx + 1}. {pickText(item.step.title, item.step.title_en, locale)}
+            <Wrench className="h-3.5 w-3.5" />
+            {isEn ? "Real Play Setup Only" : "실제 플레이 세팅"}
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => handleSelectGuideMode("full")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition ${
+              guideMode === "full"
+                ? "bg-amber-500 text-slate-950 shadow"
+                : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-amber-500/50"
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {isEn ? "Full Rule Tutorial" : "전체 룰 설명"}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectGuideMode("summary")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold transition ${
+              guideMode === "summary"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "border border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-500/50"
+            }`}
+          >
+            <ClipboardList className="h-3.5 w-3.5" />
+            {isEn ? "Player Aid Summary" : "플레이 요약표"}
+          </button>
+        </div>
       </div>
 
-      {/* Main Studio Layout: Left TOC (Desktop) + Center Hero Stage & Subtitle Deck */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <nav className="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 lg:col-span-3 lg:block">
-          <div className="mb-2 flex items-center justify-between px-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {isEn ? "6 Standard Chapters" : "6대 표준 챕터"}
-            </span>
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300">
-              {formatPlayersCount(player_count, locale)}
-            </span>
-          </div>
-          <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full bg-amber-500 transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <div className="space-y-2.5">
-            {recipe.chapters.map((chapter) => (
-              <div key={chapter.chapter_id} className="space-y-1">
-                <div className="px-2 text-xs font-semibold text-slate-200">
-                  {pickText(chapter.title, chapter.title_en, locale)}
-                </div>
-                {chapter.steps.map((step) => {
-                  const stepIdx = flatSteps.findIndex((item) => item.step.step_id === step.step_id);
-                  const isCurrent = stepIdx === activeIndex;
-                  return (
-                    <button
-                      key={step.step_id}
-                      type="button"
-                      onClick={() => setActiveIndex(stepIdx)}
-                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                        isCurrent
-                          ? "bg-amber-500/20 font-semibold text-amber-200 ring-1 ring-amber-500/40"
-                          : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
-                      }`}
-                    >
-                      <span className="truncate">
-                        {pickText(step.title, step.title_en, locale)}
-                      </span>
-                      {step.rulebook_page ? (
-                        <span className="ml-1 shrink-0 text-[10px] text-slate-500">
-                          p.{step.rulebook_page}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+      {guideMode === "summary" ? (
+        <PlayerAidPanel
+          gameTitle={mainGameTitle}
+          playerCount={player_count}
+          playerAid={recipe.player_aid}
+          locale={locale}
+          onStartSetupOnly={() => handleSelectGuideMode("setup")}
+          onStartFullTutorial={() => handleSelectGuideMode("full")}
+          onOpenQa={onOpenQa}
+        />
+      ) : (
+        <>
+          {/* Mobile Horizontal Step Pill Strip */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+            {flatSteps.map((item, idx) => (
+              <button
+                key={item.step.step_id}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  idx === activeIndex
+                    ? "bg-amber-500 text-slate-950"
+                    : "border border-slate-800 bg-slate-900 text-slate-300"
+                }`}
+              >
+                {idx + 1}. {pickText(item.step.title, item.step.title_en, locale)}
+              </button>
             ))}
           </div>
-        </nav>
 
-        <div className="flex flex-col gap-3.5 lg:col-span-9">
-          <TabletopStage
-            gameTitle={mainGameTitle}
-            chapterTitle={currentItem.chapterTitle}
-            steps={activeStepsOnly}
-            activeIndex={activeIndex}
-            playerCount={player_count}
-            officialPdf={recipe.official_pdf}
-            pdfController={pdfController}
-          />
-
-          {/* Cinema Subtitle Deck (No TTS) */}
-          <div className="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 p-4 sm:p-5 shadow-xl">
-            <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
-                <Subtitles className="h-4 w-4" />
-                {isEn ? "Subtitle Guide" : "자막 가이드"} ·{" "}
-                {density_mode === "dense"
-                  ? isEn
-                    ? "Detailed"
-                    : "꼼꼼하게"
-                  : isEn
-                    ? "Quick Summary"
-                    : "핵심만 빠르게"}
-              </span>
-              <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300 ring-1 ring-slate-800">
-                {activeIndex + 1} / {flatSteps.length}
-              </span>
-            </div>
-
-            <p className="min-h-[3.5rem] text-base font-medium leading-relaxed text-slate-50 sm:text-lg">
-              {subtitleText}
-            </p>
-
-            {activeAnchors.length > 0 ? (
-              <div
-                aria-label={isEn ? "Anchor game comparison" : "아는 게임 기준 비교 설명"}
-                className="mt-3 space-y-2 rounded-xl border border-sky-500/35 bg-sky-950/35 p-3"
-              >
-                {activeAnchors.map((anchor) => (
-                  <div
-                    key={`${anchor.source_node_id}-${anchor.anchor_node_id}`}
-                    className="space-y-1 text-xs leading-relaxed text-slate-200"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-sky-300">
-                      <Compass className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {isEn
-                          ? `Compared with ${anchor.anchor_game_title} ("${anchor.anchor_node_title}")`
-                          : `내가 아는 《${anchor.anchor_game_title}》 '${anchor.anchor_node_title}' 기준 비교`}
-                      </span>
-                      <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-medium text-sky-200">
-                        {isEn
-                          ? `${Math.round(anchor.similarity * 100)}% similar`
-                          : `유사도 ${Math.round(anchor.similarity * 100)}%`}
-                      </span>
+          {/* Main Studio Layout: Left TOC (Desktop) + Center Hero Stage & Subtitle Deck */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <nav className="hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 lg:col-span-3 lg:block">
+              <div className="mb-2 flex items-center justify-between px-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  {guideMode === "setup"
+                    ? isEn
+                      ? "Setup Checklist"
+                      : "실제 플레이 세팅 순서"
+                    : isEn
+                      ? "6 Standard Chapters"
+                      : "6대 표준 챕터"}
+                </span>
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300">
+                  {formatPlayersCount(player_count, locale)}
+                </span>
+              </div>
+              <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full bg-amber-500 transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+              <div className="space-y-2.5">
+                {visibleChapters.map((chapter) => (
+                  <div key={chapter.chapter_id} className="space-y-1">
+                    <div className="px-2 text-xs font-semibold text-slate-200">
+                      {pickText(chapter.title, chapter.title_en, locale)}
                     </div>
-                    {anchor.delta_note ? (
-                      <p className="text-slate-200">{anchor.delta_note}</p>
-                    ) : null}
+                    {chapter.steps.map((step) => {
+                      const stepIdx = flatSteps.findIndex(
+                        (item) => item.step.step_id === step.step_id,
+                      );
+                      const isCurrent = stepIdx === activeIndex;
+                      return (
+                        <button
+                          key={step.step_id}
+                          type="button"
+                          onClick={() => setActiveIndex(stepIdx)}
+                          className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
+                            isCurrent
+                              ? "bg-amber-500/20 font-semibold text-amber-200 ring-1 ring-amber-500/40"
+                              : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
+                          }`}
+                        >
+                          <span className="truncate">
+                            {pickText(step.title, step.title_en, locale)}
+                          </span>
+                          {step.rulebook_page ? (
+                            <span className="ml-1 shrink-0 text-[10px] text-slate-500">
+                              p.{step.rulebook_page}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
                   </div>
                 ))}
               </div>
-            ) : null}
+            </nav>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-              <div className="flex flex-wrap gap-1">
-                {(currentItem.step.linked_node_ids ?? []).map((nid) => (
-                  <span
-                    key={nid}
-                    className="rounded bg-slate-900 px-2 py-0.5 text-[11px] text-slate-400 ring-1 ring-slate-800"
-                  >
-                    {nid}
+            <div className="flex flex-col gap-3.5 lg:col-span-9">
+              <TabletopStage
+                gameTitle={mainGameTitle}
+                chapterTitle={currentItem.chapterTitle}
+                steps={activeStepsOnly}
+                activeIndex={activeIndex}
+                playerCount={player_count}
+                officialPdf={recipe.official_pdf}
+                pdfController={pdfController}
+              />
+
+              {/* Cinema Subtitle Deck (No TTS) */}
+              <div className="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 p-4 shadow-xl sm:p-5">
+                <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                    <Subtitles className="h-4 w-4" />
+                    {guideMode === "setup"
+                      ? isEn
+                        ? "Setup Checklist"
+                        : "세팅 체크리스트"
+                      : isEn
+                        ? "Subtitle Guide"
+                        : "자막 가이드"}{" "}
+                    ·{" "}
+                    {density_mode === "dense"
+                      ? isEn
+                        ? "Detailed"
+                        : "꼼꼼하게"
+                      : isEn
+                        ? "Quick Summary"
+                        : "핵심만 빠르게"}
                   </span>
-                ))}
-              </div>
+                  <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300 ring-1 ring-slate-800">
+                    {activeIndex + 1} / {flatSteps.length}
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={activeIndex === 0}
-                  onClick={() => setActiveIndex((idx) => Math.max(0, idx - 1))}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" /> {isEn ? "Prev" : "이전"}
-                </button>
-                <button
-                  type="button"
-                  disabled={activeIndex >= flatSteps.length - 1}
-                  onClick={() => setActiveIndex((idx) => Math.min(flatSteps.length - 1, idx + 1))}
-                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-white disabled:opacity-40"
-                >
-                  {isEn ? "Next" : "다음"} <ChevronRight className="h-4 w-4" />
-                </button>
+                <h2 className="mb-1.5 text-sm font-bold tracking-tight text-amber-200 sm:text-base">
+                  {currentItem.chapterTitle} ·{" "}
+                  {pickText(currentItem.step.title, currentItem.step.title_en, locale)}
+                </h2>
+
+                <p className="min-h-[3.5rem] text-base font-medium leading-relaxed text-slate-50 sm:text-lg">
+                  {subtitleText}
+                </p>
+
+                {activeAnchors.length > 0 ? (
+                  <div
+                    aria-label={isEn ? "Anchor game comparison" : "아는 게임 기준 비교 설명"}
+                    className="mt-3 space-y-2 rounded-xl border border-sky-500/35 bg-sky-950/35 p-3"
+                  >
+                    {activeAnchors.map((anchor) => (
+                      <div
+                        key={`${anchor.source_node_id}-${anchor.anchor_node_id}`}
+                        className="space-y-1 text-xs leading-relaxed text-slate-200"
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5 font-semibold text-sky-300">
+                          <Compass className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {isEn
+                              ? `Compared with ${anchor.anchor_game_title} ("${anchor.anchor_node_title}")`
+                              : `내가 아는 《${anchor.anchor_game_title}》 '${anchor.anchor_node_title}' 기준 비교`}
+                          </span>
+                          <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                            {isEn
+                              ? `${Math.round(anchor.similarity * 100)}% similar`
+                              : `유사도 ${Math.round(anchor.similarity * 100)}%`}
+                          </span>
+                        </div>
+                        {anchor.delta_note ? (
+                          <p className="text-slate-200">{anchor.delta_note}</p>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                  <div className="flex flex-wrap gap-1">
+                    {(currentItem.step.linked_node_ids ?? []).map((nid) => (
+                      <span
+                        key={nid}
+                        className="rounded bg-slate-900 px-2 py-0.5 text-[11px] text-slate-400 ring-1 ring-slate-800"
+                      >
+                        {nid}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={activeIndex === 0}
+                      onClick={() => setActiveIndex((idx) => Math.max(0, idx - 1))}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-4 w-4" /> {isEn ? "Prev" : "이전"}
+                    </button>
+                    {activeIndex >= flatSteps.length - 1 ? (
+                      guideMode === "setup" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectGuideMode("full", "core_concepts")}
+                            className="inline-flex items-center gap-1 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                          >
+                            {isEn ? "Continue to Rules" : "세팅 완료 · 룰 설명 보기"}{" "}
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectGuideMode("summary")}
+                            className="inline-flex items-center gap-1 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
+                          >
+                            <ClipboardList className="h-4 w-4" />
+                            {isEn ? "View Player Aid" : "플레이 요약 보기"}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectGuideMode("summary")}
+                          className="inline-flex items-center gap-1 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
+                        >
+                          <ClipboardList className="h-4 w-4" />
+                          {isEn ? "Finish: Player Aid Summary" : "마지막 정리: 플레이 요약 보기"}
+                        </button>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveIndex((idx) => Math.min(flatSteps.length - 1, idx + 1))
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-white"
+                      >
+                        {isEn ? "Next" : "다음"} <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

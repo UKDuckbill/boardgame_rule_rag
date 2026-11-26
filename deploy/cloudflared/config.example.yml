@@ -1,0 +1,21 @@
+# Cloudflare Tunnel 설정 예시. deploy/cloudflared/config.yml 로 복사해서 채웁니다.
+# tunnel / credentials-file 값은 `cloudflared tunnel create boardgame-api` 출력에 나옵니다.
+tunnel: YOUR-TUNNEL-UUID
+credentials-file: /Users/YOU/.cloudflared/YOUR-TUNNEL-UUID.json   # Windows: C:\Users\YOU\.cloudflared\YOUR-TUNNEL-UUID.json
+
+ingress:
+  # 내부 콜백(작업 큐 → API)은 같은 PC 안에서만 씁니다. 외부에서는 404.
+  - hostname: api.YOUR-DOMAIN.com
+    path: ^/api/v1/internal/
+    service: http_status:404
+  # 개발자 라우터는 production 에서 등록되지 않지만, 혹시 몰라 한 번 더 막습니다.
+  - hostname: api.YOUR-DOMAIN.com
+    path: ^/api/v1/dev/
+    service: http_status:404
+  # API 문서 페이지는 공개하지 않습니다.
+  - hostname: api.YOUR-DOMAIN.com
+    path: ^/(docs|redoc|openapi\.json)
+    service: http_status:404
+  - hostname: api.YOUR-DOMAIN.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404

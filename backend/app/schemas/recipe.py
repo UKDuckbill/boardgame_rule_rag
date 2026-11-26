@@ -15,6 +15,58 @@ class ChapterId(StrEnum):
     END_GAME = "end_game"
 
 
+class AsymmetryLevel(StrEnum):
+    """Player asymmetry tier controlling personal-board and faction branching."""
+
+    SYMMETRIC = "symmetric"
+    VARIABLE_POWERS = "variable_powers"
+    ASYMMETRIC = "asymmetric"
+
+
+class FactionSpec(BaseModel):
+    """Distinct playable faction used by asymmetric games for setup/action filtering."""
+
+    faction_id: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=80)
+    name_en: str | None = Field(default=None, max_length=80)
+    summary: str | None = Field(default=None, max_length=240)
+    summary_en: str | None = Field(default=None, max_length=240)
+
+
+class GlossaryTerm(BaseModel):
+    """Cross-lingual terminology mapping locking canonical terms from any source PDF language."""
+
+    term_id: str = Field(min_length=1, max_length=96)
+    source_term: str = Field(min_length=1, max_length=120)
+    source_language: str = Field(default="en", min_length=2, max_length=16)
+    term_ko: str = Field(min_length=1, max_length=120)
+    term_en: str = Field(min_length=1, max_length=120)
+    category: Literal["component", "action", "track", "phase", "resource", "rule"] = "component"
+    search_aliases: list[str] = Field(default_factory=list)
+    forbidden_terms: list[str] = Field(default_factory=list)
+
+
+class ResourceFlowItem(BaseModel):
+    """Single key resource entry mapping where it is gained (sources) and spent (sinks)."""
+
+    resource: str = Field(min_length=1, max_length=64)
+    resource_en: str | None = Field(default=None, max_length=64)
+    sources: list[str] = Field(min_length=1)
+    sources_en: list[str] = Field(default_factory=list)
+    sinks: list[str] = Field(min_length=1)
+    sinks_en: list[str] = Field(default_factory=list)
+
+
+class PlayerAidCard(BaseModel):
+    """End-of-guide cheat sheet summarizing turn actions, scoring goal, and resource flow."""
+
+    turn_checklist: list[str] = Field(min_length=1)
+    turn_checklist_en: list[str] = Field(default_factory=list)
+    goal_and_scoring: str = Field(min_length=1)
+    goal_and_scoring_en: str | None = None
+    resource_economy: list[ResourceFlowItem] = Field(default_factory=list)
+
+
 class BlendMode(StrEnum):
     """Canvas composite mode for cropped PDF regions."""
 
@@ -121,6 +173,7 @@ class SlideStep(BaseModel):
     title: str
     title_en: str | None = None
     player_counts: list[int] | None = None
+    factions: list[str] | None = None
     subtitle_dense: str = Field(min_length=1)
     subtitle_dense_en: str | None = Field(default=None, min_length=1)
     subtitle_concise: str = Field(min_length=1)
@@ -151,6 +204,7 @@ class OfficialPdfInfo(BaseModel):
     official_url: str | None = None
     cors_friendly: bool = False
     reference_filename: str | None = None
+    pdf_sha256: str | None = None
     total_pages: int | None = Field(default=None, ge=1)
     notes: str | None = None
     notes_en: str | None = None
@@ -167,6 +221,8 @@ class GameSummary(BaseModel):
     wikidata_qid: str | None = None
     supported_player_counts: list[int] = Field(min_length=1)
     weight: float = Field(ge=1.0, le=5.0)
+    asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
+    factions: list[FactionSpec] = Field(default_factory=list)
     canonical_mechanics: list[str]
     tagline_ko: str
     tagline_en: str | None = None
@@ -183,26 +239,42 @@ class GameRecipe(BaseModel):
     wikidata_qid: str | None = None
     supported_player_counts: list[int] = Field(min_length=1)
     weight: float = Field(ge=1.0, le=5.0)
+    asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
+    factions: list[FactionSpec] = Field(default_factory=list)
     canonical_mechanics: list[str]
     tagline_ko: str
     tagline_en: str | None = None
     official_pdf: OfficialPdfInfo
+    glossary: list[GlossaryTerm] = Field(default_factory=list)
     chapters: list[ChapterSlide]
+    player_aid: PlayerAidCard | None = None
     recipe_version: str = "1.0.0"
 
-    def filter_for_player_count(self, player_count: int) -> "GameRecipe":
-        """Return a copy of the recipe with steps filtered for the requested player count."""
+    def filter_for_player_count(
+        self,
+        player_count: int,
+        faction_id: str | None = None,
+    ) -> "GameRecipe":
+        """Return a copy filtered by player_count and optional asymmetric faction_id."""
         if player_count not in self.supported_player_counts:
             raise ValueError(
                 f"Player count {player_count} is not supported for {self.game_id}. "
                 f"Supported: {self.supported_player_counts}"
             )
+        if faction_id is not None and self.factions:
+            valid_factions = {f.faction_id for f in self.factions}
+            if faction_id not in valid_factions:
+                raise ValueError(
+                    f"Unknown faction_id='{faction_id}' for {self.game_id}. "
+                    f"Supported: {sorted(valid_factions)}"
+                )
         filtered_chapters: list[ChapterSlide] = []
         for chapter in self.chapters:
             matching_steps = [
                 step
                 for step in chapter.steps
-                if step.player_counts is None or player_count in step.player_counts
+                if (step.player_counts is None or player_count in step.player_counts)
+                and (faction_id is None or step.factions is None or faction_id in step.factions)
             ]
             filtered_chapters.append(chapter.model_copy(update={"steps": matching_steps}))
         return self.model_copy(update={"chapters": filtered_chapters})
@@ -218,6 +290,8 @@ class GameRecipe(BaseModel):
             wikidata_qid=self.wikidata_qid,
             supported_player_counts=self.supported_player_counts,
             weight=self.weight,
+            asymmetry_level=self.asymmetry_level,
+            factions=self.factions,
             canonical_mechanics=self.canonical_mechanics,
             tagline_ko=self.tagline_ko,
             tagline_en=self.tagline_en,
@@ -230,3 +304,82 @@ class DevRecipeSaveResponse(BaseModel):
     saved: bool
     game_id: str
     recipe_version: str
+
+
+class RulebookResolveRequest(BaseModel):
+    """Lightweight fingerprint lookup checking whether a pre-built PPT recipe already exists."""
+
+    filename: str = Field(min_length=1, max_length=255)
+    pdf_sha256: str | None = Field(default=None, min_length=64, max_length=64)
+    total_pages: int | None = Field(default=None, ge=1, le=500)
+    title_hint: str | None = Field(default=None, max_length=200)
+
+
+class RulebookResolveResponse(BaseModel):
+    """Result of rulebook fingerprint lookup before deciding ad-wait vs instant load."""
+
+    matched: bool
+    game_id: str | None = None
+    slug: str | None = None
+    title_ko: str | None = None
+    title_en: str | None = None
+    estimated_wait_seconds: int = Field(default=0, ge=0)
+
+
+class RulebookUploadResponse(BaseModel):
+    """Response after resolving or queuing an uploaded local rulebook PDF."""
+
+    cache_hit: bool
+    status: Literal["ready", "awaiting_subagent"] = "ready"
+    status_url: str | None = None
+    game_id: str
+    slug: str
+    title_ko: str
+    title_en: str
+    recipe_version: str
+    verification_passed: bool = True
+
+
+class RulebookJobProgress(BaseModel):
+    """Live telemetry for an asynchronous PDF calibration subagent job."""
+
+    stage: str = "awaiting_subagent"
+    message_ko: str = "서브에이전트 검수 대기 중입니다."
+    message_en: str = "Queued for subagent calibration."
+    started_at: float | None = None
+    updated_at: float | None = None
+    elapsed_seconds: float | None = None
+    heartbeat_age_seconds: float | None = None
+    is_alive: bool = False
+    estimated_total_seconds: float | None = None
+    avg_duration_seconds: float | None = None
+    sample_count: int = 0
+    total_pages: int | None = None
+    current_turn: int | None = None
+    last_events: list[str] = Field(default_factory=list)
+    artifacts_ready: dict[str, bool] = Field(default_factory=dict)
+
+
+class RulebookJobStatusResponse(BaseModel):
+    """Live polling status for a subagent-calibrated PDF upload job."""
+
+    game_id: str
+    slug: str
+    status: Literal["awaiting_subagent", "calibrating", "calibrated", "not_found"]
+    title_ko: str | None = None
+    title_en: str | None = None
+    recipe_version: str | None = None
+    verification_passed: bool = False
+    verification_errors: list[str] = Field(default_factory=list)
+    progress: RulebookJobProgress | None = None
+
+
+class RulebookDeleteResponse(BaseModel):
+    """Response after purging a dynamic/verification game from ontology, catalog, and uploads."""
+
+    deleted: bool
+    game_id: str
+    deleted_nodes: int = 0
+    deleted_edges: int = 0
+    deleted_cache: int = 0
+    removed_upload_dir: bool = False

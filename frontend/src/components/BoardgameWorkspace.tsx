@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Compass, Crosshair } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Crosshair, Trash2 } from "lucide-react";
 
 import { HitlEditorPanel } from "@/components/HitlEditor/HitlEditorPanel";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -12,13 +13,11 @@ import { SlideViewer } from "@/components/SlideViewer/SlideViewer";
 import { useAssistant } from "@/context/AssistantContext";
 import { useByodPdf } from "@/hooks/useByodPdf";
 import {
+  deleteUploadedGame,
   fetchRecipeWithOfflineCache,
-  fetchRecommendations,
   filterRecipeClientSide,
   getApiBaseUrl,
 } from "@/lib/api";
-import { pickText } from "@/lib/i18n";
-import type { RecommendationItem } from "@/types/qa";
 import type { GameRecipe, GameSummary, Locale } from "@/types/recipe";
 
 interface BoardgameWorkspaceProps {
@@ -90,7 +89,8 @@ const SAMPLE_QUESTIONS_BY_GAME: Record<string, Record<Locale, string[]>> = {
 };
 
 export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspaceProps) {
-  const { player_count, player_profile, locale, setGameSession } = useAssistant();
+  const router = useRouter();
+  const { player_count, locale, setGameSession } = useAssistant();
   const isEn = locale === "en";
   const resolvedDefaultCount = initialRecipe.supported_player_counts.includes(player_count)
     ? player_count
@@ -114,18 +114,39 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
   const [qaOpen, setQaOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [hitlOpen, setHitlOpen] = useState(false);
-  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
+  const [deletingDraft, setDeletingDraft] = useState(false);
+
+  const isUploadedDraft =
+    initialRecipe.recipe_version.includes("draft") || initialRecipe.official_pdf.publisher === "TBD";
+
+  const handleDeleteUploadedDraft = async () => {
+    if (deletingDraft) return;
+    setDeletingDraft(true);
+    try {
+      await deleteUploadedGame(initialRecipe.game_id);
+      router.push("/");
+    } catch {
+      setDeletingDraft(false);
+    }
+  };
 
   const pdfController = useByodPdf();
-  const { loadPdfFromUrl } = pdfController;
+  const { loadCachedByodPdfForGame, loadPdfFromUrl } = pdfController;
 
   useEffect(() => {
-    void loadPdfFromUrl(
-      `${getApiBaseUrl()}/api/v1/dev/rulebooks/${initialRecipe.game_id}`,
-      `${initialRecipe.game_id}.pdf (로컬 자동 로드)`,
-      { silentIfMissing: true },
-    );
-  }, [initialRecipe.game_id, loadPdfFromUrl]);
+    let active = true;
+    void loadCachedByodPdfForGame(initialRecipe.game_id).then((loadedFromIdb) => {
+      if (!active || loadedFromIdb) return;
+      void loadPdfFromUrl(
+        `${getApiBaseUrl()}/api/v1/dev/rulebooks/${initialRecipe.game_id}`,
+        `${initialRecipe.game_id}.pdf (로컬 자동 로드)`,
+        { silentIfMissing: true },
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialRecipe.game_id, loadCachedByodPdfForGame, loadPdfFromUrl]);
 
   useEffect(() => {
     let active = true;
@@ -141,17 +162,6 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
       active = false;
     };
   }, [initialRecipe, selectedCount, setGameSession]);
-
-  useEffect(() => {
-    const played = player_profile.map((p) => p.game_id);
-    if (played.length === 0) {
-      setRecommendations([]);
-      return;
-    }
-    void fetchRecommendations(played, 3, [initialRecipe.game_id], locale).then((recs) =>
-      setRecommendations(recs.filter((r) => r.game_id !== initialRecipe.game_id)),
-    );
-  }, [player_profile, initialRecipe.game_id, locale]);
 
   const handlePlayerCountChange = (nextCount: number) => {
     setSelectedCount(nextCount);
@@ -189,6 +199,23 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
               ? `HITL BBox Editor (${hitlOpen ? "Close" : "Open"})`
               : `HITL 좌표 보정 ${hitlOpen ? "닫기" : "열기"}`}
           </button>
+          {isUploadedDraft ? (
+            <button
+              type="button"
+              disabled={deletingDraft}
+              onClick={() => void handleDeleteUploadedDraft()}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/35 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deletingDraft
+                ? isEn
+                  ? "Deleting..."
+                  : "삭제 중..."
+                : isEn
+                  ? "Delete Test Upload"
+                  : "검증용 게임 삭제"}
+            </button>
+          ) : null}
           <span className="text-xs text-slate-500">
             BGG #{initialRecipe.bgg_id} · {isEn ? "Weight" : "난이도"}{" "}
             {initialRecipe.weight.toFixed(2)}
@@ -212,38 +239,6 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
           pdfController={pdfController}
           onRecipeUpdated={setRecipe}
         />
-      ) : null}
-
-      {recommendations.length > 0 ? (
-        <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-sky-300">
-            <Compass className="h-4 w-4" />
-            {isEn
-              ? "Ontology Recommendations Based on Your Profile"
-              : "선택하신 경험 게임 기반 온톨로지 추천"}
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {recommendations.map((rec) => {
-              const targetSlug =
-                allGames.find((g) => g.game_id === rec.game_id)?.slug ??
-                rec.game_id.replaceAll("_", "-");
-              return (
-                <Link
-                  key={rec.game_id}
-                  href={`/games/${targetSlug}`}
-                  className="rounded-xl border border-slate-800 bg-slate-950 p-3 hover:border-amber-500/40"
-                >
-                  <div className="text-sm font-semibold text-slate-100">
-                    {isEn ? rec.title_en : rec.title_ko}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-400">
-                    {pickText(rec.reason_ko, rec.reason_en, locale)}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
       ) : null}
 
       <OnboardingPanel

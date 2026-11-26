@@ -5,9 +5,18 @@
   "title_en": "Century: Spice Road",
   "bgg_id": 209685,
   "wikidata_qid": "Q47496351",
-  "supported_player_counts": [2, 3, 4, 5],
+  "supported_player_counts": [
+    2,
+    3,
+    4,
+    5
+  ],
   "weight": 1.79,
-  "canonical_mechanics": ["cm:engine_building", "cm:hand_management", "cm:set_collection"],
+  "canonical_mechanics": [
+    "cm:engine_building",
+    "cm:hand_management",
+    "cm:set_collection"
+  ],
   "tagline_ko": "상인 카드로 향신료 큐브를 획득·변환·업그레이드해 승점 카드를 확보하는 경량 엔진 빌딩",
   "official_pdf": {
     "publisher": "Plan B Games / 코리아보드게임즈",
@@ -16,7 +25,9 @@
     "cors_friendly": false,
     "reference_filename": "century_spice_road_en.pdf",
     "total_pages": 2,
-    "notes": "공식 룰북 PDF 파일(영문 2쪽 기준)을 로컬에서 선택해 세팅 오버레이에 활용하세요."
+    "notes": "공식 룰북 PDF 파일(영문 2쪽 기준)을 로컬에서 선택해 세팅 오버레이에 활용하세요.",
+    "pdf_sha256": "57aef9dc23612abec590da09333f130d6d801e05672b55eaf2a3b5ead21dbc71",
+    "notes_en": "Load your local 2-page Century: Spice Road PDF to display cropped components."
   },
   "chapters": [
     {
@@ -29,10 +40,55 @@
           "title": "향신료 가치 서열",
           "subtitle_dense": "큐브는 노랑(강황, 가치1) → 빨강(사프란, 가치2) → 초록(카다멈, 가치3) → 갈색(계피, 가치4) 순으로 가치가 높으며, 대상 캐러밴에 최대 10개까지 보관합니다.",
           "subtitle_concise": "노랑 < 빨강 < 초록 < 갈색 순 가치, 캐러밴 보관 한도 10개.",
-          "linked_node_ids": ["cen:mech:spice_upgrade"],
-          "rulebook_page": 1
+          "linked_node_ids": [
+            "cen:mech:spice_upgrade"
+          ],
+          "rulebook_page": 1,
+          "title_en": "Spice Value Hierarchy",
+          "subtitle_dense_en": "Cubes increase in value: Yellow (1) -> Red (2) -> Green (3) -> Brown (4). Each Caravan holds up to 10 cubes.",
+          "subtitle_concise_en": "Yellow < Red < Green < Brown; Caravan cap is 10 cubes.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_upgrade_order",
+              "component_id": "cen:comp:upgrade_order",
+              "label": "향신료 가치 서열 (노랑->빨강->초록->갈색)",
+              "label_en": "Spice Conversion Order (Y->R->G->B)",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.04,
+                "y": 0.22,
+                "w": 0.43,
+                "h": 0.06,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.34,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "4단계 서열",
+                "count_badge_en": "4-Tier Order"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#D97706",
+                "short_label": "향신료 서열",
+                "short_label_en": "Spice Order",
+                "quantity_label": "4단계",
+                "quantity_label_en": "4 Tiers"
+              },
+              "sub_crops": []
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "1. Game Overview",
+      "summary_en": "Expand your Merchant hand and convert spices up tiers to claim 5 Point cards (6 in 2-3P)."
     },
     {
       "chapter_id": "setup",
@@ -42,90 +98,324 @@
         {
           "step_id": "cen_setup_23p",
           "title": "2~3인 종료 조건 세팅",
-          "player_counts": [2, 3],
+          "player_counts": [
+            2,
+            3
+          ],
           "subtitle_dense": "2~3인 게임에서는 누군가 승점 카드 6장을 획득하면 마지막 라운드 종료 트리거가 발동합니다. 동전 보너스는 인원수 x 2개씩 금화·은화를 쌓습니다.",
           "subtitle_concise": "2~3인: 승점 카드 6장 달성 시 종료 / 금·은화 각 인원x2개.",
-          "linked_node_ids": ["cen:setup:end_threshold_23p"],
+          "linked_node_ids": [
+            "cen:setup:end_threshold_23p"
+          ],
           "overlay_refs": [
             {
               "ref_id": "cen_ref_spices_23",
               "component_id": "cen:comp:spice_bowls",
               "label": "향신료 4종 보울",
-              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.256, "w": 0.084, "h": 0.252, "blend_mode": "normal" },
-              "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
-              "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.148,
+                "y": 0.256,
+                "w": 0.084,
+                "h": 0.252,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.24,
+                "y": 0.5,
+                "w": 0.11,
+                "h": 0.38,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "zone",
+                "persist": true,
+                "count_badge": "4색 보울",
+                "count_badge_en": "4 colors"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#D97706",
+                "short_label": "향신료 보울",
+                "quantity_label": "4색",
+                "short_label_en": "Spice Bowls",
+                "quantity_label_en": "4 colors"
+              },
+              "label_en": "4 Spice Bowls"
             },
             {
               "ref_id": "cen_ref_coins_23",
               "component_id": "cen:comp:coins",
               "label": "금화 & 은화 더미",
-              "source_bbox": { "page_index": 0, "x": 0.348, "y": 0.238, "w": 0.134, "h": 0.048, "blend_mode": "normal" },
-              "placement": { "x": 0.47, "y": 0.30, "w": 0.16, "h": 0.09, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": true, "count_badge": "각 인원x2개" },
-              "fallback_icon": { "shape": "token", "color_hex": "#F59E0B", "short_label": "금·은화", "quantity_label": "인원x2" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.348,
+                "y": 0.238,
+                "w": 0.134,
+                "h": 0.048,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.47,
+                "y": 0.3,
+                "w": 0.16,
+                "h": 0.09,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": true,
+                "count_badge": "각 인원x2개",
+                "count_badge_en": "Players x 2"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#F59E0B",
+                "short_label": "금·은화",
+                "quantity_label": "인원x2",
+                "short_label_en": "Coins",
+                "quantity_label_en": "Players x 2"
+              },
+              "label_en": "Gold & Silver Coins"
             },
             {
               "ref_id": "cen_ref_scoring_23",
               "component_id": "cen:comp:scoring_cards",
               "label": "승점 카드 5장 (종료 6장)",
-              "source_bbox": { "page_index": 0, "x": 0.335, "y": 0.286, "w": 0.402, "h": 0.082, "blend_mode": "normal" },
-              "placement": { "x": 0.56, "y": 0.46, "w": 0.42, "h": 0.15, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 6장 종료" },
-              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "승점 카드", "quantity_label": "5장 공개" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.335,
+                "y": 0.286,
+                "w": 0.402,
+                "h": 0.082,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.46,
+                "w": 0.42,
+                "h": 0.15,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "승점 6장 종료",
+                "count_badge_en": "6 to end"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#EA580C",
+                "short_label": "승점 카드",
+                "quantity_label": "5장 공개",
+                "short_label_en": "Point Cards",
+                "quantity_label_en": "6 to end"
+              },
+              "label_en": "5 Open Point Cards (6 to end)"
             },
             {
               "ref_id": "cen_ref_merchants_23",
               "component_id": "cen:comp:merchant_cards",
               "label": "상인 카드 시장 6장",
-              "source_bbox": { "page_index": 0, "x": 0.252, "y": 0.401, "w": 0.495, "h": 0.088, "blend_mode": "normal" },
-              "placement": { "x": 0.56, "y": 0.65, "w": 0.46, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6장 공개" },
-              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "상인 시장", "quantity_label": "6장 공개" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.252,
+                "y": 0.401,
+                "w": 0.495,
+                "h": 0.088,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.65,
+                "w": 0.46,
+                "h": 0.16,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "6장 공개",
+                "count_badge_en": "6 open"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#7C3AED",
+                "short_label": "상인 시장",
+                "quantity_label": "6장 공개",
+                "short_label_en": "Merchants",
+                "quantity_label_en": "6 open"
+              },
+              "label_en": "6 Open Merchant Cards"
             }
           ],
-          "rulebook_page": 1
+          "rulebook_page": 1,
+          "title_en": "2-3 Player Endgame & Coins",
+          "subtitle_dense_en": "In 2-3P, game end triggers when someone claims 6 Point cards; stack 2x player count Gold & Silver coins.",
+          "subtitle_concise_en": "2-3P: End at 6 Point cards; Players x 2 Gold & Silver coins."
         },
         {
           "step_id": "cen_setup_45p",
           "title": "4~5인 종료 조건 세팅",
-          "player_counts": [4, 5],
+          "player_counts": [
+            4,
+            5
+          ],
           "subtitle_dense": "4~5인 게임에서는 누군가 승점 카드 5장만 획득해도 종료 트리거가 발동합니다. 시작 시 1번은 노랑3, 2·3번은 노랑4, 4·5번은 노랑3+빨강1을 받습니다.",
           "subtitle_concise": "4~5인: 승점 카드 5장 달성 시 종료 / 후공 보정 큐브 지급.",
-          "linked_node_ids": ["cen:setup:end_threshold_45p"],
+          "linked_node_ids": [
+            "cen:setup:end_threshold_45p"
+          ],
           "overlay_refs": [
             {
               "ref_id": "cen_ref_spices_45",
               "component_id": "cen:comp:spice_bowls",
               "label": "향신료 4종 보울",
-              "source_bbox": { "page_index": 0, "x": 0.148, "y": 0.256, "w": 0.084, "h": 0.252, "blend_mode": "normal" },
-              "placement": { "x": 0.24, "y": 0.50, "w": 0.11, "h": 0.38, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "zone", "persist": true, "count_badge": "4색 보울" },
-              "fallback_icon": { "shape": "token", "color_hex": "#D97706", "short_label": "향신료 보울", "quantity_label": "4색" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.148,
+                "y": 0.256,
+                "w": 0.084,
+                "h": 0.252,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.24,
+                "y": 0.5,
+                "w": 0.11,
+                "h": 0.38,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "zone",
+                "persist": true,
+                "count_badge": "4색 보울",
+                "count_badge_en": "4 colors"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#D97706",
+                "short_label": "향신료 보울",
+                "quantity_label": "4색",
+                "short_label_en": "Spice Bowls",
+                "quantity_label_en": "4 colors"
+              },
+              "label_en": "4 Spice Bowls"
             },
             {
               "ref_id": "cen_ref_coins_45",
               "component_id": "cen:comp:coins",
               "label": "금화 & 은화 더미",
-              "source_bbox": { "page_index": 0, "x": 0.348, "y": 0.238, "w": 0.134, "h": 0.048, "blend_mode": "normal" },
-              "placement": { "x": 0.47, "y": 0.30, "w": 0.16, "h": 0.09, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": true, "count_badge": "각 인원x2개" },
-              "fallback_icon": { "shape": "token", "color_hex": "#F59E0B", "short_label": "금·은화", "quantity_label": "인원x2" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.348,
+                "y": 0.238,
+                "w": 0.134,
+                "h": 0.048,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.47,
+                "y": 0.3,
+                "w": 0.16,
+                "h": 0.09,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": true,
+                "count_badge": "각 인원x2개",
+                "count_badge_en": "Players x 2"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#F59E0B",
+                "short_label": "금·은화",
+                "quantity_label": "인원x2",
+                "short_label_en": "Coins",
+                "quantity_label_en": "Players x 2"
+              },
+              "label_en": "Gold & Silver Coins"
             },
             {
               "ref_id": "cen_ref_scoring_45",
               "component_id": "cen:comp:scoring_cards",
               "label": "승점 카드 5장 (종료 5장)",
-              "source_bbox": { "page_index": 0, "x": 0.335, "y": 0.286, "w": 0.402, "h": 0.082, "blend_mode": "normal" },
-              "placement": { "x": 0.56, "y": 0.46, "w": 0.42, "h": 0.15, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "승점 5장 종료" },
-              "fallback_icon": { "shape": "card", "color_hex": "#EA580C", "short_label": "승점 카드", "quantity_label": "5장 공개" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.335,
+                "y": 0.286,
+                "w": 0.402,
+                "h": 0.082,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.46,
+                "w": 0.42,
+                "h": 0.15,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "승점 5장 종료",
+                "count_badge_en": "5 to end"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#EA580C",
+                "short_label": "승점 카드",
+                "quantity_label": "5장 공개",
+                "short_label_en": "Point Cards",
+                "quantity_label_en": "5 to end"
+              },
+              "label_en": "5 Open Point Cards (5 to end)"
             },
             {
               "ref_id": "cen_ref_merchants_45",
               "component_id": "cen:comp:merchant_cards",
               "label": "상인 카드 시장 6장",
-              "source_bbox": { "page_index": 0, "x": 0.252, "y": 0.401, "w": 0.495, "h": 0.088, "blend_mode": "normal" },
-              "placement": { "x": 0.56, "y": 0.65, "w": 0.46, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6장 공개" },
-              "fallback_icon": { "shape": "card", "color_hex": "#7C3AED", "short_label": "상인 시장", "quantity_label": "6장 공개" }
+              "source_bbox": {
+                "page_index": 0,
+                "x": 0.252,
+                "y": 0.401,
+                "w": 0.495,
+                "h": 0.088,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.65,
+                "w": 0.46,
+                "h": 0.16,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "6장 공개",
+                "count_badge_en": "6 open"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#7C3AED",
+                "short_label": "상인 시장",
+                "quantity_label": "6장 공개",
+                "short_label_en": "Merchants",
+                "quantity_label_en": "6 open"
+              },
+              "label_en": "6 Open Merchant Cards"
             }
           ],
-          "rulebook_page": 1
+          "rulebook_page": 1,
+          "title_en": "4-5 Player Endgame & Starting Spices",
+          "subtitle_dense_en": "In 4-5P, claiming 5 Point cards triggers end-game. Seat 1 starts with 3Y, seats 2-3 4Y, seats 4-5 3Y+1R.",
+          "subtitle_concise_en": "4-5P: End at 5 Point cards; later seats get extra starting spices."
         }
-      ]
+      ],
+      "title_en": "2. Game Setup",
+      "summary_en": "Starting cubes vary by seat order, and endgame Point-card threshold changes by player count."
     },
     {
       "chapter_id": "core_concepts",
@@ -137,10 +427,56 @@
           "title": "향신료 4단계 가치 & 캐러밴 10큐브 한도",
           "subtitle_dense": "향신료는 노랑(1) < 빨강(2) < 초록(3) < 갈색(4) 순으로 가치가 오릅니다. 개인 캐러밴에는 최대 10개의 향신료 큐브만 보관할 수 있으며 초과분은 턴 끝에 반납해야 합니다.",
           "subtitle_concise": "노랑→빨강→초록→갈색 가치 서열 · 캐러밴 최대 10큐브 제한.",
-          "linked_node_ids": ["cen:mech:spice_upgrade", "cen:exc:caravan_limit_ten"],
-          "rulebook_page": 1
+          "linked_node_ids": [
+            "cen:mech:spice_upgrade",
+            "cen:exc:caravan_limit_ten"
+          ],
+          "rulebook_page": 1,
+          "title_en": "4 Spice Tiers & 10-Cube Caravan Limit",
+          "subtitle_dense_en": "Yellow(1)<Red(2)<Green(3)<Brown(4). Caravans store at most 10 cubes; discard excess spices of your choice at end of turn.",
+          "subtitle_concise_en": "4 spice tiers · Max 10 cubes on Caravan at turn end.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_upgrade_order",
+              "component_id": "cen:comp:upgrade_order",
+              "label": "향신료 가치 서열 (노랑->빨강->초록->갈색)",
+              "label_en": "Spice Conversion Order (Y->R->G->B)",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.04,
+                "y": 0.22,
+                "w": 0.43,
+                "h": 0.06,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.34,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "4단계 서열",
+                "count_badge_en": "4-Tier Order"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#D97706",
+                "short_label": "향신료 서열",
+                "short_label_en": "Spice Order",
+                "quantity_label": "4단계",
+                "quantity_label_en": "4 Tiers"
+              },
+              "sub_crops": []
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "3. Core Concepts",
+      "summary_en": "Master the 4 spice value tiers (Yellow->Red->Green->Brown) and 10-cube Caravan cap."
     },
     {
       "chapter_id": "round_flow",
@@ -152,18 +488,107 @@
           "title": "4가지 중 택 1 액션",
           "subtitle_dense": "손의 상인 카드 1장을 쓰거나(플레이), 시장 상인 카드 1장을 가져오거나(획득), 버린 카드를 모두 회수하거나(휴식), 승점 카드를 구매합니다(주장).",
           "subtitle_concise": "플레이 / 상인 획득 / 휴식(회수) / 승점 카드 주장 중 택 1.",
-          "linked_node_ids": ["cen:mech:merchant_play", "cen:mech:rest_recover"],
-          "rulebook_page": 1
+          "linked_node_ids": [
+            "cen:mech:merchant_play",
+            "cen:mech:rest_recover"
+          ],
+          "rulebook_page": 1,
+          "title_en": "Choose 1 of 4 Turn Actions",
+          "subtitle_dense_en": "Play a Merchant card from hand, Acquire a Market Merchant card, Rest to retrieve all played cards, or Claim a Point card.",
+          "subtitle_concise_en": "Play / Acquire / Rest / Claim Point card.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_acquire_diagram",
+              "component_id": "cen:comp:acquire_diagram",
+              "label": "시장 건너뛰기 비용 도식",
+              "label_en": "Market Card Skip-Cube Diagram",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.05,
+                "y": 0.65,
+                "w": 0.42,
+                "h": 0.19,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.3,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "건너뛰기",
+                "count_badge_en": "Skip Cost"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#EA580C",
+                "short_label": "시장 획득",
+                "short_label_en": "Acquire",
+                "quantity_label": "+1 큐브",
+                "quantity_label_en": "+1/skip"
+              },
+              "sub_crops": []
+            }
+          ]
         },
         {
           "step_id": "cen_cl_1",
           "title": "턴 마무리: 캐러밴 10개 한도 & 시장 밀기",
           "subtitle_dense": "액션이 끝난 뒤 시장을 왼쪽으로 밀어 빈칸을 채우고, 캐러밴에 10개를 넘는 큐브가 있으면 10개가 남을 때까지 원하는 색의 큐브를 공용 공급처로 되돌립니다.",
           "subtitle_concise": "턴 종료 시 시장 보충 & 캐러밴 10개 초과분 자유 선택 반납.",
-          "linked_node_ids": ["cen:exc:caravan_limit_ten"],
-          "rulebook_page": 2
+          "linked_node_ids": [
+            "cen:exc:caravan_limit_ten"
+          ],
+          "rulebook_page": 2,
+          "title_en": "Turn Cleanup: 10-Cube Cap & Market Slide",
+          "subtitle_dense_en": "Slide Market/Point rows left to fill gaps, deal new top cards on the right, and return excess spices above 10.",
+          "subtitle_concise_en": "Refill Market leftwards and discard excess cubes above 10.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_trade_diagram",
+              "component_id": "cen:comp:trade_diagram",
+              "label": "상인 카드 교환/업그레이드 도식",
+              "label_en": "Exchange & Conversion Card Anatomy",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.43,
+                "y": 0.31,
+                "w": 0.12,
+                "h": 0.17,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.2,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "반복 변환",
+                "count_badge_en": "Repeatable"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#7C3AED",
+                "short_label": "거래 도식",
+                "short_label_en": "Trade Flow",
+                "quantity_label": "A -> B",
+                "quantity_label_en": "A -> B"
+              },
+              "sub_crops": []
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "4. Round Flow",
+      "summary_en": "Take 1 action (Play / Acquire / Rest / Claim) -> slide Market & enforce 10-cube cap."
     },
     {
       "chapter_id": "core_actions",
@@ -175,18 +600,106 @@
           "title": "상인 카드 획득 및 건너뛰기",
           "subtitle_dense": "시장 왼쪽 첫 카드는 무료로 가져오지만, 오른쪽 카드를 가져오려면 건너뛴 앞 카드들 위에 내 캐러밴의 향신료 큐브 1개씩을 올려놓아야 합니다.",
           "subtitle_concise": "맨 앞 카드 무료, 뒤 카드 획득 시 앞 카드마다 큐브 1개 지불.",
-          "linked_node_ids": ["cen:mech:market_acquire"],
-          "rulebook_page": 1
+          "linked_node_ids": [
+            "cen:mech:market_acquire"
+          ],
+          "rulebook_page": 1,
+          "title_en": "Acquiring Merchant Cards & Skip Cost",
+          "subtitle_dense_en": "The leftmost Merchant card is free; to take a card further right, place 1 spice cube onto each earlier card skipped.",
+          "subtitle_concise_en": "First card free; 1 spice paid onto each earlier skipped card.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_acquire_diagram",
+              "component_id": "cen:comp:acquire_diagram",
+              "label": "시장 건너뛰기 비용 도식",
+              "label_en": "Market Card Skip-Cube Diagram",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.05,
+                "y": 0.65,
+                "w": 0.42,
+                "h": 0.19,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.3,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "건너뛰기",
+                "count_badge_en": "Skip Cost"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#EA580C",
+                "short_label": "시장 획득",
+                "short_label_en": "Acquire",
+                "quantity_label": "+1 큐브",
+                "quantity_label_en": "+1/skip"
+              },
+              "sub_crops": []
+            }
+          ]
         },
         {
           "step_id": "cen_act_upgrade",
           "title": "향신료 업그레이드 및 거래",
           "subtitle_dense": "업그레이드 카드는 표시된 횟수만큼 큐브를 한 단계씩 올릴 수 있으며(한 큐브에 2회 이상 집중 가능), 거래 카드는 캐러밴 공간이 허용하면 여러 번 반복 실행 가능합니다.",
           "subtitle_concise": "업그레이드(한 큐브 중복 가능) · 거래(원하는 만큼 반복 가능).",
-          "linked_node_ids": ["cen:mech:spice_upgrade"],
-          "rulebook_page": 1
+          "linked_node_ids": [
+            "cen:mech:spice_upgrade"
+          ],
+          "rulebook_page": 1,
+          "title_en": "Upgrading & Trading Spices",
+          "subtitle_dense_en": "Upgrade actions advance cubes step-by-step (can hit the same cube repeatedly); Trade cards can repeat as many times as Caravan spices allow.",
+          "subtitle_concise_en": "Upgrades can stack on one cube; Trades can repeat.",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_trade_diagram",
+              "component_id": "cen:comp:trade_diagram",
+              "label": "상인 카드 교환/업그레이드 도식",
+              "label_en": "Exchange & Conversion Card Anatomy",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.43,
+                "y": 0.31,
+                "w": 0.12,
+                "h": 0.17,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.2,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "반복 변환",
+                "count_badge_en": "Repeatable"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#7C3AED",
+                "short_label": "거래 도식",
+                "short_label_en": "Trade Flow",
+                "quantity_label": "A -> B",
+                "quantity_label_en": "A -> B"
+              },
+              "sub_crops": []
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "5. Core Actions",
+      "summary_en": "Market skip-cube payment, focused spice upgrades, and repeatable trade actions."
     },
     {
       "chapter_id": "end_game",
@@ -198,10 +711,112 @@
           "title": "최종 점수 계산",
           "subtitle_dense": "금화(3점), 은화(1점), 승점 카드 점수를 합산하며 캐러밴에 남은 노랑을 제외한 빨강·초록·갈색 큐브는 각 1점씩 추가됩니다.",
           "subtitle_concise": "승점카드 + 금(3)/은(1) + 노랑 제외 잔여 큐브 각 1점.",
-          "linked_node_ids": ["cen:mech:end_scoring"],
-          "rulebook_page": 2
+          "linked_node_ids": [
+            "cen:mech:end_scoring"
+          ],
+          "rulebook_page": 2,
+          "title_en": "Final Scoring",
+          "subtitle_dense_en": "Score all Point cards plus 3 VP per Gold coin, 1 VP per Silver coin, and 1 VP per leftover non-yellow cube.",
+          "subtitle_concise_en": "Point cards + Gold (3 VP) + Silver (1 VP) + non-yellow cubes (1 VP).",
+          "overlay_refs": [
+            {
+              "ref_id": "cen_ref_upgrade_order",
+              "component_id": "cen:comp:upgrade_order",
+              "label": "향신료 가치 서열 (노랑->빨강->초록->갈색)",
+              "label_en": "Spice Conversion Order (Y->R->G->B)",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.04,
+                "y": 0.22,
+                "w": 0.43,
+                "h": 0.06,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.56,
+                "y": 0.14,
+                "w": 0.34,
+                "h": 0.11,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "4단계 서열",
+                "count_badge_en": "4-Tier Order"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#D97706",
+                "short_label": "향신료 서열",
+                "short_label_en": "Spice Order",
+                "quantity_label": "4단계",
+                "quantity_label_en": "4 Tiers"
+              },
+              "sub_crops": []
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "6. Rules & Endgame",
+      "summary_en": "Total Point cards + Gold/Silver coins + non-yellow leftover spice cubes."
     }
-  ]
+  ],
+  "player_aid": {
+    "turn_checklist": [
+      "1. 내 턴에는 [상인 카드 사용] · [시장 상인 카드 획득] · [휴식(손패 회수)] · [승점 카드 달성] 중 1개를 수행합니다.",
+      "2. 시장 뒤쪽 상인 카드를 가져갈 때는 앞 카드마다 내 향신료 1개씩을 올려두어야 합니다.",
+      "3. 턴 종료 시 캐러밴의 향신료 큐브가 10개를 넘으면 초과분을 버립니다."
+    ],
+    "turn_checklist_en": [
+      "1. Choose 1 action: Play Merchant card, Acquire Merchant card, Rest (pick up played cards), or Claim Point card.",
+      "2. Skipping earlier Market cards costs 1 spice cube per skipped card.",
+      "3. End of turn: discard excess spice cubes above the 10-cube Caravan limit."
+    ],
+    "goal_and_scoring": "누군가 승점 카드 5장(2~3인은 6장)을 달성하면 라운드를 끝까지 진행하고, 승점 카드 + 금화(3점)/은화(1점) + 노랑 제외 잔여 큐브(개당 1점) 합계로 승리합니다.",
+    "goal_and_scoring_en": "Finish the round when someone claims 5 Point cards (6 in 2-3P); total Point cards + Gold (3 VP)/Silver (1 VP) + leftover non-yellow cubes (1 VP each).",
+    "resource_economy": [
+      {
+        "resource": "4단계 향신료 (노랑→빨강→초록→갈색)",
+        "resource_en": "4-Tier Spices (Y→R→G→B)",
+        "sources": [
+          "생산 상인 카드",
+          "업그레이드·거래 상인 카드",
+          "시장 카드 위 적재 큐브 회수"
+        ],
+        "sources_en": [
+          "Produce / Upgrade / Trade Merchant cards",
+          "Cubes stacked on claimed Market cards"
+        ],
+        "sinks": [
+          "승점 카드 지불",
+          "시장 카드 건너뛰기 비용",
+          "캐러밴 10큐브 한도"
+        ],
+        "sinks_en": [
+          "Claiming Point cards",
+          "Paying skip cost in Market",
+          "10-cube limit"
+        ]
+      },
+      {
+        "resource": "금화 · 은화 동전",
+        "resource_en": "Gold & Silver Coins",
+        "sources": [
+          "승점 카드 줄 가장 왼쪽(1번) 또는 2번 슬롯 달성 보너스"
+        ],
+        "sources_en": [
+          "Bonus for claiming Point cards from leftmost slot #1 (Gold) or #2 (Silver)"
+        ],
+        "sinks": [
+          "종료 시 금화 3점 / 은화 1점 직접 승점"
+        ],
+        "sinks_en": [
+          "Direct final VP (Gold = 3, Silver = 1)"
+        ]
+      }
+    ]
+  },
+  "tagline_en": "Acquire Merchant cards to build a spice conversion engine and claim 5-6 Point cards.",
+  "recipe_version": "2.0.0"
 }

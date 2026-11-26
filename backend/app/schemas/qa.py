@@ -146,15 +146,6 @@ class FeedbackResponse(BaseModel):
     routed_to: Literal["review_queue", "cache_candidate"]
 
 
-class RecommendRequest(BaseModel):
-    """Request payload for cross-game CanonicalMechanic recommendation."""
-
-    played_game_ids: list[str] = Field(default_factory=list, max_length=100)
-    exclude_game_ids: list[str] = Field(default_factory=list, max_length=64)
-    limit: int = Field(default=3, ge=1, le=10)
-    locale: Locale = "ko"
-
-
 class SlideAnchorRequest(BaseModel):
     """Request payload to resolve per-node SIMILAR_TO analogy anchors for a game."""
 
@@ -174,18 +165,6 @@ class SlideAnchorItem(BaseModel):
     anchor_node_title: str
     similarity: float = Field(ge=0.0, le=1.0)
     delta_note: str | None = None
-
-
-class RecommendationItem(BaseModel):
-    """Ranked boardgame recommendation with shared CanonicalMechanics."""
-
-    game_id: str
-    title_ko: str
-    title_en: str
-    score: float
-    shared_canonical_mechanics: list[str]
-    reason_ko: str
-    reason_en: str | None = None
 
 
 class InternalAck(BaseModel):

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -7,7 +8,6 @@ import networkx as nx
 from app.graph.base import (
     AnchorMatch,
     GraphRepository,
-    RecommendationResult,
     RetrievedContext,
 )
 from app.schemas.graph import EdgeType, GameOntologyBundle, GraphEdge, GraphNode, NodeType
@@ -24,13 +24,21 @@ def _applies_to_player_count(node: GraphNode, player_count: int) -> bool:
     return node.player_counts is None or player_count in node.player_counts
 
 
+def _node_content_hash(node: GraphNode) -> str:
+    payload = node.model_dump(mode="json", exclude={"metadata"})
+    clean_meta = {k: v for k, v in node.metadata.items() if k != "_content_hash"}
+    payload["metadata"] = clean_meta
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
 class InMemoryGraphRepository(GraphRepository):
     """NetworkX-backed local GraphRepository loaded from data/ontology/*.json."""
 
     def __init__(self) -> None:
         self._graph = nx.MultiDiGraph()
         self._nodes: dict[str, GraphNode] = {}
-        self._game_canonical_map: dict[str, set[str]] = {}
+        self._node_hashes: dict[str, str] = {}
 
     @classmethod
     def from_directory(cls, ontology_dir: Path) -> "InMemoryGraphRepository":
@@ -44,12 +52,10 @@ class InMemoryGraphRepository(GraphRepository):
         return repo
 
     def load_bundle(self, bundle: GameOntologyBundle) -> None:
-        canonical_ids = self._game_canonical_map.setdefault(bundle.game_id, set())
         for node in bundle.nodes:
             self._nodes[node.node_id] = node
+            self._node_hashes[node.node_id] = _node_content_hash(node)
             self._graph.add_node(node.node_id, node=node)
-            if node.canonical_mechanic_id:
-                canonical_ids.add(node.canonical_mechanic_id)
 
         for edge in bundle.edges:
             self._graph.add_edge(
@@ -58,6 +64,66 @@ class InMemoryGraphRepository(GraphRepository):
                 key=edge.edge_type.value,
                 edge=edge,
             )
+
+    def sync_bundle(self, bundle: GameOntologyBundle) -> dict[str, int]:
+        """Replace a game's ontology by upserting changed nodes and pruning orphans."""
+        existing_ids = {nid for nid, node in self._nodes.items() if node.game_id == bundle.game_id}
+        incoming_ids = {node.node_id for node in bundle.nodes}
+        orphan_ids = existing_ids - incoming_ids
+
+        for oid in orphan_ids:
+            self._nodes.pop(oid, None)
+            self._node_hashes.pop(oid, None)
+            if oid in self._graph:
+                self._graph.remove_node(oid)
+
+        # Clear outgoing edges owned by existing nodes of this game so stale relations don't linger
+        for nid in existing_ids & incoming_ids:
+            if nid in self._graph:
+                for _, dst, key in list(self._graph.out_edges(nid, keys=True)):
+                    self._graph.remove_edge(nid, dst, key=key)
+
+        upserted = 0
+        skipped = 0
+        for node in bundle.nodes:
+            content_hash = _node_content_hash(node)
+            if self._node_hashes.get(node.node_id) == content_hash:
+                skipped += 1
+            else:
+                self._nodes[node.node_id] = node
+                self._node_hashes[node.node_id] = content_hash
+                self._graph.add_node(node.node_id, node=node)
+                upserted += 1
+
+        for edge in bundle.edges:
+            self._graph.add_edge(
+                edge.source_id,
+                edge.target_id,
+                key=edge.edge_type.value,
+                edge=edge,
+            )
+        return {
+            "upserted_nodes": upserted,
+            "skipped_unchanged": skipped,
+            "deleted_nodes": len(orphan_ids),
+            "upserted_edges": len(bundle.edges),
+        }
+
+    def delete_game(self, game_id: str) -> dict[str, int]:
+        """Remove all nodes and edges belonging to `game_id` from memory graph."""
+        target_ids = [nid for nid, node in self._nodes.items() if node.game_id == game_id]
+        deleted_edges = 0
+        for nid in target_ids:
+            if nid in self._graph:
+                deleted_edges += self._graph.in_degree(nid) + self._graph.out_degree(nid)
+                self._graph.remove_node(nid)
+            self._nodes.pop(nid, None)
+            self._node_hashes.pop(nid, None)
+        return {
+            "deleted_nodes": len(target_ids),
+            "deleted_edges": deleted_edges,
+            "deleted_cache": 0,
+        }
 
     def get_node(self, node_id: str) -> GraphNode | None:
         return self._nodes.get(node_id)
@@ -241,7 +307,7 @@ class InMemoryGraphRepository(GraphRepository):
                 if not profile_entry:
                     continue
 
-                # Prefer MASTERED ("잘 앎") over PLAYED ("해봄"), then higher similarity
+                # Prefer MASTERED ("마스터") over PLAYED ("해봄"), then higher similarity
                 skill_weight = 2 if profile_entry.skill_level == SkillLevel.MASTERED else 1
                 rank = (skill_weight, sim)
                 prev_rank = best_ranks.get(nid, (-1, -1.0))
@@ -257,56 +323,3 @@ class InMemoryGraphRepository(GraphRepository):
                     )
 
         return by_source
-
-    def recommend_games(
-        self,
-        played_game_ids: list[str],
-        candidate_game_ids: list[str] | None = None,
-        limit: int = 3,
-    ) -> list[RecommendationResult]:
-        played_set = set(played_game_ids)
-        played_mechanics: set[str] = set()
-        for gid in played_set:
-            played_mechanics |= self._game_canonical_map.get(gid, set())
-
-        if not played_mechanics:
-            return []
-
-        targets = (
-            set(candidate_game_ids)
-            if candidate_game_ids is not None
-            else set(self._game_canonical_map.keys())
-        )
-        results: list[RecommendationResult] = []
-        for gid in sorted(targets - played_set):
-            cand_mechanics = self._game_canonical_map.get(gid, set())
-            shared = sorted(played_mechanics & cand_mechanics)
-            if not shared:
-                continue
-            union_size = len(played_mechanics | cand_mechanics)
-            jaccard = round(len(shared) / max(1, union_size), 3)
-            shared_titles = [
-                self._nodes[mid].title if mid in self._nodes else mid for mid in shared
-            ]
-            shared_titles_en = [
-                self._nodes[mid].localized_title("en") if mid in self._nodes else mid
-                for mid in shared
-            ]
-            results.append(
-                RecommendationResult(
-                    game_id=gid,
-                    score=jaccard,
-                    shared_canonical_mechanics=shared,
-                    reason_ko=(
-                        f"기존에 플레이하신 게임과 공통 핵심 메커니즘"
-                        f"({', '.join(shared_titles)})을 공유합니다."
-                    ),
-                    reason_en=(
-                        f"Shares core mechanics ({', '.join(shared_titles_en)}) "
-                        "with games you have played."
-                    ),
-                )
-            )
-
-        results.sort(key=lambda r: r.score, reverse=True)
-        return results[:limit]

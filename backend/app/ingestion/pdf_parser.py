@@ -36,6 +36,57 @@ _CHAPTER_KEYWORDS: tuple[tuple[ChapterId, tuple[str, ...]], ...] = (
 
 _PLAYER_RANGE_RE = re.compile(r"\b([2-5])\s*(?:-|~|to|and)\s*([2-5])\s*players?\b|\b([2-5])인\b")
 _SINGLE_PLAYER_RE = re.compile(r"\bfor\s+([2-5])\s+players?\b|\bwith\s+([2-5])\s+players?\b")
+_TOC_ENTRY_NUM_RE = re.compile(r"\b\d{1,2}\b")
+
+
+def is_toc_or_header_text(text: str) -> bool:
+    """Detect table-of-contents blocks and running page headers so drafts ignore index text."""
+    lower = text.lower().strip()
+    if "table of contents" in lower or lower.startswith("contents "):
+        return True
+    # Running headers like "8 WORLD ORDER • GAME SETUP" or "9 GAME SETUP • WORLD ORDER"
+    if "•" in text and len(text) <= 72:
+        return True
+    # TOC multi-entry lines packed with many short page-number tokens (e.g. "... 12 ... 13 ... 14")
+    return bool(len(_TOC_ENTRY_NUM_RE.findall(text)) >= 3 and len(text) <= 220 and "." not in text)
+
+
+def _cluster_component_boxes(
+    boxes: list[NormalizedBBox],
+    gap: float = 0.03,
+) -> list[NormalizedBBox]:
+    """Merge tightly packed raster pieces (e.g. token grids) into cohesive panel BBoxes."""
+    clusters: list[NormalizedBBox] = []
+    for box in sorted(boxes, key=lambda b: (b.y, b.x)):
+        merged = False
+        for idx, cur in enumerate(clusters):
+            if (
+                box.x <= cur.x + cur.w + gap
+                and box.x + box.w + gap >= cur.x
+                and box.y <= cur.y + cur.h + gap
+                and box.y + box.h + gap >= cur.y
+            ):
+                nx0 = min(cur.x, box.x)
+                ny0 = min(cur.y, box.y)
+                nx1 = min(1.0, max(cur.x + cur.w, box.x + box.w))
+                ny1 = min(1.0, max(cur.y + cur.h, box.y + box.h))
+                clusters[idx] = NormalizedBBox(
+                    page_index=cur.page_index,
+                    x=round(nx0, 4),
+                    y=round(ny0, 4),
+                    w=round(nx1 - nx0, 4),
+                    h=round(ny1 - ny0, 4),
+                    blend_mode=cur.blend_mode,
+                )
+                merged = True
+                break
+        if not merged:
+            clusters.append(box)
+    return [
+        b
+        for b in clusters
+        if 0.05 <= b.w <= 0.85 and 0.05 <= b.h <= 0.72 and not (b.w > 0.82 and b.h > 0.65)
+    ]
 
 
 @dataclass
@@ -46,6 +97,7 @@ class ParsedTextChunk:
     text: str
     bbox: NormalizedBBox
     is_heading: bool = False
+    is_toc: bool = False
     chapter_hint: ChapterId | None = None
     player_counts_hint: list[int] | None = None
 
@@ -205,6 +257,7 @@ class RulebookPdfParser:
                     if bbox is None:
                         continue
                     is_heading = len(cleaned) <= 60 and not cleaned.endswith(".")
+                    toc_flag = is_toc_or_header_text(cleaned)
                     chapter_hint = detect_chapter_hint(cleaned)
                     pc_hint = detect_player_counts(cleaned)
                     text_chunks.append(
@@ -213,12 +266,13 @@ class RulebookPdfParser:
                             text=cleaned,
                             bbox=bbox,
                             is_heading=is_heading,
+                            is_toc=toc_flag,
                             chapter_hint=chapter_hint,
                             player_counts_hint=pc_hint,
                         )
                     )
                     lower = cleaned.lower()
-                    if any(kw in lower for kw in _GLOSSARY_KEYWORDS):
+                    if not toc_flag and any(kw in lower for kw in _GLOSSARY_KEYWORDS):
                         glossary_entries.append(
                             VisualGlossaryEntry(
                                 page_number=page_index + 1,
@@ -228,7 +282,8 @@ class RulebookPdfParser:
                             )
                         )
 
-                # 2. Embedded raster images -> visual diagram candidates
+                # 2. Embedded raster images -> cluster packed pieces & skip full-page backgrounds
+                small_pieces: list[NormalizedBBox] = []
                 for img_info in page.get_image_info(xrefs=True):
                     img_bbox = img_info.get("bbox")
                     if not img_bbox:
@@ -238,10 +293,14 @@ class RulebookPdfParser:
                     )
                     if norm is None:
                         continue
-                    area = round(norm.w * norm.h, 4)
-                    # Skip full-page decorative backgrounds and tiny bullet icons
-                    if (norm.w > 0.92 and norm.h > 0.92) or norm.w < 0.04 or norm.h < 0.04:
+                    # Skip full-page decorative backgrounds or nearly full-width/height spreads
+                    if (norm.w > 0.85 and norm.h > 0.65) or norm.w > 0.90 or norm.h > 0.88:
                         continue
+                    if 0.015 <= norm.w <= 0.30 and 0.015 <= norm.h <= 0.30:
+                        small_pieces.append(norm)
+                    if norm.w < 0.04 or norm.h < 0.04:
+                        continue
+                    area = round(norm.w * norm.h, 4)
                     visual_regions.append(
                         ParsedVisualRegion(
                             page_index=page_index,
@@ -250,6 +309,16 @@ class RulebookPdfParser:
                             area_ratio=area,
                         )
                     )
+                if len(small_pieces) >= 6:
+                    for clustered in _cluster_component_boxes(small_pieces):
+                        visual_regions.append(
+                            ParsedVisualRegion(
+                                page_index=page_index,
+                                bbox=clustered,
+                                kind="image",
+                                area_ratio=round(clustered.w * clustered.h, 4),
+                            )
+                        )
 
                 # 3. Vector drawing clusters -> setup/board diagram candidates
                 for cluster in page.cluster_drawings():
@@ -259,7 +328,12 @@ class RulebookPdfParser:
                     if norm is None:
                         continue
                     area = round(norm.w * norm.h, 4)
-                    if (norm.w > 0.92 and norm.h > 0.92) or norm.w < 0.06 or norm.h < 0.06:
+                    if (
+                        (norm.w > 0.85 and norm.h > 0.65)
+                        or norm.w > 0.90
+                        or norm.w < 0.06
+                        or norm.h < 0.06
+                    ):
                         continue
                     visual_regions.append(
                         ParsedVisualRegion(

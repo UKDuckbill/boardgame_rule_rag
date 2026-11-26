@@ -155,7 +155,7 @@ export function PdfCanvasOverlay({
         const cropBoxes = computeCropGridLayout(refsToRender, pageDimsByRefId);
         for (const box of cropBoxes) {
           if (cancelled) return;
-          const { ref, dx, dy, dw, dh, labelX, labelY, labelMaxW } = box;
+          const { ref, dx, dy, dw, dh } = box;
 
           if (ref.sub_crops && ref.sub_crops.length > 0) {
             const subSprites = ref.sub_crops
@@ -231,17 +231,13 @@ export function PdfCanvasOverlay({
             ctx.shadowBlur = 12;
             ctx.strokeRect(dx, dy, dw, dh);
             ctx.restore();
+          } else {
+            ctx.save();
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(dx, dy, dw, dh);
+            ctx.restore();
           }
-
-          ctx.save();
-          ctx.font = "600 11px system-ui, sans-serif";
-          const displayLabel = pickText(ref.label, ref.label_en, locale);
-          const labelW = Math.min(labelMaxW, ctx.measureText(displayLabel).width + 12);
-          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-          ctx.fillRect(labelX, labelY, labelW, 20);
-          ctx.fillStyle = "#fde68a";
-          ctx.fillText(displayLabel.slice(0, 26), labelX + 6, labelY + 14);
-          ctx.restore();
         }
       } finally {
         if (!cancelled) setIsRendering(false);

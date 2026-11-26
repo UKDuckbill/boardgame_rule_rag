@@ -5,14 +5,19 @@ import type {
   AskQuestionResponse,
   FeedbackPayload,
   FeedbackResponse,
-  RecommendationItem,
-  RecommendRequest,
   SlideAnchorItem,
   SlideAnchorRequest,
   SseChunkEvent,
   SseTimeoutEvent,
 } from "@/types/qa";
-import type { DevRecipeSaveResponse, GameRecipe, Locale } from "@/types/recipe";
+import type {
+  DevRecipeSaveResponse,
+  GameRecipe,
+  RulebookDeleteResponse,
+  RulebookJobStatusResponse,
+  RulebookResolveResponse,
+  RulebookUploadResponse,
+} from "@/types/recipe";
 
 export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -155,29 +160,6 @@ export async function submitFeedback(
   return (await res.json()) as FeedbackResponse;
 }
 
-export async function fetchRecommendations(
-  playedGameIds: string[],
-  limit = 3,
-  excludeGameIds: string[] = [],
-  locale: Locale = "ko",
-): Promise<RecommendationItem[]> {
-  const body: RecommendRequest = {
-    played_game_ids: playedGameIds,
-    exclude_game_ids: excludeGameIds,
-    limit,
-    locale,
-  };
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/games/recommend`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    return [];
-  }
-  return (await res.json()) as RecommendationItem[];
-}
-
 export async function fetchSlideAnchors(
   payload: SlideAnchorRequest,
 ): Promise<Record<string, SlideAnchorItem>> {
@@ -210,4 +192,83 @@ export async function saveDevRecipe(recipe: GameRecipe): Promise<DevRecipeSaveRe
     throw new Error(`레시피 서버 저장 실패 (${res.status}): ${detail}`);
   }
   return (await res.json()) as DevRecipeSaveResponse;
+}
+
+export async function resolveRulebookFingerprint(payload: {
+  filename: string;
+  pdf_sha256?: string;
+  total_pages?: number;
+  title_hint?: string;
+}): Promise<RulebookResolveResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/resolve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    return { matched: false, estimated_wait_seconds: 30 };
+  }
+  return (await res.json()) as RulebookResolveResponse;
+}
+
+export async function uploadRulebookPdf(params: {
+  bytes: ArrayBuffer;
+  filename: string;
+  pdfSha256?: string;
+  titleHint?: string;
+}): Promise<RulebookUploadResponse> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/pdf",
+    "X-Rulebook-Filename": params.filename,
+  };
+  if (params.pdfSha256) {
+    headers["X-Pdf-Sha256"] = params.pdfSha256;
+  }
+  if (params.titleHint && params.titleHint.trim()) {
+    headers["X-Title-Hint"] = params.titleHint.trim();
+  }
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/upload`, {
+    method: "POST",
+    headers,
+    body: params.bytes,
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`룰북 업로드 실패 (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as RulebookUploadResponse;
+}
+
+export async function listRulebookJobs(): Promise<RulebookJobStatusResponse[]> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/jobs`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return [];
+    }
+    return (await res.json()) as RulebookJobStatusResponse[];
+  } catch {
+    return [];
+  }
+}
+
+export async function getRulebookJobStatus(gameId: string): Promise<RulebookJobStatusResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/jobs/${gameId}`);
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`생성 상태 조회 실패 (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as RulebookJobStatusResponse;
+}
+
+export async function deleteUploadedGame(gameId: string): Promise<RulebookDeleteResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/rulebooks/${gameId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`검증용 게임 삭제 실패 (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as RulebookDeleteResponse;
 }

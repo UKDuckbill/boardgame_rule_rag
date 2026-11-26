@@ -5,9 +5,18 @@
   "title_en": "Gaia Project",
   "bgg_id": 220308,
   "wikidata_qid": "Q47007919",
-  "supported_player_counts": [2, 3, 4],
+  "supported_player_counts": [
+    2,
+    3,
+    4
+  ],
   "weight": 4.4,
-  "canonical_mechanics": ["cm:variable_player_powers", "cm:area_control", "cm:tech_tree"],
+  "asymmetry_level": "variable_powers",
+  "canonical_mechanics": [
+    "cm:variable_player_powers",
+    "cm:area_control",
+    "cm:tech_tree"
+  ],
   "tagline_ko": "14개 우주 종족이 모듈형 은하계를 테라포밍하고 6대 기술 트랙을 연구하는 SF 헤비 유로 전략 게임",
   "official_pdf": {
     "publisher": "Feuerland Spiele / 코리아보드게임즈",
@@ -16,7 +25,9 @@
     "cors_friendly": false,
     "reference_filename": "gaia_project_en.pdf",
     "total_pages": 24,
-    "notes": "2인용 우주 지도 배열(7섹터)과 3~4인용 배열(10섹터)이 완전히 다릅니다."
+    "notes": "2인용 우주 지도 배열(7섹터)과 3~4인용 배열(10섹터)이 완전히 다릅니다.",
+    "pdf_sha256": "195f8db89bea4189e018ccf45d9ccf7fd5663d76c5c2cd0eec9335dad49f9185",
+    "notes_en": "Map sector layout differs sharply between 2P (7 sectors) and 3-4P (10 sectors)."
   },
   "chapters": [
     {
@@ -29,10 +40,90 @@
           "title": "가이아 포밍 & 3단+1 파워 구역",
           "subtitle_dense": "테라 미스티카/혁신의 시대와 달리 강 대신 우주 거리가 적용되며, '가이아 프로젝트' 실행 시 파워 토큰이 별도의 가이아 구역으로 이동했다가 다음 라운드에 복귀합니다.",
           "subtitle_concise": "행성 테라포밍 + 6대 기술 트랙 + 가이아 구역(일시 이탈 후 복귀).",
-          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:gaia_forming"],
-          "rulebook_page": 6
+          "linked_node_ids": [
+            "gp:mech:power_bowls",
+            "gp:mech:gaia_forming"
+          ],
+          "rulebook_page": 6,
+          "title_en": "Gaiaforming & 3+1 Power Bowls",
+          "subtitle_dense_en": "Uses space hex range instead of rivers; Gaiaforming sends Power tokens to the separate Gaia Area until next round's Gaia Phase.",
+          "subtitle_concise_en": "Planet terraforming + 6 Tech tracks + Gaia Area token cycle.",
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_faction_board",
+              "component_id": "gp:comp:faction_board",
+              "label": "종족 보드",
+              "source_bbox": {
+                "page_index": 5,
+                "x": 0.063,
+                "y": 0.324,
+                "w": 0.404,
+                "h": 0.174,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.5,
+                "y": 0.8,
+                "w": 0.16,
+                "h": 0.14,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "all_players",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "3단 파워",
+                "count_badge_en": "3-Bowl Power"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#B45309",
+                "short_label": "종족 보드",
+                "quantity_label": "개인 보드",
+                "short_label_en": "Faction Board",
+                "quantity_label_en": "3-Bowl Power"
+              },
+              "label_en": "Faction Board"
+            },
+            {
+              "ref_id": "gp_ref_fed_token",
+              "component_id": "gp:comp:federation_token",
+              "label": "연방 타일 (지도 위 연결)",
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.83,
+                "y": 0.768,
+                "w": 0.118,
+                "h": 0.05,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.21,
+                "w": 0.12,
+                "h": 0.12,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": false,
+                "count_badge": "파워 7+",
+                "count_badge_en": "Power 7+"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#F59E0B",
+                "short_label": "연방 타일",
+                "quantity_label": "파워 7+",
+                "short_label_en": "Federation",
+                "quantity_label_en": "Power 7+"
+              },
+              "label_en": "Federation Tile (Board Link)"
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "1. Game Overview",
+      "summary_en": "Combine Ore, Knowledge, Credits, QIC, and 3+Gaia Power Bowls to colonize planets and build Federations."
     },
     {
       "chapter_id": "setup",
@@ -42,93 +133,308 @@
         {
           "step_id": "gp_setup_2p",
           "title": "2인 우주 지도(7섹터) 세팅",
-          "player_counts": [2],
+          "player_counts": [
+            2
+          ],
           "subtitle_dense": "2인 플레이에서는 1~4번 중앙 섹터와 5·6·7번 외곽 섹터 총 7개만 룰북 다이어그램 모양으로 배치하고, 8·9·10번 섹터는 상자에 넣습니다. 라운드 부스터는 5장만 공개합니다.",
           "subtitle_concise": "2인: 우주 섹터 7개만 배치(8~10 제거) · 부스터 5장(2+3) 공개.",
-          "linked_node_ids": ["gp:setup:map_2p"],
+          "linked_node_ids": [
+            "gp:setup:map_2p"
+          ],
           "overlay_refs": [
             {
               "ref_id": "gp_ref_map_2p",
               "component_id": "gp:comp:space_sectors",
               "label": "7섹터 우주 지도",
-              "source_bbox": { "page_index": 3, "x": 0.585, "y": 0.404, "w": 0.345, "h": 0.232, "blend_mode": "normal" },
-              "placement": { "x": 0.39, "y": 0.50, "w": 0.26, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "7섹터" },
-              "fallback_icon": { "shape": "board", "color_hex": "#1D4ED8", "short_label": "7섹터 지도(2인)", "quantity_label": "7섹터" }
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.585,
+                "y": 0.404,
+                "w": 0.345,
+                "h": 0.232,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.39,
+                "y": 0.5,
+                "w": 0.26,
+                "h": 0.36,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "7섹터",
+                "count_badge_en": "7 sectors"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#1D4ED8",
+                "short_label": "7섹터 지도(2인)",
+                "quantity_label": "7섹터",
+                "short_label_en": "7-Sector Map",
+                "quantity_label_en": "7 sectors"
+              },
+              "label_en": "7-Sector Space Map"
             },
             {
               "ref_id": "gp_ref_research_2p",
               "component_id": "gp:comp:research_board",
               "label": "연구 트랙 보드",
-              "source_bbox": { "page_index": 1, "x": 0.332, "y": 0.145, "w": 0.276, "h": 0.222, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.41, "w": 0.19, "h": 0.22, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6대 기술" },
-              "fallback_icon": { "shape": "board", "color_hex": "#0F766E", "short_label": "연구 보드", "quantity_label": "6트랙" }
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.332,
+                "y": 0.145,
+                "w": 0.276,
+                "h": 0.222,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.41,
+                "w": 0.19,
+                "h": 0.22,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "6대 기술",
+                "count_badge_en": "6 tracks"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#0F766E",
+                "short_label": "연구 보드",
+                "quantity_label": "6트랙",
+                "short_label_en": "Research",
+                "quantity_label_en": "6 tracks"
+              },
+              "label_en": "Research Board"
             },
             {
               "ref_id": "gp_ref_scoring_2p",
               "component_id": "gp:comp:scoring_board",
               "label": "점수 & 부스터 보드",
-              "source_bbox": { "page_index": 1, "x": 0.080, "y": 0.402, "w": 0.214, "h": 0.156, "blend_mode": "multiply" },
-              "placement": { "x": 0.635, "y": 0.63, "w": 0.17, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "board", "persist": true, "count_badge": "부스터 5장" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "점수 보드", "quantity_label": "부스터 5장" }
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.08,
+                "y": 0.402,
+                "w": 0.214,
+                "h": 0.156,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.63,
+                "w": 0.17,
+                "h": 0.16,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "부스터 5장",
+                "count_badge_en": "5 boosters"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#7C3AED",
+                "short_label": "점수 보드",
+                "quantity_label": "부스터 5장",
+                "short_label_en": "Scoring Board",
+                "quantity_label_en": "5 boosters"
+              },
+              "label_en": "Scoring & Booster Board"
             }
           ],
-          "rulebook_page": 4
+          "rulebook_page": 4,
+          "title_en": "2-Player Map (7 Sectors)",
+          "subtitle_dense_en": "Arrange sectors 1-7 per diagram (removing 8-10) and reveal 5 Round Boosters.",
+          "subtitle_concise_en": "2P: 7 space sectors (8-10 removed) and 5 Round Boosters."
         },
         {
           "step_id": "gp_setup_34p",
           "title": "3~4인 우주 지도(10섹터) 세팅",
-          "player_counts": [3, 4],
+          "player_counts": [
+            3,
+            4
+          ],
           "subtitle_dense": "3~4인 플레이에서는 1~10번 섹터를 모두 사용해 은하계를 구성합니다. 라운드 부스터는 인원수 + 3장(3인 6장, 4인 7장)을 배치하고, 최종 점수 타일 2장을 공개합니다.",
           "subtitle_concise": "3~4인: 10섹터 전체 배치 · 부스터 인원+3장 공개.",
-          "linked_node_ids": ["gp:setup:map_34p"],
+          "linked_node_ids": [
+            "gp:setup:map_34p"
+          ],
           "overlay_refs": [
             {
               "ref_id": "gp_ref_map_34p",
               "component_id": "gp:comp:space_sectors",
               "label": "10섹터 우주 지도",
-              "source_bbox": { "page_index": 3, "x": 0.066, "y": 0.402, "w": 0.455, "h": 0.246, "blend_mode": "normal" },
-              "placement": { "x": 0.39, "y": 0.50, "w": 0.26, "h": 0.36, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "10섹터" },
-              "fallback_icon": { "shape": "board", "color_hex": "#1D4ED8", "short_label": "10섹터 지도", "quantity_label": "10섹터" }
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.066,
+                "y": 0.402,
+                "w": 0.455,
+                "h": 0.246,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.39,
+                "y": 0.5,
+                "w": 0.26,
+                "h": 0.36,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "10섹터",
+                "count_badge_en": "10 sectors"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#1D4ED8",
+                "short_label": "10섹터 지도",
+                "quantity_label": "10섹터",
+                "short_label_en": "10-Sector Map",
+                "quantity_label_en": "10 sectors"
+              },
+              "label_en": "10-Sector Space Map"
             },
             {
               "ref_id": "gp_ref_research_34p",
               "component_id": "gp:comp:research_board",
               "label": "연구 트랙 보드",
-              "source_bbox": { "page_index": 1, "x": 0.332, "y": 0.145, "w": 0.276, "h": 0.222, "blend_mode": "normal" },
-              "placement": { "x": 0.635, "y": 0.41, "w": 0.19, "h": 0.22, "scale": 1.0, "highlight": true, "zone": "center", "layer": "board", "persist": true, "count_badge": "6대 기술" },
-              "fallback_icon": { "shape": "board", "color_hex": "#0F766E", "short_label": "연구 보드", "quantity_label": "6트랙" }
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.332,
+                "y": 0.145,
+                "w": 0.276,
+                "h": 0.222,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.41,
+                "w": 0.19,
+                "h": 0.22,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "6대 기술",
+                "count_badge_en": "6 tracks"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#0F766E",
+                "short_label": "연구 보드",
+                "quantity_label": "6트랙",
+                "short_label_en": "Research",
+                "quantity_label_en": "6 tracks"
+              },
+              "label_en": "Research Board"
             },
             {
               "ref_id": "gp_ref_scoring_34p",
               "component_id": "gp:comp:scoring_board",
               "label": "점수 & 부스터 보드",
-              "source_bbox": { "page_index": 1, "x": 0.080, "y": 0.402, "w": 0.214, "h": 0.156, "blend_mode": "multiply" },
-              "placement": { "x": 0.635, "y": 0.63, "w": 0.17, "h": 0.16, "scale": 1.0, "highlight": true, "zone": "supply", "layer": "board", "persist": true, "count_badge": "부스터 인원+3" },
-              "fallback_icon": { "shape": "board", "color_hex": "#7C3AED", "short_label": "점수 보드", "quantity_label": "부스터" }
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.08,
+                "y": 0.402,
+                "w": 0.214,
+                "h": 0.156,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.63,
+                "w": 0.17,
+                "h": 0.16,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "부스터 인원+3",
+                "count_badge_en": "Players+3"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#7C3AED",
+                "short_label": "점수 보드",
+                "quantity_label": "부스터",
+                "short_label_en": "Scoring Board",
+                "quantity_label_en": "Players+3"
+              },
+              "label_en": "Scoring & Booster Board"
             }
           ],
-          "rulebook_page": 4
+          "rulebook_page": 4,
+          "title_en": "3-4 Player Map (10 Sectors)",
+          "subtitle_dense_en": "Use all 10 sectors, reveal Players + 3 Round Boosters (6 for 3P, 7 for 4P), and place 2 Final Scoring tiles.",
+          "subtitle_concise_en": "3-4P: All 10 space sectors · Players + 3 Boosters."
         },
         {
           "step_id": "gp_setup_personal",
           "title": "개인 보드(종족) & 시작 자원·파워 세팅",
           "subtitle_dense": "모든 인원에서 동일하게 종족 보드를 선택해 건물 기물, 1·2·3단 권능 그릇 토큰, 시작 자원(광석·지식·크레딧·QIC) 및 연구 트랙 초기 위치를 배치한 뒤 초기 광산 2채를 스네이크 순서로 놓습니다.",
           "subtitle_concise": "공통: 종족 보드 · 3단 파워 토큰 · 시작 자원/기술 마커 · 초기 광산 2채 배치.",
-          "linked_node_ids": ["gp:mech:power_bowls"],
+          "linked_node_ids": [
+            "gp:mech:power_bowls"
+          ],
           "overlay_refs": [
             {
               "ref_id": "gp_ref_faction_board",
               "component_id": "gp:comp:faction_board",
               "label": "종족 보드",
-              "source_bbox": { "page_index": 5, "x": 0.063, "y": 0.324, "w": 0.404, "h": 0.174, "blend_mode": "normal" },
-              "placement": { "x": 0.50, "y": 0.80, "w": 0.16, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "all_players", "layer": "board", "persist": true, "count_badge": "3단 파워" },
-              "fallback_icon": { "shape": "board", "color_hex": "#B45309", "short_label": "종족 보드", "quantity_label": "개인 보드" }
+              "source_bbox": {
+                "page_index": 5,
+                "x": 0.063,
+                "y": 0.324,
+                "w": 0.404,
+                "h": 0.174,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.5,
+                "y": 0.8,
+                "w": 0.16,
+                "h": 0.14,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "all_players",
+                "layer": "board",
+                "persist": true,
+                "count_badge": "3단 파워",
+                "count_badge_en": "3-Bowl Power"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#B45309",
+                "short_label": "종족 보드",
+                "quantity_label": "개인 보드",
+                "short_label_en": "Faction Board",
+                "quantity_label_en": "3-Bowl Power"
+              },
+              "label_en": "Faction Board"
             }
           ],
-          "camera_focus": { "target_zone": "player_1", "zoom": 1.9, "dim_others": false },
-          "rulebook_page": 5
+          "camera_focus": {
+            "target_zone": "player_1",
+            "zoom": 1.9,
+            "dim_others": false
+          },
+          "rulebook_page": 5,
+          "title_en": "Faction Board, Starting Resources & Mines",
+          "subtitle_dense_en": "Place starting Power tokens in Bowls I-III, starting Ore/Knowledge/Credits/QIC, Research cubes, and snake-draft 2 initial Mines.",
+          "subtitle_concise_en": "Shared: Faction board, 3-Bowl tokens, resources & 2 Mines."
         }
-      ]
+      ],
+      "title_en": "2. Game Setup",
+      "summary_en": "2P uses 7 space sectors (5 boosters); 3-4P uses 10 space sectors (Players+3 boosters)."
     },
     {
       "chapter_id": "core_concepts",
@@ -140,10 +446,90 @@
           "title": "3단 파워 순환계 · 접근 거리 · 연방(파워 7+)",
           "subtitle_dense": "파워를 얻을 때는 1→2그릇부터 옮긴 뒤 1그릇이 비어야 2→3그릇으로 올라갑니다. 내 행성에서 항해 거리 내 행성에만 건설할 수 있으며(QIC 1개로 +2), 파워 가치 합 7 이상 건물들을 위성으로 연결해 연방을 세웁니다.",
           "subtitle_concise": "1→2→3 파워 순환 · 항해 거리(+QIC) · 파워 7+ 위성 연결=연방.",
-          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:federation"],
-          "rulebook_page": 8
+          "linked_node_ids": [
+            "gp:mech:power_bowls",
+            "gp:mech:federation"
+          ],
+          "rulebook_page": 8,
+          "title_en": "3-Bowl Power Cycle, Range & Federations",
+          "subtitle_dense_en": "Charge Power Bowl I->II before II->III. Build within Navigation range (+2 via 1 QIC) and link Power >= 7 structures with Satellites to form a Federation.",
+          "subtitle_concise_en": "Bowl I->II->III · Range (+QIC) · Power 7+ Satellite Federation.",
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_faction_board",
+              "component_id": "gp:comp:faction_board",
+              "label": "종족 보드",
+              "source_bbox": {
+                "page_index": 5,
+                "x": 0.063,
+                "y": 0.324,
+                "w": 0.404,
+                "h": 0.174,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.5,
+                "y": 0.8,
+                "w": 0.16,
+                "h": 0.14,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "all_players",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "3단 파워",
+                "count_badge_en": "3-Bowl Power"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#B45309",
+                "short_label": "종족 보드",
+                "quantity_label": "개인 보드",
+                "short_label_en": "Faction Board",
+                "quantity_label_en": "3-Bowl Power"
+              },
+              "label_en": "Faction Board"
+            },
+            {
+              "ref_id": "gp_ref_fed_token",
+              "component_id": "gp:comp:federation_token",
+              "label": "연방 타일 (지도 위 연결)",
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.83,
+                "y": 0.768,
+                "w": 0.118,
+                "h": 0.05,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.21,
+                "w": 0.12,
+                "h": 0.12,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": false,
+                "count_badge": "파워 7+",
+                "count_badge_en": "Power 7+"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#F59E0B",
+                "short_label": "연방 타일",
+                "quantity_label": "파워 7+",
+                "short_label_en": "Federation",
+                "quantity_label_en": "Power 7+"
+              },
+              "label_en": "Federation Tile (Board Link)"
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "3. Core Concepts",
+      "summary_en": "Master the 3-Bowl Power cycle, Navigation range / QIC boost, and Power 7+ Federations."
     },
     {
       "chapter_id": "round_flow",
@@ -155,19 +541,110 @@
           "title": "가이아 단계 (Gaia Phase)",
           "subtitle_dense": "행동 단계 시작 전, 가이아 구역에 있던 파워 토큰은 모두 1번 그릇으로 돌아옵니다(테라너스 종족 예외: 2번 그릇). 가이아 포머가 놓인 차원 변형 행성은 녹색 가이아 행성으로 바뀝니다.",
           "subtitle_concise": "가이아 구역 토큰 1그릇 복귀 + 차원 변형 행성 → 가이아 행성 전환.",
-          "linked_node_ids": ["gp:mech:gaia_forming", "gp:exc:terrans_gaia_bowl2"],
-          "camera_focus": { "target_zone": "player_1", "zoom": 2.3, "dim_others": true },
-          "rulebook_page": 10
+          "linked_node_ids": [
+            "gp:mech:gaia_forming",
+            "gp:exc:terrans_gaia_bowl2"
+          ],
+          "camera_focus": {
+            "target_zone": "player_1",
+            "zoom": 2.3,
+            "dim_others": true
+          },
+          "rulebook_page": 10,
+          "title_en": "Gaia Phase",
+          "subtitle_dense_en": "Before Actions, move all tokens in Gaia Area back to Bowl I (Terrans exception: Bowl II) and convert Transdim planets with Gaiaformers to green Gaia planets.",
+          "subtitle_concise_en": "Return Gaia tokens to Bowl I & complete Gaia planets.",
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_faction_board",
+              "component_id": "gp:comp:faction_board",
+              "label": "종족 보드",
+              "source_bbox": {
+                "page_index": 5,
+                "x": 0.063,
+                "y": 0.324,
+                "w": 0.404,
+                "h": 0.174,
+                "blend_mode": "normal"
+              },
+              "placement": {
+                "x": 0.5,
+                "y": 0.8,
+                "w": 0.16,
+                "h": 0.14,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "all_players",
+                "layer": "board",
+                "persist": false,
+                "count_badge": "3단 파워",
+                "count_badge_en": "3-Bowl Power"
+              },
+              "fallback_icon": {
+                "shape": "board",
+                "color_hex": "#B45309",
+                "short_label": "종족 보드",
+                "quantity_label": "개인 보드",
+                "short_label_en": "Faction Board",
+                "quantity_label_en": "3-Bowl Power"
+              },
+              "label_en": "Faction Board"
+            }
+          ]
         },
         {
           "step_id": "gp_cl_1",
           "title": "4단계 라운드 마무리: 부스터 교체 및 토큰 회수",
           "subtitle_dense": "사용한 파워·QIC 액션 칸과 종족 보드의 8각 액션 토큰을 치우고, 지난 라운드 점수 타일을 뒤집습니다. 패스 순서대로 다음 라운드 부스터를 교체합니다.",
           "subtitle_concise": "파워/QIC 액션 마커 초기화 · 라운드 타일 뒤집기 · 부스터 교체.",
-          "linked_node_ids": ["gp:mech:power_bowls"],
-          "rulebook_page": 16
+          "linked_node_ids": [
+            "gp:mech:power_bowls"
+          ],
+          "rulebook_page": 16,
+          "title_en": "Round Cleanup: Boosters & Action Markers",
+          "subtitle_dense_en": "Clear Power/QIC and octagon action markers, flip past Round Scoring tile, and resolve booster swaps in pass order.",
+          "subtitle_concise_en": "Clear action markers · flip Round tile · swap Boosters.",
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_fed_token",
+              "component_id": "gp:comp:federation_token",
+              "label": "연방 타일 (지도 위 연결)",
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.83,
+                "y": 0.768,
+                "w": 0.118,
+                "h": 0.05,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.21,
+                "w": 0.12,
+                "h": 0.12,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": false,
+                "count_badge": "파워 7+",
+                "count_badge_en": "Power 7+"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#F59E0B",
+                "short_label": "연방 타일",
+                "quantity_label": "파워 7+",
+                "short_label_en": "Federation",
+                "quantity_label_en": "Power 7+"
+              },
+              "label_en": "Federation Tile (Board Link)"
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "4. Round Flow",
+      "summary_en": "Income Phase -> Gaia Phase -> Action Phase (Pass) -> Round Cleanup."
     },
     {
       "chapter_id": "core_actions",
@@ -179,24 +656,68 @@
           "title": "항해 거리 & QIC 부스트 · 연방 구성",
           "subtitle_dense": "내 건물에서 2칸(항해 기술에 따라 증가) 이내의 행성을 개척하며, QIC 1개를 쓰면 해당 액션 동안 항해 거리가 +2 증가합니다. 총 파워 가치 7 이상 건물을 위성으로 연결하면 연방을 형성합니다.",
           "subtitle_concise": "QIC 1개 = 항해 거리 +2, 파워 가치 7+ 위성 연결 = 연방.",
-          "linked_node_ids": ["gp:mech:power_bowls", "gp:mech:federation"],
+          "linked_node_ids": [
+            "gp:mech:power_bowls",
+            "gp:mech:federation"
+          ],
           "overlay_refs": [
             {
               "ref_id": "gp_ref_fed_token",
               "component_id": "gp:comp:federation_token",
               "label": "연방 타일 (지도 위 연결)",
-              "source_bbox": { "page_index": 3, "x": 0.830, "y": 0.768, "w": 0.118, "h": 0.050, "blend_mode": "multiply" },
-              "placement": { "x": 0.56, "y": 0.44, "w": 0.11, "h": 0.14, "scale": 1.0, "highlight": true, "zone": "center", "layer": "token", "persist": false, "count_badge": "파워 7+" },
-              "fallback_icon": { "shape": "tile", "color_hex": "#F59E0B", "short_label": "연방 타일", "quantity_label": "파워 7+" }
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.83,
+                "y": 0.768,
+                "w": 0.118,
+                "h": 0.05,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.21,
+                "w": 0.12,
+                "h": 0.12,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": false,
+                "count_badge": "파워 7+",
+                "count_badge_en": "Power 7+"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#F59E0B",
+                "short_label": "연방 타일",
+                "quantity_label": "파워 7+",
+                "short_label_en": "Federation",
+                "quantity_label_en": "Power 7+"
+              },
+              "label_en": "Federation Tile (Board Link)"
             }
           ],
           "action_arrows": [
-            { "from_zone": "player_1", "to_zone": "center", "label": "행성 개척 & 위성 연방 연결" }
+            {
+              "from_zone": "player_1",
+              "to_zone": "center",
+              "label": "행성 개척 & 위성 연방 연결",
+              "label_en": "Colonize & Link Federation"
+            }
           ],
-          "camera_focus": { "target_zone": "center", "zoom": 1.65, "dim_others": true },
-          "rulebook_page": 12
+          "camera_focus": {
+            "target_zone": "center",
+            "zoom": 1.65,
+            "dim_others": true
+          },
+          "rulebook_page": 12,
+          "title_en": "Range + QIC Boost & Building Federations",
+          "subtitle_dense_en": "Spend 1 QIC for +2 range during a Mine/Gaiaformer build; connect adjacent/Satellite buildings totaling >= 7 Power to take a Federation tile.",
+          "subtitle_concise_en": "1 QIC = +2 Range · Link Power 7+ for Federation tile."
         }
-      ]
+      ],
+      "title_en": "5. Core Actions",
+      "summary_en": "Planetary navigation (+QIC) and connecting Power 7+ buildings into a Federation."
     },
     {
       "chapter_id": "end_game",
@@ -208,10 +729,134 @@
           "title": "최종 점수 타일 & 기술 트랙 정산",
           "subtitle_dense": "공개된 최종 점수 타일 2종에서 각각 1/2/3등 점수(18/12/6, 2인 시 18/12 또는 동점 분배)를 계산하고, 연구 트랙 3단계부터 칸당 4점, 남은 자원 3개당 1점을 더합니다.",
           "subtitle_concise": "최종 타일 2종 순위 + 기술 3단계부터 칸당 4점 + 잔여 자원 3:1.",
-          "linked_node_ids": ["gp:mech:end_scoring"],
-          "rulebook_page": 17
+          "linked_node_ids": [
+            "gp:mech:end_scoring"
+          ],
+          "rulebook_page": 17,
+          "title_en": "Final Scoring Tiles & Tech Tracks",
+          "subtitle_dense_en": "Award 18/12/6 VP for 1st/2nd/3rd on each Final Scoring tile, 4 VP per Tech step from level 3 upward, and 1 VP per 3 remaining resources.",
+          "subtitle_concise_en": "2 Final Scoring tiles (18/12/6) + Tech Lv3+ (4 VP/step) + 3:1 resources.",
+          "overlay_refs": [
+            {
+              "ref_id": "gp_ref_fed_token",
+              "component_id": "gp:comp:federation_token",
+              "label": "연방 타일 (지도 위 연결)",
+              "source_bbox": {
+                "page_index": 3,
+                "x": 0.83,
+                "y": 0.768,
+                "w": 0.118,
+                "h": 0.05,
+                "blend_mode": "multiply"
+              },
+              "placement": {
+                "x": 0.635,
+                "y": 0.21,
+                "w": 0.12,
+                "h": 0.12,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "token",
+                "persist": false,
+                "count_badge": "파워 7+",
+                "count_badge_en": "Power 7+"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#F59E0B",
+                "short_label": "연방 타일",
+                "quantity_label": "파워 7+",
+                "short_label_en": "Federation",
+                "quantity_label_en": "Power 7+"
+              },
+              "label_en": "Federation Tile (Board Link)"
+            }
+          ]
         }
-      ]
+      ],
+      "title_en": "6. Rules & Endgame",
+      "summary_en": "After Round 6, score 2 Final Scoring rankings, Tech track levels 3+, and leftover resources."
     }
-  ]
+  ],
+  "player_aid": {
+    "turn_checklist": [
+      "1. 라운드 시작: [수입 단계] 자원 획득 → [가이아 단계] 가이아 구역 파워를 1그릇으로 복귀 & 가이아 포밍 실행.",
+      "2. [행동 단계] 개척·가이아 포밍·건물 개량·연방 구성·연구 전진·파워/QIC 액션·특수 액션 중 1개씩 교대 진행.",
+      "3. 더 이상 행동하지 않을 때 패스하며 라운드 부스터를 교체합니다(모두 패스 시 라운드 정리)."
+    ],
+    "turn_checklist_en": [
+      "1. Round start: Income Phase -> Gaia Phase (return Gaia power tokens to Bowl I & complete Gaiaforming).",
+      "2. Action Phase: take turns doing 1 action (Mine/Gaiaform, Upgrade, Federate, Research, Power/QIC action).",
+      "3. Pass to swap Round Boosters and claim turn order for next round; clean up after all pass."
+    ],
+    "goal_and_scoring": "6라운드 동안 라운드 점수 타일·연방·연구 전진으로 점수를 얻고, 종료 시 최종 점수 타일 2종 순위(18/12/6) + 기술 트랙 3단계 이상(칸당 4점) + 잔여 자원(3:1)으로 우승자를 가립니다.",
+    "goal_and_scoring_en": "Score across 6 rounds plus Final Scoring tiles (18/12/6), Tech Track level 3+ (4 VP/step), and leftover resources (3:1).",
+    "resource_economy": [
+      {
+        "resource": "광석 & 크레딧 (Ore & Credits)",
+        "resource_en": "Ore & Credits",
+        "sources": [
+          "광산·교역소 수입",
+          "연구 트랙·라운드 부스터·파워 변환"
+        ],
+        "sources_en": [
+          "Mines & Trading Stations income",
+          "Tech tracks, Boosters & Power conversions"
+        ],
+        "sinks": [
+          "행성 개척(광산) & 건물 업그레이드",
+          "일부 종족/행동 비용"
+        ],
+        "sinks_en": [
+          "Building Mines & Upgrades",
+          "Faction/action costs"
+        ]
+      },
+      {
+        "resource": "지식 & QIC (Knowledge & QIC)",
+        "resource_en": "Knowledge & QIC",
+        "sources": [
+          "연구소·아카데미 수입",
+          "아카데미·경제/과학 트랙·부스터"
+        ],
+        "sources_en": [
+          "Research Labs & Academies",
+          "Science tracks & Boosters"
+        ],
+        "sinks": [
+          "6대 기술 트랙 전진(지식 4)",
+          "항해 거리 +2 부스트 & 가이아 포밍·QIC 액션"
+        ],
+        "sinks_en": [
+          "Tech Track advance (4 Knowledge)",
+          "Range +2 boost, Gaiaforming & QIC actions"
+        ]
+      },
+      {
+        "resource": "3단 파워 & 가이아 구역",
+        "resource_en": "3-Bowl Power & Gaia Area",
+        "sources": [
+          "1→2→3 순환 충전",
+          "상대 인접 건설 시 리치(승점 1 지불당 -1)",
+          "가이아 단계 1그릇 복귀"
+        ],
+        "sources_en": [
+          "Bowl I→II→III cycle",
+          "Adjacent Passive Power Charge",
+          "Gaia Phase return to Bowl I"
+        ],
+        "sinks": [
+          "파워 행동(QIC·삽·지식 등)",
+          "가이아 포머 파견 시 가이아 구역 격리"
+        ],
+        "sinks_en": [
+          "Shared Power Board actions",
+          "Gaiaforming token lockup"
+        ]
+      }
+    ]
+  },
+  "tagline_en": "14 asymmetric space factions terraform modular galaxy sectors and climb 6 Research tracks.",
+  "recipe_version": "2.0.0"
 }

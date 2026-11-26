@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from collections.abc import Iterator
@@ -9,7 +10,6 @@ import psycopg
 from app.graph.base import (
     AnchorMatch,
     GraphRepository,
-    RecommendationResult,
     RetrievedContext,
 )
 from app.graph.embeddings import EmbeddingProvider, LocalFeatureEmbedder, format_pgvector
@@ -82,111 +82,228 @@ class PostgresGraphRepository(GraphRepository):
         finally:
             conn.close()
 
+    def _upsert_bundle_nodes_and_edges(
+        self,
+        cur: psycopg.Cursor[Any],
+        bundle: GameOntologyBundle,
+        existing_hashes: dict[str, str] | None = None,
+    ) -> tuple[int, int]:
+        upserted = 0
+        skipped = 0
+        for node in bundle.nodes:
+            merged_meta = {k: v for k, v in node.metadata.items() if k != "_content_hash"}
+            if node.title_en:
+                merged_meta["title_en"] = node.title_en
+            if node.description_en:
+                merged_meta["description_en"] = node.description_en
+            hash_payload = json.dumps(
+                {
+                    **node.model_dump(mode="json", exclude={"metadata"}),
+                    "metadata": merged_meta,
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            content_hash = hashlib.sha256(hash_payload.encode("utf-8")).hexdigest()[:16]
+            merged_meta["_content_hash"] = content_hash
+
+            if existing_hashes is not None and existing_hashes.get(node.node_id) == content_hash:
+                skipped += 1
+                continue
+
+            emb_text = (
+                f"{node.title} {node.description} {node.title_en or ''} {node.description_en or ''}"
+            )
+            emb_vec = format_pgvector(self.embedder.embed(emb_text))
+            cur.execute(
+                """
+                INSERT INTO public.ontology_nodes (
+                    node_id, node_type, game_id, title, description,
+                    canonical_mechanic_id, player_counts, page_number,
+                    source_url, metadata, embedding
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
+                ON CONFLICT (node_id) DO UPDATE SET
+                    node_type = EXCLUDED.node_type,
+                    game_id = EXCLUDED.game_id,
+                    title = EXCLUDED.title,
+                    description = EXCLUDED.description,
+                    canonical_mechanic_id = EXCLUDED.canonical_mechanic_id,
+                    player_counts = EXCLUDED.player_counts,
+                    page_number = EXCLUDED.page_number,
+                    source_url = EXCLUDED.source_url,
+                    metadata = EXCLUDED.metadata,
+                    embedding = EXCLUDED.embedding;
+                """,
+                (
+                    node.node_id,
+                    node.node_type.value,
+                    node.game_id,
+                    node.title,
+                    node.description,
+                    node.canonical_mechanic_id,
+                    node.player_counts,
+                    node.page_number,
+                    node.source_url,
+                    json.dumps(merged_meta, ensure_ascii=False),
+                    emb_vec,
+                ),
+            )
+            nid = _cypher_escape(node.node_id)
+            gid = _cypher_escape(node.game_id or "")
+            ntype = _cypher_escape(node.node_type.value)
+            cm = _cypher_escape(node.canonical_mechanic_id or "")
+            self._exec_cypher(
+                cur,
+                f"MERGE (n:OntologyNode {{node_id: '{nid}'}}) RETURN n",
+                "n agtype",
+            )
+            self._exec_cypher(
+                cur,
+                f"""
+                MATCH (n:OntologyNode {{node_id: '{nid}'}})
+                SET n.game_id = '{gid}', n.node_type = '{ntype}', n.canonical_id = '{cm}'
+                RETURN n
+                """,
+                "n agtype",
+            )
+            upserted += 1
+
+        for edge in bundle.edges:
+            src = _cypher_escape(edge.source_id)
+            dst = _cypher_escape(edge.target_id)
+            rel = edge.edge_type.value
+            sim = float(edge.similarity if edge.similarity is not None else 0.0)
+            delta = _cypher_escape(edge.delta_note or "")
+            delta_en = _cypher_escape(edge.delta_note_en or "")
+            self._exec_cypher(
+                cur,
+                f"""
+                MERGE (a:OntologyNode {{node_id: '{src}'}})
+                MERGE (b:OntologyNode {{node_id: '{dst}'}})
+                RETURN a, b
+                """,
+                "a agtype, b agtype",
+            )
+            self._exec_cypher(
+                cur,
+                f"""
+                MATCH (a:OntologyNode {{node_id: '{src}'}})
+                      -[r:{rel}]->(b:OntologyNode {{node_id: '{dst}'}})
+                DELETE r
+                """,
+                "r agtype",
+            )
+            self._exec_cypher(
+                cur,
+                f"""
+                MATCH (a:OntologyNode {{node_id: '{src}'}}),
+                      (b:OntologyNode {{node_id: '{dst}'}})
+                CREATE (a)-[r:{rel} {{
+                    similarity: {sim},
+                    delta_note: '{delta}',
+                    delta_note_en: '{delta_en}'
+                }}]->(b)
+                RETURN r
+                """,
+                "r agtype",
+            )
+        return upserted, skipped
+
     def load_bundle(self, bundle: GameOntologyBundle) -> None:
         with self._connection() as conn, conn.cursor() as cur:
-            for node in bundle.nodes:
-                merged_meta = dict(node.metadata)
-                if node.title_en:
-                    merged_meta["title_en"] = node.title_en
-                if node.description_en:
-                    merged_meta["description_en"] = node.description_en
-                emb_text = (
-                    f"{node.title} {node.description} "
-                    f"{node.title_en or ''} {node.description_en or ''}"
+            self._upsert_bundle_nodes_and_edges(cur, bundle, existing_hashes=None)
+
+    def sync_bundle(self, bundle: GameOntologyBundle) -> dict[str, int]:
+        """Diff-sync a game's ontology bundle: prune orphans, upsert changed, clear stale cache."""
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT node_id, metadata->>'_content_hash'
+                FROM public.ontology_nodes
+                WHERE game_id = %s;
+                """,
+                (bundle.game_id,),
+            )
+            existing_hashes = {str(row[0]): str(row[1]) if row[1] else "" for row in cur.fetchall()}
+            incoming_ids = {node.node_id for node in bundle.nodes}
+            orphan_ids = sorted(set(existing_hashes) - incoming_ids)
+
+            for oid in orphan_ids:
+                escaped = _cypher_escape(oid)
+                self._exec_cypher(
+                    cur,
+                    f"MATCH (n:OntologyNode {{node_id: '{escaped}'}}) DETACH DELETE n",
+                    "n agtype",
                 )
-                emb_vec = format_pgvector(self.embedder.embed(emb_text))
+            if orphan_ids:
                 cur.execute(
-                    """
-                    INSERT INTO public.ontology_nodes (
-                        node_id, node_type, game_id, title, description,
-                        canonical_mechanic_id, player_counts, page_number,
-                        source_url, metadata, embedding
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
-                    ON CONFLICT (node_id) DO UPDATE SET
-                        node_type = EXCLUDED.node_type,
-                        game_id = EXCLUDED.game_id,
-                        title = EXCLUDED.title,
-                        description = EXCLUDED.description,
-                        canonical_mechanic_id = EXCLUDED.canonical_mechanic_id,
-                        player_counts = EXCLUDED.player_counts,
-                        page_number = EXCLUDED.page_number,
-                        source_url = EXCLUDED.source_url,
-                        metadata = EXCLUDED.metadata,
-                        embedding = EXCLUDED.embedding;
-                    """,
-                    (
-                        node.node_id,
-                        node.node_type.value,
-                        node.game_id,
-                        node.title,
-                        node.description,
-                        node.canonical_mechanic_id,
-                        node.player_counts,
-                        node.page_number,
-                        node.source_url,
-                        json.dumps(merged_meta, ensure_ascii=False),
-                        emb_vec,
-                    ),
-                )
-                nid = _cypher_escape(node.node_id)
-                gid = _cypher_escape(node.game_id or "")
-                ntype = _cypher_escape(node.node_type.value)
-                cm = _cypher_escape(node.canonical_mechanic_id or "")
-                self._exec_cypher(
-                    cur,
-                    f"MERGE (n:OntologyNode {{node_id: '{nid}'}}) RETURN n",
-                    "n agtype",
-                )
-                self._exec_cypher(
-                    cur,
-                    f"""
-                    MATCH (n:OntologyNode {{node_id: '{nid}'}})
-                    SET n.game_id = '{gid}', n.node_type = '{ntype}', n.canonical_id = '{cm}'
-                    RETURN n
-                    """,
-                    "n agtype",
+                    "DELETE FROM public.ontology_nodes WHERE node_id = ANY(%s);",
+                    (orphan_ids,),
                 )
 
-            for edge in bundle.edges:
-                src = _cypher_escape(edge.source_id)
-                dst = _cypher_escape(edge.target_id)
-                rel = edge.edge_type.value
-                sim = float(edge.similarity if edge.similarity is not None else 0.0)
-                delta = _cypher_escape(edge.delta_note or "")
-                delta_en = _cypher_escape(edge.delta_note_en or "")
-                self._exec_cypher(
-                    cur,
-                    f"""
-                    MERGE (a:OntologyNode {{node_id: '{src}'}})
-                    MERGE (b:OntologyNode {{node_id: '{dst}'}})
-                    RETURN a, b
-                    """,
-                    "a agtype, b agtype",
+            escaped_gid = _cypher_escape(bundle.game_id)
+            self._exec_cypher(
+                cur,
+                f"""
+                MATCH (a:OntologyNode {{game_id: '{escaped_gid}'}})-[r]->()
+                DELETE r
+                """,
+                "r agtype",
+            )
+
+            upserted, skipped = self._upsert_bundle_nodes_and_edges(
+                cur, bundle, existing_hashes=existing_hashes
+            )
+            if upserted > 0 or orphan_ids:
+                cur.execute(
+                    "DELETE FROM public.semantic_cache WHERE game_id = %s;",
+                    (bundle.game_id,),
                 )
-                self._exec_cypher(
-                    cur,
-                    f"""
-                    MATCH (a:OntologyNode {{node_id: '{src}'}})
-                          -[r:{rel}]->(b:OntologyNode {{node_id: '{dst}'}})
-                    DELETE r
-                    """,
-                    "r agtype",
-                )
-                self._exec_cypher(
-                    cur,
-                    f"""
-                    MATCH (a:OntologyNode {{node_id: '{src}'}}),
-                          (b:OntologyNode {{node_id: '{dst}'}})
-                    CREATE (a)-[r:{rel} {{
-                        similarity: {sim},
-                        delta_note: '{delta}',
-                        delta_note_en: '{delta_en}'
-                    }}]->(b)
-                    RETURN r
-                    """,
-                    "r agtype",
-                )
+
+            return {
+                "upserted_nodes": upserted,
+                "skipped_unchanged": skipped,
+                "deleted_nodes": len(orphan_ids),
+                "upserted_edges": len(bundle.edges),
+            }
+
+    def delete_game(self, game_id: str) -> dict[str, int]:
+        """Delete all ontology rows, AGE graph vertices/edges, and caches for `game_id`."""
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM public.ontology_nodes WHERE game_id = %s;",
+                (game_id,),
+            )
+            node_count_row = cur.fetchone()
+            deleted_nodes = int(node_count_row[0]) if node_count_row else 0
+
+            escaped_gid = _cypher_escape(game_id)
+            edge_rows = self._exec_cypher(
+                cur,
+                f"""
+                MATCH (n:OntologyNode {{game_id: '{escaped_gid}'}})-[r]-()
+                RETURN count(r)
+                """,
+                "c agtype",
+            )
+            deleted_edges = int(str(edge_rows[0][0])) if edge_rows and edge_rows[0][0] else 0
+
+            self._exec_cypher(
+                cur,
+                f"MATCH (n:OntologyNode {{game_id: '{escaped_gid}'}}) DETACH DELETE n",
+                "n agtype",
+            )
+            cur.execute("DELETE FROM public.ontology_nodes WHERE game_id = %s;", (game_id,))
+            cur.execute("DELETE FROM public.semantic_cache WHERE game_id = %s;", (game_id,))
+            deleted_cache = max(0, cur.rowcount)
+            cur.execute("DELETE FROM public.qa_feedback_logs WHERE game_id = %s;", (game_id,))
+
+            return {
+                "deleted_nodes": deleted_nodes,
+                "deleted_edges": deleted_edges,
+                "deleted_cache": deleted_cache,
+            }
 
     def _fetch_nodes_map(
         self,
@@ -491,81 +608,6 @@ class PostgresGraphRepository(GraphRepository):
                     delta_note_en=delta_en,
                 )
         return by_source
-
-    def recommend_games(
-        self,
-        played_game_ids: list[str],
-        candidate_game_ids: list[str] | None = None,
-        limit: int = 3,
-    ) -> list[RecommendationResult]:
-        if not played_game_ids:
-            return []
-        with self._connection() as conn, conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT DISTINCT canonical_mechanic_id
-                FROM public.ontology_nodes
-                WHERE game_id = ANY(%s) AND canonical_mechanic_id IS NOT NULL;
-                """,
-                (played_game_ids,),
-            )
-            played_mechs = {r[0] for r in cur.fetchall()}
-            if not played_mechs:
-                return []
-
-            cur.execute(
-                """
-                SELECT game_id, ARRAY_AGG(DISTINCT canonical_mechanic_id)
-                FROM public.ontology_nodes
-                WHERE game_id IS NOT NULL
-                  AND game_id <> ALL(%s)
-                  AND canonical_mechanic_id IS NOT NULL
-                GROUP BY game_id;
-                """,
-                (played_game_ids,),
-            )
-            rows_by_game = cur.fetchall()
-            cur.execute(
-                """
-                SELECT node_id, title, metadata
-                FROM public.ontology_nodes
-                WHERE node_type = 'CanonicalMechanic';
-                """
-            )
-            cm_rows = cur.fetchall()
-            cm_titles: dict[str, str] = {r[0]: r[1] for r in cm_rows}
-            cm_titles_en: dict[str, str] = {
-                r[0]: str((r[2] or {}).get("title_en") or r[1]) for r in cm_rows
-            }
-
-            results: list[RecommendationResult] = []
-            for cand_game_id, cand_mechs in rows_by_game:
-                if candidate_game_ids is not None and cand_game_id not in candidate_game_ids:
-                    continue
-                cand_set = set(cand_mechs or [])
-                shared = sorted(played_mechs & cand_set)
-                if not shared:
-                    continue
-                score = round(len(shared) / max(1, len(played_mechs | cand_set)), 3)
-                shared_titles = [cm_titles.get(mid, mid) for mid in shared]
-                shared_titles_en = [cm_titles_en.get(mid, mid) for mid in shared]
-                results.append(
-                    RecommendationResult(
-                        game_id=cand_game_id,
-                        score=score,
-                        shared_canonical_mechanics=shared,
-                        reason_ko=(
-                            "기존에 플레이하신 게임과 공통 핵심 메커니즘"
-                            f"({', '.join(shared_titles)})을 공유합니다."
-                        ),
-                        reason_en=(
-                            f"Shares core mechanics ({', '.join(shared_titles_en)}) "
-                            "with games you have played."
-                        ),
-                    )
-                )
-        results.sort(key=lambda r: r.score, reverse=True)
-        return results[:limit]
 
     def record_feedback(
         self,

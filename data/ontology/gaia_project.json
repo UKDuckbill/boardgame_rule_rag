@@ -9,7 +9,9 @@
       "title_en": "2-Player 7-Sector Space Map & 5 Boosters",
       "description": "2인 게임에서는 1~7번 우주 섹터만 사용하고 8~10번 섹터는 제거합니다.",
       "description_en": "In 2-player games, use only Space Sectors 1-7 and remove Sectors 8-10.",
-      "player_counts": [2],
+      "player_counts": [
+        2
+      ],
       "page_number": 4
     },
     {
@@ -20,7 +22,10 @@
       "title_en": "3-4P 10-Sector Map & Snake Mine Setup",
       "description": "3~4인 게임에서는 1~10번 우주 섹터 전체와 인원수+3장의 부스터를 사용합니다.",
       "description_en": "In 3-4P games, use all 10 Sectors, players+3 Round Boosters, and snake-draft initial Mines.",
-      "player_counts": [3, 4],
+      "player_counts": [
+        3,
+        4
+      ],
       "page_number": 4
     },
     {
@@ -93,7 +98,9 @@
       "game_id": "gaia_project",
       "title": "가이아 프로젝트 룰북 p.4 2인/3~4인 지도 구성",
       "description": "2인은 7개 섹터(1~7), 3~4인은 10개 섹터(1~10)를 배치합니다.",
-      "page_number": 4
+      "page_number": 4,
+      "title_en": "Gaia Project Rulebook p.4 Map Sector Setup",
+      "description_en": "Arrange 7 space sectors (1-7) in 2P games or all 10 sectors (1-10) in 3-4P games."
     },
     {
       "node_id": "gp:chunk:p10",
@@ -101,7 +108,9 @@
       "game_id": "gaia_project",
       "title": "가이아 프로젝트 룰북 p.10 가이아 단계",
       "description": "가이아 구역의 파워는 1번 그릇으로 복귀(테라너스 예외: 2번 그릇)하며 가이아 포머 행성이 녹색 행성이 됩니다.",
-      "page_number": 10
+      "page_number": 10,
+      "title_en": "Gaia Project Rulebook p.10 Gaia Phase",
+      "description_en": "Gaia area tokens return to Bowl I (Terrans: Bowl II) and Gaiaformed Transdim planets convert to Gaia planets."
     },
     {
       "node_id": "gp:chunk:p12",
@@ -109,26 +118,69 @@
       "game_id": "gaia_project",
       "title": "가이아 프로젝트 룰북 p.11~12 항해 & 연방",
       "description": "QIC 1개로 항해 거리 +2(중복 사용 가능, p.11), 파워 합 7 이상 연결 시 연방 타일을 획득합니다(p.12).",
-      "page_number": 11
+      "page_number": 11,
+      "title_en": "Gaia Project Rulebook p.11-12 Range & Federations",
+      "description_en": "1 QIC adds +2 Navigation range (stackable, p.11); connect Power 7+ structures to gain a Federation (p.12)."
     }
   ],
   "edges": [
-    { "source_id": "gp:exc:terrans_gaia_bowl2", "target_id": "gp:mech:gaia_forming", "edge_type": "OVERRIDES" },
-    { "source_id": "gp:exc:terrans_gaia_bowl2", "target_id": "gp:chunk:p10", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:ruling:qic_navigation_range", "target_id": "gp:mech:power_bowls", "edge_type": "CLARIFIES" },
-    { "source_id": "gp:ruling:qic_navigation_range", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:mech:gaia_forming", "target_id": "gp:mech:power_bowls", "edge_type": "DEPENDS_ON" },
-    { "source_id": "gp:setup:map_2p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:setup:map_34p", "target_id": "gp:chunk:p4", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:mech:gaia_forming", "target_id": "gp:chunk:p10", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:mech:power_bowls", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
-    { "source_id": "gp:mech:federation", "target_id": "gp:chunk:p12", "edge_type": "GROUNDED_IN" },
+    {
+      "source_id": "gp:exc:terrans_gaia_bowl2",
+      "target_id": "gp:mech:gaia_forming",
+      "edge_type": "OVERRIDES"
+    },
+    {
+      "source_id": "gp:exc:terrans_gaia_bowl2",
+      "target_id": "gp:chunk:p10",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:ruling:qic_navigation_range",
+      "target_id": "gp:mech:power_bowls",
+      "edge_type": "CLARIFIES"
+    },
+    {
+      "source_id": "gp:ruling:qic_navigation_range",
+      "target_id": "gp:chunk:p12",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:mech:gaia_forming",
+      "target_id": "gp:mech:power_bowls",
+      "edge_type": "DEPENDS_ON"
+    },
+    {
+      "source_id": "gp:setup:map_2p",
+      "target_id": "gp:chunk:p4",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:setup:map_34p",
+      "target_id": "gp:chunk:p4",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:mech:gaia_forming",
+      "target_id": "gp:chunk:p10",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:mech:power_bowls",
+      "target_id": "gp:chunk:p12",
+      "edge_type": "GROUNDED_IN"
+    },
+    {
+      "source_id": "gp:mech:federation",
+      "target_id": "gp:chunk:p12",
+      "edge_type": "GROUNDED_IN"
+    },
     {
       "source_id": "gp:mech:power_bowls",
       "target_id": "aoi:mech:power_bowls",
       "edge_type": "SIMILAR_TO",
       "similarity": 0.91,
-      "delta_note": "혁신의 시대의 3단 파워 그릇과 동일하지만, 가이아 프로젝트는 가이아 포밍 전용 4번째 구역과 위성 소모 연방·우주 거리(QIC) 시스템이 추가됩니다."
+      "delta_note": "혁신의 시대의 3단 파워 그릇과 동일하지만, 가이아 프로젝트는 가이아 포밍 전용 4번째 구역과 위성 소모 연방·우주 거리(QIC) 시스템이 추가됩니다.",
+      "delta_note_en": "Matches Age of Innovation's 3-Bowl Power cycle, while adding the 4th Gaia Area for Gaiaforming plus QIC space range and Satellite Federations."
     }
   ]
 }

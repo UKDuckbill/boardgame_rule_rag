@@ -1,0 +1,2 @@
+deploy/windows/*.ps1 text eol=crlf
+deploy/mac/*.sh text eol=lf

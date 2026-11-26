@@ -1,5 +1,8 @@
+import re
+
 from app.ingestion.pdf_parser import ParsedRulebook, ParsedTextChunk
 from app.ingestion.wikidata_etl import WikidataGameMeta
+from app.schemas.graph import GameOntologyBundle, NodeType
 from app.schemas.recipe import (
     CanvasPlacement,
     ChapterId,
@@ -9,6 +12,8 @@ from app.schemas.recipe import (
     NormalizedBBox,
     OfficialPdfInfo,
     OverlayRef,
+    PlayerAidCard,
+    ResourceFlowItem,
     SlideStep,
     TableLayer,
     TableZone,
@@ -47,11 +52,57 @@ _SAFE_SLOTS: tuple[tuple[float, float, float, float], ...] = (
 )
 
 
+_VERSION_NOISE_RE = re.compile(r"(?:\brulebook\b|\brules\b|\bv\d+(?:[._]\d+)*\b)", re.IGNORECASE)
+
+
+def clean_rulebook_title(raw_title: str) -> str:
+    """Normalize uploaded PDF filenames/titles by stripping version noise and extra spaces."""
+    replaced = raw_title.replace("_", " ").replace("-", " ")
+    stripped = _VERSION_NOISE_RE.sub(" ", replaced)
+    collapsed = " ".join(stripped.split())
+    return collapsed or " ".join(replaced.split()) or raw_title
+
+
 def _pick_chunk(parsed: ParsedRulebook, chapter_id: ChapterId) -> ParsedTextChunk | None:
-    for chunk in parsed.text_chunks:
+    non_toc = [c for c in parsed.text_chunks if not c.is_toc]
+    pool = non_toc or parsed.text_chunks
+    for chunk in pool:
+        if chunk.chapter_hint == chapter_id and len(chunk.text) >= 40:
+            return chunk
+    for chunk in pool:
         if chunk.chapter_hint == chapter_id:
             return chunk
-    return parsed.text_chunks[0] if parsed.text_chunks else None
+    for chunk in pool:
+        if len(chunk.text) >= 40:
+            return chunk
+    return pool[0] if pool else None
+
+
+def _pick_linked_nodes(
+    bundle: GameOntologyBundle | None,
+    page_number: int | None,
+    chapter_id: ChapterId,
+) -> list[str]:
+    if bundle is None or not bundle.nodes:
+        return []
+    preferred = [
+        n.node_id
+        for n in bundle.nodes
+        if not n.metadata.get("is_toc")
+        and n.node_type in {NodeType.RULE_CHUNK, NodeType.EXCEPTION_RULE, NodeType.SETUP_STEP}
+        and (
+            n.metadata.get("chapter_hint") == chapter_id.value
+            or (page_number is not None and n.page_number == page_number)
+        )
+    ]
+    if preferred:
+        return preferred[:2]
+    fallback = [
+        n.node_id
+        for n in bundle.nodes
+        if not n.metadata.get("is_toc") and n.node_type == NodeType.RULE_CHUNK
+    ]
+    return fallback[:1]
 
 
 def build_draft_recipe(
@@ -62,13 +113,15 @@ def build_draft_recipe(
     wikidata_meta: WikidataGameMeta | None = None,
     bgg_id: int = 0,
     supported_player_counts: list[int] | None = None,
+    bundle: GameOntologyBundle | None = None,
 ) -> GameRecipe:
     """Build a schema-valid 6-chapter draft GameRecipe ready for HITL calibration."""
     prefix = game_id[:3]
     slug = game_id.replace("_", "-")
     counts = supported_player_counts or [2, 3, 4]
+    cleaned_en = clean_rulebook_title(title_en)
     title_ko = (
-        wikidata_meta.label if wikidata_meta and wikidata_meta.label else title_en
+        wikidata_meta.label if wikidata_meta and wikidata_meta.label else cleaned_en
     ) or game_id
     year_note = (
         f" ({wikidata_meta.publication_year})"
@@ -87,7 +140,7 @@ def build_draft_recipe(
             OverlayRef(
                 ref_id=f"{prefix}_draft_ref_{idx + 1}",
                 component_id=f"{prefix}:comp:draft_{idx + 1}",
-                label=f"추출 도표 #{idx + 1} (p.{bbox.page_index + 1})",
+                label=f"도표 #{idx + 1} (p.{bbox.page_index + 1})",
                 source_bbox=bbox,
                 placement=CanvasPlacement(
                     x=px,
@@ -110,15 +163,26 @@ def build_draft_recipe(
             )
         )
 
+    reusable_ref = overlay_refs_for_setup[0] if overlay_refs_for_setup else None
+
     chapters: list[ChapterSlide] = []
-    for ch_id, ch_title, ch_summary in _CHAPTER_DEFAULTS:
+    for ch_idx, (ch_id, ch_title, ch_summary) in enumerate(_CHAPTER_DEFAULTS):
         sample = _pick_chunk(parsed, ch_id)
+        sample_page = sample.page_number if sample is not None else 1
         dense_text = (
-            f"[{ch_title} 초안] {sample.text[:140]}"
+            f"[{ch_title} 초안] {sample.text[:160]}"
             if sample is not None
             else f"[{ch_title} 초안] 룰북 원문을 요약해 한국어 상세 자막으로 보완하세요."
         )
         concise_text = dense_text[:80]
+        linked_ids = _pick_linked_nodes(bundle, sample_page, ch_id)
+        # Guarantee >=1 overlay_ref on every chapter by reusing locked ref_ids safely
+        chapter_ref = (
+            overlay_refs_for_setup[ch_idx % len(overlay_refs_for_setup)]
+            if overlay_refs_for_setup
+            else reusable_ref
+        )
+        step_refs = [chapter_ref] if chapter_ref is not None else []
         if ch_id == ChapterId.SETUP:
             steps = [
                 SlideStep(
@@ -126,9 +190,9 @@ def build_draft_recipe(
                     title="1) 공용 보드 & 타일 세팅 (인원별 차이 분기)",
                     subtitle_dense=dense_text,
                     subtitle_concise=concise_text,
-                    linked_node_ids=[],
+                    linked_node_ids=linked_ids,
                     overlay_refs=overlay_refs_for_setup,
-                    rulebook_page=sample.page_number if sample is not None else 1,
+                    rulebook_page=sample_page,
                 ),
                 SlideStep(
                     step_id=f"{prefix}_draft_setup_personal",
@@ -138,9 +202,9 @@ def build_draft_recipe(
                         "이 공통 스텝에 정리하세요."
                     ),
                     subtitle_concise="공통: 개인 보드 배치 및 시작 자원·기물 수령.",
-                    linked_node_ids=[],
+                    linked_node_ids=linked_ids,
                     overlay_refs=[],
-                    rulebook_page=sample.page_number if sample is not None else 1,
+                    rulebook_page=sample_page,
                 ),
             ]
         else:
@@ -150,9 +214,9 @@ def build_draft_recipe(
                     title=f"{ch_title} (초안)",
                     subtitle_dense=dense_text,
                     subtitle_concise=concise_text,
-                    linked_node_ids=[],
-                    overlay_refs=[],
-                    rulebook_page=sample.page_number if sample is not None else 1,
+                    linked_node_ids=linked_ids,
+                    overlay_refs=step_refs,
+                    rulebook_page=sample_page,
                 )
             ]
         chapters.append(
@@ -168,7 +232,7 @@ def build_draft_recipe(
         game_id=game_id,
         slug=slug,
         title_ko=title_ko,
-        title_en=title_en,
+        title_en=cleaned_en,
         bgg_id=bgg_id,
         wikidata_qid=wikidata_meta.wikidata_qid if wikidata_meta else None,
         supported_player_counts=counts,
@@ -178,8 +242,39 @@ def build_draft_recipe(
         official_pdf=OfficialPdfInfo(
             publisher="TBD",
             language="en",
+            total_pages=parsed.total_pages,
             notes="오프라인 인제스션 초안. HITL 에디터에서 좌표와 한국어 자막을 검수하세요.",
         ),
         chapters=chapters,
+        player_aid=PlayerAidCard(
+            turn_checklist=[
+                "1단계: 이번 라운드/턴 수입 및 상태 확인",
+                "2단계: 핵심 행동 중 1개 선택 실행 (또는 패스)",
+                "3단계: 보유 한도 확인 및 라운드 정리",
+            ],
+            turn_checklist_en=[
+                "Step 1: Collect round income and check turn order",
+                "Step 2: Perform one core action (or pass)",
+                "Step 3: Check hand/storage limits and clean up",
+            ],
+            goal_and_scoring=(
+                "룰북 종료 조건 달성 후 주요 트랙·세트·잔여 자원 점수를 합산해 "
+                "최다 승점을 획득하세요."
+            ),
+            goal_and_scoring_en=(
+                "Trigger the end-game condition and score the most VP across tracks, "
+                "sets, and leftover resources."
+            ),
+            resource_economy=[
+                ResourceFlowItem(
+                    resource="핵심 자원 (초안)",
+                    resource_en="Key Resource (Draft)",
+                    sources=["시작 세팅", "라운드 수입"],
+                    sources_en=["Starting setup", "Round income"],
+                    sinks=["카드/타일 구매", "건물 건설"],
+                    sinks_en=["Card/tile purchase", "Building construction"],
+                )
+            ],
+        ),
         recipe_version="0.1.0-draft",
     )

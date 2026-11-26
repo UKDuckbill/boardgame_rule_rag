@@ -68,7 +68,7 @@ export function TabletopStage({
     setCamera(resolveStepCamera(activeStep, scene));
   }, [activeStep, scene]);
 
-  const { pdfDoc, renderPageToCanvas } = pdfController;
+  const { pdfDoc, getOrRenderCrop } = pdfController;
 
   const focusableBoards = useMemo(
     () =>
@@ -101,16 +101,20 @@ export function TabletopStage({
 
     let cancelled = false;
     const drawTable = async () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      const targetCtx = canvas.getContext("2d");
+      if (!targetCtx) return;
 
       const logicalW = TABLETOP_LOGICAL_WIDTH;
       const logicalH = TABLETOP_LOGICAL_HEIGHT;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (canvas.width !== logicalW * dpr || canvas.height !== logicalH * dpr) {
-        canvas.width = logicalW * dpr;
-        canvas.height = logicalH * dpr;
-      }
+
+      // Render into an offscreen buffer first so cancelled async crop fetches
+      // never paint stale fallback rects onto the visible tabletop canvas.
+      const bufferCanvas = document.createElement("canvas");
+      bufferCanvas.width = logicalW * dpr;
+      bufferCanvas.height = logicalH * dpr;
+      const ctx = bufferCanvas.getContext("2d");
+      if (!ctx) return;
 
       // Base background
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -135,7 +139,7 @@ export function TabletopStage({
       ctx.lineWidth = 2 / camera.zoom;
       ctx.stroke();
 
-      // Center Shared Play Zone ring
+      // Center Shared Play Zone ring (clean boundary, no text watermark)
       ctx.save();
       ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
       ctx.lineWidth = 1.5 / camera.zoom;
@@ -143,9 +147,6 @@ export function TabletopStage({
       ctx.beginPath();
       ctx.roundRect(156, 130, 648, 286, 18);
       ctx.stroke();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.fillText("SHARED TABLE ZONE", 170, 148);
       ctx.restore();
 
       // Render PDF at DPR/viewport-aware resolution (capped <= 2.0 on mobile viewports)
@@ -189,22 +190,19 @@ export function TabletopStage({
         let drewSprite = false;
         if (pdfDoc && subCrops) {
           const loadedSprites: Array<{
-            pageCanvas: HTMLCanvasElement;
-            sx: number;
-            sy: number;
+            spriteCanvas: HTMLCanvasElement;
             sw: number;
             sh: number;
             blendMode: "normal" | "multiply";
           }> = [];
           for (const bb of subCrops) {
-            const pageCanvas = await renderPageToCanvas(bb.page_index, pdfScale);
-            if (!pageCanvas || cancelled) continue;
+            const spriteCanvas = await getOrRenderCrop(bb, pdfScale);
+            if (cancelled) return;
+            if (!spriteCanvas) continue;
             loadedSprites.push({
-              pageCanvas,
-              sx: bb.x * pageCanvas.width,
-              sy: bb.y * pageCanvas.height,
-              sw: Math.max(8, bb.w * pageCanvas.width),
-              sh: Math.max(8, bb.h * pageCanvas.height),
+              spriteCanvas,
+              sw: Math.max(8, spriteCanvas.width),
+              sh: Math.max(8, spriteCanvas.height),
               blendMode: bb.blend_mode,
             });
           }
@@ -216,8 +214,8 @@ export function TabletopStage({
               boxH,
               loadedSprites,
               item.ref.sub_crop_cols,
-              5,
-              5,
+              3,
+              4,
             );
             for (const cell of cells) {
               const sp = loadedSprites[cell.index];
@@ -237,11 +235,11 @@ export function TabletopStage({
                 ctx.globalCompositeOperation = "multiply";
               }
               ctx.drawImage(
-                sp.pageCanvas,
-                sp.sx,
-                sp.sy,
-                sp.sw,
-                sp.sh,
+                sp.spriteCanvas,
+                0,
+                0,
+                sp.spriteCanvas.width,
+                sp.spriteCanvas.height,
                 cell.dx,
                 cell.dy,
                 cell.dw,
@@ -261,14 +259,13 @@ export function TabletopStage({
             drewSprite = true;
           }
         } else if (pdfDoc) {
-          const pageCanvas = await renderPageToCanvas(item.ref.source_bbox.page_index, pdfScale);
-          if (pageCanvas && !cancelled) {
-            const sx = item.ref.source_bbox.x * pageCanvas.width;
-            const sy = item.ref.source_bbox.y * pageCanvas.height;
-            const sw = Math.max(12, item.ref.source_bbox.w * pageCanvas.width);
-            const sh = Math.max(12, item.ref.source_bbox.h * pageCanvas.height);
+          const spriteCanvas = await getOrRenderCrop(item.ref.source_bbox, pdfScale);
+          if (cancelled) return;
+          if (spriteCanvas) {
+            const sw = Math.max(12, spriteCanvas.width);
+            const sh = Math.max(12, spriteCanvas.height);
 
-            const padding = isBoard ? 8 : 10;
+            const padding = 4;
             const fit = Math.max(
               0.01,
               Math.min(Math.max(4, boxW - padding) / sw, Math.max(4, boxH - padding) / sh),
@@ -285,14 +282,17 @@ export function TabletopStage({
               ctx.globalAlpha = isBoard ? 0.96 : 0.88;
             }
             if (item.ref.source_bbox.blend_mode === "multiply") {
+              ctx.fillStyle = "#f8fafc";
+              ctx.fillRect(drawX, drawY, dw, dh);
               ctx.globalCompositeOperation = "multiply";
             }
-            ctx.drawImage(pageCanvas, sx, sy, sw, sh, drawX, drawY, dw, dh);
+            ctx.drawImage(spriteCanvas, 0, 0, spriteCanvas.width, spriteCanvas.height, drawX, drawY, dw, dh);
             ctx.restore();
             drewSprite = true;
           }
         }
 
+        if (cancelled) return;
         if (!drewSprite) {
           ctx.save();
           if (isDimmed) ctx.globalAlpha = 0.36;
@@ -365,33 +365,6 @@ export function TabletopStage({
           ctx.roundRect(dx, dy, boxW, boxH, 14);
           ctx.stroke();
         }
-
-        const showLabelPill =
-          item.label.trim().length > 0 && (!item.seatNumber || item.seatNumber === 1);
-        if (showLabelPill) {
-          const labelW = Math.min(Math.max(boxW, 96), Math.max(96, item.label.length * 10.5 + 20));
-          const labelX = isBoard ? dx + 8 : cx - labelW / 2;
-          const labelY = isBoard ? dy + 8 : dy + boxH + 4;
-          ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
-          ctx.beginPath();
-          ctx.roundRect(labelX, labelY, labelW, 24, 6);
-          ctx.fill();
-          ctx.fillStyle = isFocused ? "#7dd3fc" : item.isCurrentStep ? "#fde68a" : "#e2e8f0";
-          ctx.font = "700 13px system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(item.label.slice(0, 18), labelX + labelW / 2, labelY + 16);
-        }
-
-        if (item.countBadge) {
-          ctx.fillStyle = item.isCurrentStep ? "#f59e0b" : "#334155";
-          ctx.beginPath();
-          ctx.roundRect(dx + boxW - 58, dy - 11, 62, 22, 999);
-          ctx.fill();
-          ctx.fillStyle = item.isCurrentStep ? "#020617" : "#f8fafc";
-          ctx.font = "700 11px system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(item.countBadge, dx + boxW - 27, dy + 4);
-        }
         ctx.restore();
       }
 
@@ -453,29 +426,24 @@ export function TabletopStage({
         );
         ctx.closePath();
         ctx.fill();
-
-        const mx = (fx + tx) / 2;
-        const my = (fy + ty) / 2;
-        ctx.font = "600 11px system-ui, sans-serif";
-        const tw = ctx.measureText(arrow.label).width + 14;
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-        ctx.beginPath();
-        ctx.roundRect(mx - tw / 2, my - 12, tw, 22, 6);
-        ctx.fill();
-        ctx.fillStyle = "#7dd3fc";
-        ctx.textAlign = "center";
-        ctx.fillText(arrow.label, mx, my + 3);
         ctx.restore();
       }
 
       ctx.restore();
+      if (cancelled) return;
+      if (canvas.width !== logicalW * dpr || canvas.height !== logicalH * dpr) {
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+      }
+      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+      targetCtx.drawImage(bufferCanvas, 0, 0);
     };
 
     void drawTable();
     return () => {
       cancelled = true;
     };
-  }, [viewMode, scene, camera, pdfDoc, renderPageToCanvas, locale]);
+  }, [viewMode, scene, camera, pdfDoc, getOrRenderCrop, locale]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     dragRef.current = {
@@ -688,67 +656,6 @@ export function TabletopStage({
               ) : null}
             </div>
           </div>
-
-          {scene.items.length > 0 ? (
-            <section
-              aria-label="배치된 기물 목록 및 선택 정보"
-              className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
-            >
-              {selectedItem ? (
-                <div
-                  aria-live="polite"
-                  className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-slate-950/80 px-3 py-2 text-xs"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-semibold text-sky-300">{selectedItem.label}</span>
-                    <span className="mx-1.5 text-slate-600">·</span>
-                    <span className="text-slate-300">{selectedItem.stepTitle}</span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
-                    {selectedItem.countBadge ? (
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-200">
-                        {selectedItem.countBadge}
-                      </span>
-                    ) : null}
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
-                      {selectedItem.layer} · {selectedItem.zone}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="list"
-                aria-label={isEn ? "Placed tabletop components" : "테이블 위 기물 목록"}
-              >
-                {listedItems.map((item) => {
-                  const isSelected = camera.focusedItemId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setCamera(isSelected ? DEFAULT_CAMERA : focusOnItem(item))}
-                      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-xs transition ${
-                        isSelected
-                          ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                          : item.isCurrentStep
-                            ? "border-amber-500/40 bg-amber-500/10 text-amber-100 hover:border-amber-400"
-                            : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600"
-                      }`}
-                    >
-                      <span className="truncate font-medium">{item.label}</span>
-                      {item.countBadge ? (
-                        <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
-                          {item.countBadge}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
         </>
       ) : (
         <PdfCanvasOverlay
@@ -760,6 +667,107 @@ export function TabletopStage({
           pdfController={pdfController}
         />
       )}
+
+      {viewMode === "tabletop" && scene.items.length > 0 ? (
+        <section
+          aria-label="배치된 기물 목록 및 선택 정보"
+          className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+        >
+          {selectedItem ? (
+            <div
+              aria-live="polite"
+              className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-slate-950/80 px-3 py-2 text-xs"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="font-semibold text-sky-300">{selectedItem.label}</span>
+                <span className="mx-1.5 text-slate-600">·</span>
+                <span className="text-slate-300">{selectedItem.stepTitle}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                {selectedItem.countBadge ? (
+                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-200">
+                    {selectedItem.countBadge}
+                  </span>
+                ) : null}
+                {scene.arrows.map((arrow, idx) => (
+                  <span
+                    key={`${arrow.label}-${idx}`}
+                    className="rounded-full bg-sky-500/20 px-2 py-0.5 font-medium text-sky-200"
+                  >
+                    → {arrow.label}
+                  </span>
+                ))}
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+                  {selectedItem.layer} · {selectedItem.zone}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="list"
+            aria-label={isEn ? "Placed tabletop components" : "테이블 위 기물 목록"}
+          >
+            {listedItems.map((item) => {
+              const isSelected = camera.focusedItemId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCamera(isSelected ? DEFAULT_CAMERA : focusOnItem(item))}
+                  className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-xs transition ${
+                    isSelected
+                      ? "border-sky-400 bg-sky-500/20 text-sky-100"
+                      : item.isCurrentStep
+                        ? "border-amber-500/40 bg-amber-500/10 text-amber-100 hover:border-amber-400"
+                        : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600"
+                  }`}
+                >
+                  <span className="truncate font-medium">{item.label}</span>
+                  {item.countBadge ? (
+                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                      {item.countBadge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {viewMode === "rulebook" && (activeStep?.overlay_refs?.length ?? 0) > 0 ? (
+        <section
+          aria-label="배치된 기물 목록 및 선택 정보"
+          className="rounded-xl border border-slate-800 bg-slate-900/70 p-3"
+        >
+          <div className="mb-1.5 text-[11px] font-semibold text-amber-300">
+            {isEn ? "Cropped Component Captions" : "크롭된 기물 자막 캡션"}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(activeStep?.overlay_refs ?? []).map((ref) => {
+              const label = pickText(ref.label, ref.label_en, locale);
+              const qty = ref.fallback_icon.quantity_label
+                ? pickText(ref.fallback_icon.quantity_label, ref.fallback_icon.quantity_label_en, locale)
+                : null;
+              return (
+                <span
+                  key={ref.ref_id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-slate-950/80 px-2.5 py-1 text-xs text-slate-200"
+                >
+                  <span className="font-medium">{label}</span>
+                  {qty ? (
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                      {qty}
+                    </span>
+                  ) : null}
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

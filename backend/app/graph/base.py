@@ -23,17 +23,6 @@ class AnchorMatch:
 
 
 @dataclass
-class RecommendationResult:
-    """Explainable game recommendation backed by shared CanonicalMechanics."""
-
-    game_id: str
-    score: float
-    shared_canonical_mechanics: list[str]
-    reason_ko: str
-    reason_en: str | None = None
-
-
-@dataclass
 class RetrievedContext:
     """Grounded GraphRAG context returned for a specific query."""
 
@@ -50,6 +39,20 @@ class GraphRepository(ABC):
     @abstractmethod
     def load_bundle(self, bundle: GameOntologyBundle) -> None:
         """Load or replace a game's ontology nodes and edges."""
+
+    def sync_bundle(self, bundle: GameOntologyBundle) -> dict[str, int]:
+        """Incrementally sync a game's ontology bundle (upsert changed, remove orphans)."""
+        self.load_bundle(bundle)
+        return {
+            "upserted_nodes": len(bundle.nodes),
+            "skipped_unchanged": 0,
+            "deleted_nodes": 0,
+            "upserted_edges": len(bundle.edges),
+        }
+
+    def delete_game(self, game_id: str) -> dict[str, int]:
+        """Delete all ontology nodes, edges, and caches belonging to `game_id`."""
+        return {"deleted_nodes": 0, "deleted_edges": 0, "deleted_cache": 0}
 
     @abstractmethod
     def get_node(self, node_id: str) -> GraphNode | None:
@@ -76,15 +79,6 @@ class GraphRepository(ABC):
         similarity_threshold: float = 0.72,
     ) -> dict[str, AnchorMatch]:
         """Return the highest-priority SIMILAR_TO AnchorMatch per source node_id."""
-
-    @abstractmethod
-    def recommend_games(
-        self,
-        played_game_ids: list[str],
-        candidate_game_ids: list[str] | None = None,
-        limit: int = 3,
-    ) -> list[RecommendationResult]:
-        """Recommend games sharing CanonicalMechanic implementations."""
 
     def record_feedback(
         self,

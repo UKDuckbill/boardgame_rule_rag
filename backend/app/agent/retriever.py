@@ -1,5 +1,5 @@
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from app.core.compliance import build_ai_disclosure
 from app.graph.base import AnchorMatch, GraphRepository, RetrievedContext
@@ -12,6 +12,7 @@ from app.schemas.qa import (
     QueryPayload,
     StructuredAnswer,
 )
+from app.schemas.recipe import GlossaryTerm
 
 _Q_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
 
@@ -91,7 +92,24 @@ def _scope_tag(node: GraphNode, kind_label: str, locale: Locale = "ko") -> str:
     return f"[{kind_label}]"
 
 
-def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | None:
+def _build_contextual_question(query: QueryPayload) -> tuple[str, str]:
+    """Combine current question with recent user-turn topics for multi-turn follow-ups."""
+    prior_user_turns = [
+        turn.content.strip()
+        for turn in query.recent_history
+        if turn.role == "user" and turn.content.strip()
+    ][-2:]
+    history_hint = " ".join(prior_user_turns)
+    if not history_hint:
+        return query.question, ""
+    return f"{query.question} {history_hint}".strip(), history_hint
+
+
+def _pick_direct_node(
+    question: str,
+    context: RetrievedContext,
+    history_hint: str = "",
+) -> GraphNode | None:
     candidates = [
         *context.override_exceptions,
         *context.clarifying_rulings,
@@ -101,6 +119,7 @@ def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | N
     if not candidates:
         return None
     q_toks = _q_tokens(question)
+    h_toks = _q_tokens(history_hint) - q_toks if history_hint else set()
     q_nums = set(re.findall(r"\d+", question))
     best: GraphNode | None = None
     best_score = 0
@@ -110,7 +129,7 @@ def _pick_direct_node(question: str, context: RetrievedContext) -> GraphNode | N
         )
         n_toks = _q_tokens(haystack)
         n_nums = set(re.findall(r"\d+", haystack))
-        overlap = len(q_toks & n_toks) * 2 + len(q_nums & n_nums) * 3
+        overlap = len(q_toks & n_toks) * 3 + len(h_toks & n_toks) + len(q_nums & n_nums) * 4
         if overlap > best_score:
             best_score = overlap
             best = node
@@ -128,6 +147,7 @@ class LocalGraphRagSynthesizer:
         similarity_threshold: float = 0.72,
         game_titles: Mapping[str, str] | None = None,
         game_titles_en: Mapping[str, str] | None = None,
+        glossary_by_game: Mapping[str, Sequence[GlossaryTerm]] | None = None,
     ) -> None:
         self.graph_repo = graph_repo
         self.similarity_threshold = similarity_threshold
@@ -135,13 +155,42 @@ class LocalGraphRagSynthesizer:
         self.game_titles_en: dict[str, str] = (
             dict(game_titles_en) if game_titles_en is not None else {}
         )
+        self.glossary_by_game: dict[str, list[GlossaryTerm]] = (
+            {gid: list(terms) for gid, terms in glossary_by_game.items()}
+            if glossary_by_game is not None
+            else {}
+        )
+
+    def _expand_glossary_aliases(self, game_id: str, text: str) -> str:
+        """Append canonical ko/en terms when queries use foreign or deprecated aliases."""
+        terms = self.glossary_by_game.get(game_id)
+        if not terms:
+            return text
+        lower = text.lower()
+        expansions: list[str] = []
+        for term in terms:
+            triggers = [
+                term.source_term,
+                term.term_ko,
+                term.term_en,
+                *term.search_aliases,
+                *term.forbidden_terms,
+            ]
+            if any(t and t.lower() in lower for t in triggers):
+                expansions.extend([term.term_ko, term.term_en, term.source_term])
+        if not expansions:
+            return text
+        unique_extra = " ".join(dict.fromkeys(tok for tok in expansions if tok))
+        return f"{text} {unique_extra}".strip()
 
     def retrieve(self, query: QueryPayload) -> RetrievedContext:
+        contextual_question, _ = _build_contextual_question(query)
+        normalized_question = self._expand_glossary_aliases(query.game_id, contextual_question)
         return self.graph_repo.retrieve_context(
             game_id=query.game_id,
             linked_node_ids=query.linked_node_ids,
             player_count=query.player_count,
-            question=query.question,
+            question=normalized_question,
             player_profile=query.player_profile,
             similarity_threshold=self.similarity_threshold,
         )
@@ -156,6 +205,8 @@ class LocalGraphRagSynthesizer:
         title_lookup = (
             self.game_titles_en if locale == "en" and self.game_titles_en else self.game_titles
         )
+        _, history_hint = _build_contextual_question(query)
+        normalized_question = self._expand_glossary_aliases(query.game_id, query.question)
 
         anchor_text: str | None = None
         anchor_game_id: str | None = None
@@ -168,7 +219,7 @@ class LocalGraphRagSynthesizer:
             anchor_similarity = match.similarity
 
         mechanics_parts: list[str] = []
-        lead_node = _pick_direct_node(query.question, context)
+        lead_node = _pick_direct_node(normalized_question, context, history_hint=history_hint)
         exc_label = "Exception" if locale == "en" else "예외 규칙"
         ruling_label = "Official FAQ/Ruling" if locale == "en" else "공식 FAQ/재정"
         summary_word = "Summary" if locale == "en" else "핵심 요약"

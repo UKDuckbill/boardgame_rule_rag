@@ -2,9 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+  computePdfSha256Hex,
+  loadByodPdf,
+  loadCachedCropBlob,
+  saveByodPdf,
+  saveCachedCropBlob,
+} from "@/lib/idb";
+import type { NormalizedBBox } from "@/types/recipe";
+
 export type PdfDocumentProxy = import("pdfjs-dist").PDFDocumentProxy;
 
 const MAX_CACHED_PAGES = 4;
+const MAX_CACHED_CROPS = 64;
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
 export interface LoadFromUrlOptions {
@@ -14,25 +24,54 @@ export interface LoadFromUrlOptions {
 export interface UseByodPdfReturn {
   pdfDoc: PdfDocumentProxy | null;
   pdfName: string | null;
+  pdfSha256: string | null;
   pdfError: string | null;
   numPages: number;
-  loadPdfFile: (file: File) => Promise<void>;
+  loadPdfFile: (file: File, persistForGameId?: string) => Promise<void>;
   loadPdfFromUrl: (
     url: string,
     displayName: string,
     options?: LoadFromUrlOptions,
   ) => Promise<boolean>;
+  loadCachedByodPdfForGame: (gameId: string) => Promise<boolean>;
   clearPdf: () => void;
   renderPageToCanvas: (pageIndex: number, scale?: number) => Promise<HTMLCanvasElement | null>;
+  getOrRenderCrop: (bbox: NormalizedBBox, scale?: number) => Promise<HTMLCanvasElement | null>;
 }
 
-/** Headless hook managing local BYOD PDF loading and LRU offscreen page rendering. */
+function makeCropKey(sha256: string, bbox: NormalizedBBox, scale: number): string {
+  const qScale = Math.round(scale * 4) / 4;
+  return `${sha256}:${bbox.page_index}:${bbox.x.toFixed(4)},${bbox.y.toFixed(4)},${bbox.w.toFixed(4)},${bbox.h.toFixed(4)}@${qScale}`;
+}
+
+async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement | null> {
+  if (typeof document === "undefined") return null;
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(blob);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(bitmap, 0, 0);
+      return canvas;
+    } finally {
+      bitmap.close();
+    }
+  }
+  return null;
+}
+
+/** Headless hook managing local BYOD PDF loading, LRU page rendering, and IndexedDB sprite cache. */
 export function useByodPdf(): UseByodPdfReturn {
   const pageCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const cropCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const inflightRenderRef = useRef<Map<string, Promise<HTMLCanvasElement | null>>>(new Map());
   const docRef = useRef<PdfDocumentProxy | null>(null);
   const [pdfDoc, setPdfDoc] = useState<PdfDocumentProxy | null>(null);
   const [pdfName, setPdfName] = useState<string | null>(null);
+  const [pdfSha256, setPdfSha256] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
   const destroyCurrentDoc = useCallback(() => {
@@ -50,7 +89,7 @@ export function useByodPdf(): UseByodPdfReturn {
   }, [destroyCurrentDoc]);
 
   const loadBytes = useCallback(
-    async (bytes: ArrayBuffer, displayName: string) => {
+    async (bytes: ArrayBuffer, displayName: string, knownSha256?: string) => {
       const workerResp = await fetch("/pdf.worker.min.mjs", {
         method: "HEAD",
         cache: "no-store",
@@ -60,21 +99,25 @@ export function useByodPdf(): UseByodPdfReturn {
           "PDF.js 워커(/pdf.worker.min.mjs)를 불러오지 못했습니다. 도식 모드로 전환합니다.",
         );
       }
+      const sha256 = knownSha256 ?? (await computePdfSha256Hex(bytes));
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-      const loaded = await pdfjs.getDocument({ data: bytes }).promise;
+      const loaded = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
       destroyCurrentDoc();
       docRef.current = loaded;
       pageCacheRef.current.clear();
+      cropCacheRef.current.clear();
       inflightRenderRef.current.clear();
       setPdfDoc(loaded);
       setPdfName(displayName);
+      setPdfSha256(sha256);
+      return sha256;
     },
     [destroyCurrentDoc],
   );
 
   const loadPdfFile = useCallback(
-    async (file: File) => {
+    async (file: File, persistForGameId?: string) => {
       setPdfError(null);
       if (file.size > MAX_PDF_BYTES) {
         setPdfError("PDF 파일 크기는 100MB 이하만 지원합니다.");
@@ -82,13 +125,37 @@ export function useByodPdf(): UseByodPdfReturn {
       }
       try {
         const bytes = await file.arrayBuffer();
-        await loadBytes(bytes, file.name);
+        const sha256 = await loadBytes(bytes, file.name);
+        if (persistForGameId) {
+          void saveByodPdf({
+            gameId: persistForGameId,
+            fileName: file.name,
+            sha256,
+            bytes,
+            savedAt: Date.now(),
+          });
+        }
       } catch (err) {
         setPdfError(
           err instanceof Error
             ? `룰북을 불러오지 못했습니다: ${err.message}`
             : "룰북을 불러오지 못했습니다.",
         );
+      }
+    },
+    [loadBytes],
+  );
+
+  const loadCachedByodPdfForGame = useCallback(
+    async (gameId: string): Promise<boolean> => {
+      const stored = await loadByodPdf(gameId);
+      if (!stored) return false;
+      try {
+        await loadBytes(stored.bytes, stored.fileName, stored.sha256);
+        setPdfError(null);
+        return true;
+      } catch {
+        return false;
       }
     },
     [loadBytes],
@@ -133,9 +200,11 @@ export function useByodPdf(): UseByodPdfReturn {
   const clearPdf = useCallback(() => {
     destroyCurrentDoc();
     pageCacheRef.current.clear();
+    cropCacheRef.current.clear();
     inflightRenderRef.current.clear();
     setPdfDoc(null);
     setPdfName(null);
+    setPdfSha256(null);
     setPdfError(null);
   }, [destroyCurrentDoc]);
 
@@ -185,14 +254,71 @@ export function useByodPdf(): UseByodPdfReturn {
     [pdfDoc],
   );
 
+  const putCropMemory = useCallback((key: string, sprite: HTMLCanvasElement) => {
+    if (cropCacheRef.current.size >= MAX_CACHED_CROPS) {
+      const oldest = cropCacheRef.current.keys().next().value;
+      if (oldest !== undefined) cropCacheRef.current.delete(oldest);
+    }
+    cropCacheRef.current.set(key, sprite);
+  }, []);
+
+  const getOrRenderCrop = useCallback(
+    async (bbox: NormalizedBBox, scale = 1.5): Promise<HTMLCanvasElement | null> => {
+      if (!pdfDoc) return null;
+      const key = pdfSha256 ? makeCropKey(pdfSha256, bbox, scale) : null;
+      if (key) {
+        const memHit = cropCacheRef.current.get(key);
+        if (memHit) return memHit;
+        const idbBlob = await loadCachedCropBlob(key);
+        if (idbBlob) {
+          const decoded = await blobToCanvas(idbBlob);
+          if (decoded) {
+            putCropMemory(key, decoded);
+            return decoded;
+          }
+        }
+      }
+
+      const pageCanvas = await renderPageToCanvas(bbox.page_index, scale);
+      if (!pageCanvas) return null;
+
+      const sx = Math.max(0, Math.floor(bbox.x * pageCanvas.width));
+      const sy = Math.max(0, Math.floor(bbox.y * pageCanvas.height));
+      const sw = Math.max(8, Math.min(pageCanvas.width - sx, Math.ceil(bbox.w * pageCanvas.width)));
+      const sh = Math.max(8, Math.min(pageCanvas.height - sy, Math.ceil(bbox.h * pageCanvas.height)));
+      const sprite = document.createElement("canvas");
+      sprite.width = sw;
+      sprite.height = sh;
+      const sCtx = sprite.getContext("2d");
+      if (!sCtx) return null;
+      sCtx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+      if (key) {
+        putCropMemory(key, sprite);
+        sprite.toBlob(
+          (blob) => {
+            if (blob) void saveCachedCropBlob(key, blob);
+          },
+          "image/webp",
+          0.9,
+        );
+      }
+      return sprite;
+    },
+    [pdfDoc, pdfSha256, putCropMemory, renderPageToCanvas],
+  );
+
   return {
     pdfDoc,
     pdfName,
+    pdfSha256,
     pdfError,
     numPages: pdfDoc?.numPages ?? 0,
     loadPdfFile,
     loadPdfFromUrl,
+    loadCachedByodPdfForGame,
     clearPdf,
     renderPageToCanvas,
+    getOrRenderCrop,
   };
 }
