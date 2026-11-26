@@ -18,6 +18,7 @@ data/ui_reference/
 /*.mp4
 /*.vtt
 /*.info.json
+/*.zip
 
 # Node / Next.js
 .pnpm-store/
