@@ -1,27 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { BookOpen, Loader2, MessageSquare, Send, ThumbsDown, ThumbsUp, X } from "lucide-react";
 
-import { AiDisclosureBadge } from "@/components/AiDisclosureBadge";
 import { useAssistant } from "@/context/AssistantContext";
-import { askQuestion, submitFeedback, subscribeQaStream } from "@/lib/api";
+import { useGuideSession } from "@/context/GuideSessionStore";
+import { ApiError, askQuestion, getGoogleAuthStartUrl, submitFeedback, subscribeQaStream } from "@/lib/api";
 import { formatPlayersCount } from "@/lib/i18n";
-import type { AnswerPayload, ChatTurn } from "@/types/qa";
+import { t } from "@/lib/messages";
+import type { AnswerPayload } from "@/types/qa";
 
 interface QaDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   gameTitle: string;
   sampleQuestions: string[];
-}
-
-interface QaTurnRecord {
-  queryId: string;
-  question: string;
-  answer: AnswerPayload;
-  feedbackStatus: string | null;
-  feedbackSubmitted: boolean;
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -76,22 +70,27 @@ function FormattedMarkdown({ content }: { content: string }) {
 export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDrawerProps) {
   const {
     game_id,
+    edition,
+    expansion_ids,
     player_count,
     current_slide,
     linked_node_ids,
     density_mode,
     locale,
     player_profile,
+    me,
+    refreshMe,
   } = useAssistant();
   const isEn = locale === "en";
+  const { state: session, update: updateSession } = useGuideSession(game_id);
+  const { qaTurns, qaHistory } = session;
 
   const [question, setQuestion] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
-  const [qaTurns, setQaTurns] = useState<QaTurnRecord[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [history, setHistory] = useState<ChatTurn[]>([]);
+  const [needsLoginPrompt, setNeedsLoginPrompt] = useState(false);
   const [feedbackLoadingId, setFeedbackLoadingId] = useState<string | null>(null);
 
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -103,9 +102,8 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
     setIsStreaming(false);
     setStreamingText("");
     setPendingQuestion(null);
-    setQaTurns([]);
     setErrorMsg(null);
-    setHistory([]);
+    setNeedsLoginPrompt(false);
     setFeedbackLoadingId(null);
   }, [game_id]);
 
@@ -122,12 +120,34 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
 
   if (!isOpen) return null;
 
+  const appendCompletedTurn = (qStr: string, completedAnswer: AnswerPayload) => {
+    updateSession((prev) => ({
+      ...prev,
+      qaTurns: [
+        ...prev.qaTurns,
+        {
+          queryId: completedAnswer.query_id,
+          question: qStr,
+          answer: completedAnswer,
+          feedbackStatus: null,
+          feedbackSubmitted: false,
+        },
+      ],
+      qaHistory: [
+        ...prev.qaHistory,
+        { role: "user", content: qStr },
+        { role: "assistant", content: completedAnswer.rendered_markdown },
+      ],
+    }));
+  };
+
   const handleSubmit = async (qText: string) => {
     const trimmed = qText.trim();
     if (!trimmed || isStreaming) return;
 
     cleanupRef.current?.();
     setErrorMsg(null);
+    setNeedsLoginPrompt(false);
     setPendingQuestion(trimmed);
     setStreamingText("");
     setQuestion("");
@@ -136,6 +156,8 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
     try {
       const queued = await askQuestion({
         game_id,
+        edition,
+        expansion_ids,
         player_count,
         slide_id: current_slide || "overview",
         linked_node_ids,
@@ -143,8 +165,17 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
         locale,
         player_profile,
         question: trimmed,
-        recent_history: history.slice(-4),
+        recent_history: qaHistory.slice(-4),
       });
+
+      // Synchronous exact-match cache hit: zero LLM spend, no SSE delay
+      if (queued.status === "completed" && queued.answer) {
+        setIsStreaming(false);
+        setPendingQuestion(null);
+        appendCompletedTurn(trimmed, queued.answer);
+        void refreshMe();
+        return;
+      }
 
       cleanupRef.current = subscribeQaStream(queued.query_id, {
         onChunk: (delta) => {
@@ -153,44 +184,34 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
         onComplete: (completedAnswer) => {
           setIsStreaming(false);
           setPendingQuestion(null);
-          setQaTurns((prev) => [
-            ...prev,
-            {
-              queryId: completedAnswer.query_id,
-              question: trimmed,
-              answer: completedAnswer,
-              feedbackStatus: null,
-              feedbackSubmitted: false,
-            },
-          ]);
-          setHistory((prev) => [
-            ...prev,
-            { role: "user", content: trimmed },
-            { role: "assistant", content: completedAnswer.rendered_markdown },
-          ]);
+          appendCompletedTurn(trimmed, completedAnswer);
+          void refreshMe();
         },
         onTimeout: (detail) => {
           setIsStreaming(false);
           setPendingQuestion(null);
-          setErrorMsg(
-            `${detail} (로컬 테스트 시 'make local-watcher' 또는 서브에이전트가 inbox를 처리해야 합니다.)`,
-          );
+          void refreshMe();
+          setErrorMsg(detail);
         },
         onError: (err) => {
           setIsStreaming(false);
           setPendingQuestion(null);
+          void refreshMe();
           setErrorMsg(err.message);
         },
       });
     } catch (err) {
       setIsStreaming(false);
       setPendingQuestion(null);
+      if (err instanceof ApiError && err.code === "login_required") {
+        setNeedsLoginPrompt(true);
+      }
       setErrorMsg(err instanceof Error ? err.message : "질문 전송 중 오류가 발생했습니다.");
     }
   };
 
   const handleFeedback = async (queryId: string, rating: "up" | "down") => {
-    const existingTurn = qaTurns.find((t) => t.queryId === queryId);
+    const existingTurn = qaTurns.find((tItem) => tItem.queryId === queryId);
     if (!existingTurn || existingTurn.feedbackSubmitted || feedbackLoadingId === queryId) {
       return;
     }
@@ -200,26 +221,28 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
       const msg =
         res.routed_to === "review_queue"
           ? isEn
-            ? "Recorded in review_queue for manual rule inspection."
-            : "오답/개선 의견으로 검수 큐(review_queue)에 기록되었습니다."
+            ? "Saved for rule inspection."
+            : "검수 큐에 제보되었습니다."
           : isEn
-            ? "Recorded in cache_candidates for semantic cache promotion."
-            : "긍정 피드백이 캐시 승격 후보(cache_candidates)에 기록되었습니다.";
-      setQaTurns((prev) =>
-        prev.map((turn) =>
+            ? "Recorded helpful feedback."
+            : "도움이 된 답변으로 기록되었습니다.";
+      updateSession((prev) => ({
+        ...prev,
+        qaTurns: prev.qaTurns.map((turn) =>
           turn.queryId === queryId
             ? { ...turn, feedbackStatus: msg, feedbackSubmitted: true }
             : turn,
         ),
-      );
+      }));
     } catch {
-      setQaTurns((prev) =>
-        prev.map((turn) =>
+      updateSession((prev) => ({
+        ...prev,
+        qaTurns: prev.qaTurns.map((turn) =>
           turn.queryId === queryId
             ? { ...turn, feedbackStatus: "피드백 저장에 실패했습니다." }
             : turn,
         ),
-      );
+      }));
     } finally {
       setFeedbackLoadingId((prev) => (prev === queryId ? null : prev));
     }
@@ -244,35 +267,18 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
         </button>
       </div>
 
-      <div className="border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-[11px] text-slate-400">
+      <div className="border-b border-[#2A2C31] bg-[#141518] px-4 py-2 text-xs text-[#A3A6AD]">
         <div>
-          {isEn ? "Context:" : "컨텍스트:"}{" "}
-          <span className="text-amber-300">{formatPlayersCount(player_count, locale)}</span> ·{" "}
-          {isEn ? "Slide" : "슬라이드"}{" "}
-          <span className="text-slate-200">{current_slide || "-"}</span> ·{" "}
-          {isEn ? "Density" : "밀도"}{" "}
-          <span className="text-slate-200">
-            {density_mode === "dense"
-              ? isEn
-                ? "Detailed"
-                : "꼼꼼하게"
-              : isEn
-                ? "Quick"
-                : "핵심만"}
-          </span>
+          {formatPlayersCount(player_count, locale)} ·{" "}
+          {expansion_ids.length > 0
+            ? isEn
+              ? `+${expansion_ids.length} expansion(s)`
+              : `확장 ${expansion_ids.length}종`
+            : isEn
+              ? "Base game"
+              : "기본판"}{" "}
+          · {current_slide || "-"}
         </div>
-        {linked_node_ids.length > 0 ? (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {linked_node_ids.map((nid) => (
-              <span
-                key={nid}
-                className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
-              >
-                {nid}
-              </span>
-            ))}
-          </div>
-        ) : null}
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
@@ -303,17 +309,30 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
                 </div>
               </div>
 
-              <AiDisclosureBadge notice={answer.ai_disclosure.notice_ko} />
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="rounded-full bg-[#18263A] px-2.5 py-1 text-[#8DB8F2]">
+                  {(isEn ? answer.condition_label_en : answer.condition_label_ko) ||
+                    (isEn
+                      ? `${answer.player_count}P · Base game`
+                      : `${answer.player_count}인 · 기본판 기준`)}
+                </span>
+                {answer.judge_passed ? (
+                  <span className="rounded-full bg-[#1A2A22] px-2.5 py-1 text-[#7FD1A8]">
+                    {t(locale, "guide.groundedOk")}
+                  </span>
+                ) : null}
+                {answer.cache_hit ? (
+                  <span className="rounded-full bg-[#2A2C31] px-2.5 py-1 text-[#DADCE0]">
+                    {t(locale, "guide.cacheHitLabel")}
+                  </span>
+                ) : null}
+                <span className="text-[11px] text-[#8B8F97]">{t(locale, "guide.aiLabel")}</span>
+              </div>
 
               {answer.structured.anchor ? (
-                <div className="rounded-xl border border-sky-500/30 bg-sky-950/30 p-3.5">
-                  <div className="text-xs font-semibold text-sky-300">
-                    비유 (Anchor · 유사도{" "}
-                    {answer.structured.anchor_similarity !== null &&
-                    answer.structured.anchor_similarity !== undefined
-                      ? `${Math.round(answer.structured.anchor_similarity * 100)}%`
-                      : "-"}
-                    )
+                <div className="rounded-xl border border-sky-500/30 bg-[#18263A]/60 p-3.5">
+                  <div className="text-xs font-semibold text-[#B8D3F7]">
+                    {isEn ? "Comparison with Known Game" : "아는 게임 기준 비교"}
                   </div>
                   <div className="mt-1">
                     <FormattedMarkdown content={answer.structured.anchor} />
@@ -430,8 +449,16 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
         ) : null}
 
         {errorMsg ? (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
-            {errorMsg}
+          <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
+            <div>{errorMsg}</div>
+            {needsLoginPrompt ? (
+              <a
+                href={getGoogleAuthStartUrl()}
+                className="inline-flex min-h-[36px] items-center rounded-lg bg-[#F2B33D] px-3 font-bold text-[#1A1406]"
+              >
+                {isEn ? "Sign in with Google" : "구글로 로그인하기"}
+              </a>
+            ) : null}
           </div>
         ) : null}
         <div ref={messagesEndRef} aria-hidden="true" />
@@ -442,8 +469,23 @@ export function QaDrawer({ isOpen, onClose, gameTitle, sampleQuestions }: QaDraw
           e.preventDefault();
           void handleSubmit(question);
         }}
-        className="border-t border-slate-800 p-3"
+        className="border-t border-[#2A2C31] bg-[#141518] p-3"
       >
+        <div className="mb-2 flex items-center justify-between px-1 text-[11px] text-[#8B8F97]">
+          <span>
+            {me?.authenticated
+              ? t(locale, "guide.remainingQa", {
+                  remaining: me.quota.qa_remaining,
+                  limit: me.quota.qa_limit,
+                })
+              : t(locale, "guide.guestQaCacheOnly")}
+          </span>
+          {me?.authenticated && me.quota.qa_remaining === 0 ? (
+            <Link href="/limit-gate" className="font-bold text-[#F2B33D]">
+              {isEn ? "Check limit" : "한도 안내"}
+            </Link>
+          ) : null}
+        </div>
         <div className="flex gap-2">
           <input
             type="text"

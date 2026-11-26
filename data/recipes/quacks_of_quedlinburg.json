@@ -647,5 +647,19 @@
       "source_type": "bgg",
       "label": "BoardGameGeek 룰북 자료"
     }
+  ],
+  "expansions": [
+    {
+      "expansion_id": "herb_witches",
+      "title_ko": "약초 마녀들",
+      "title_en": "The Herb Witches",
+      "status": "ready"
+    },
+    {
+      "expansion_id": "alchemists",
+      "title_ko": "연금술사",
+      "title_en": "The Alchemists",
+      "status": "pending"
+    }
   ]
 }

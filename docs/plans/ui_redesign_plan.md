@@ -36,7 +36,7 @@
 | **Phase 1** | 기준선 정리 & 브랜치 분기 | `.gitignore`(`/*.zip`), `docs/specs/*` 커밋(`develop` `6ac0fa9`), `feat/ui-redesign` 분기 | 완료 |
 | **Phase 2** | 스키마 승격 · 정확 일치 캐시 격리 · API-Key LLM/토큰 상한 | `recipe.py`, `qa.py`, `config.py`, `component_layout.py`, `cache.py`, `retriever.py`, `llm_client.py`, `watcher.py`, FE types, `architecture.md` | **완료 (`fef8401`)** |
 | **Phase 3** | Auth(Google OAuth+손님) · KST 원자적 쿼터 · `/api/v1/me` · 동기 캐시 분기 · 우선순위 큐 | `auth.py`, `accounts.py`, `init.sql`, `routes_auth/qa/rulebooks/internal`, Cloudflared `/api/v1/admin/*` 차단 | **완료 (`d534071`)** |
-| **Phase 4** | 검색 우선 홈(`01/02`) · 다국어/초성·자모 검색 · 중복 확인(`17`) · `03` 5분 ETA | `search.ts`, 6개 파일럿 `names[]`/`rulebook_sources[]`, `SearchFirstHome`, `RulebookUploadEntry` (`17`/`03`), `api.ts`/`AssistantContext` | **완료 (검증 통과)** |
-| **Phase 5** | 시작 전 선택(`04`) · 확장 델타 합성 · 조건 격리 완성 | `PreStartSheet`(`04`), 확장 데이터 구조, 확장별 캐시/델타 분기 | 예정 |
-| **Phase 6** | 결정론적 `IconKit`/`TrackKit`/`CardAnatomy` & 가이드(`07~16`, `18`, `21`, `22`) | `GuideSessionStore`, `IconKit`, `TrackKit`, `CardAnatomy`, Portrait/Landscape 통합 뷰 | 예정 |
+| **Phase 4** | 검색 우선 홈(`01/02`) · 다국어/초성·자모 검색 · 중복 확인(`17`) · `03` 5분 ETA | `search.ts`, 6개 파일럿 `names[]`/`rulebook_sources[]`, `SearchFirstHome`, `RulebookUploadEntry` (`17`/`03`), `api.ts`/`AssistantContext` | **완료 (`2ff0ece`)** |
+| **Phase 5** | 시작 전 선택(`04`) · 확장 델타 합성 · 조건 격리 완성 | `PreStartSheet`(`04`), `AdSlots` (`ADS_ENABLED=false` 제어), `quacks`/`splendor`/`orleans` 확장 메타, 확장/판본 Q&A 전달 | **완료 (검증 통과)** |
+| **Phase 6** | 결정론적 `IconKit`/`TrackKit`/`CardAnatomy` & 가이드(`07~16`, `18`, `21`, `22`) | `GuideSessionStore` (세로↔가로 단일 스토어), `IconKit`, `TrackKit` (`track-math.ts`), `CardAnatomy`, `SlideViewer`/`QaDrawer` 개편 | **완료 (검증 통과)** |
 | **Phase 7** | `MyPage`(`05/06`) · 광고 스텁(`ADS_ENABLED=false`) · `Support`(`20`)/`Login`(`23`)/`LimitGate`(`24`) · `/dev/*`(`D1~D3`) · 격리 E2E(`3001/8001`) | 전 화면 완성, E2E 스위트, 390px 모바일/44px 터치 검증 | 예정 |

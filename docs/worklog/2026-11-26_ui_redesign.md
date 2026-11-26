@@ -52,6 +52,17 @@
 - **검증 결과 (2026-11-26 최신 실행)**:
   - 백엔드 레시피: `uv run pytest backend/tests/test_recipes_and_ontology.py -v` -> **9 passed**.
   - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, 단위 테스트 **11/11 pass**, `next build` 성공.
+- **커밋**: `2ff0ece` (`feat(frontend): search-first home (01/02), multilingual chosung search, duplicate confirm (17), and 5m wait view (03)`).
+
+### [2026-11-26] Phase 5 & Phase 6 — 시작 전 선택(`04`) · 단일 스토어(`GuideSessionStore`) · `IconKit`/`TrackKit`/`CardAnatomy` · 가이드/Q&A 개편 (`완료`)
+- **변경/추가 파일**:
+  - `data/recipes/quacks_of_quedlinburg.json`, `splendor.json`, `orleans.json`: `expansions[]` 메타데이터(`herb_witches` `ready` 등) 추가 및 `GameRecipe` 검증 통과.
+  - `frontend/src/components/PreStartSheet.tsx`, `frontend/src/components/Ads/AdSlots.tsx`: 시작 전 선택(`04`) 구현(미리보기 탭 제외, 확장 아코디언 + `기본+확장`/`바뀐 점만` 토글 + 5인 확장 동적 인원 + 모드 ID `'summary'` 통일 + `ADS_ENABLED=false` 기본 비노출 광고 스텁).
+  - `frontend/src/context/GuideSessionStore.tsx`, `frontend/src/app/layout.tsx`: 세로 ↔ 가로 전체화면 및 Q&A 대화/챕터/스텝/비유 숨김 상태를 초기화 없이 보존하는 게임별 단일 상태 스토어 구축.
+  - `frontend/src/lib/track-math.ts`, `frontend/src/components/CanvasOverlay/IconKit.tsx`, `TrackKit.tsx`, `CardAnatomy.tsx`, `TabletopStage.tsx`, `frontend/tests/track_and_icon_kit.test.ts`: 결정론적 기물 도식 렌더러(`IconKit`), 나선/순환/띠 트랙 언롤링(`TrackKit`, `readable=false` 시 `?` + `"룰북에서 직접 확인해 주세요"` 불변식), 구역 해부(`CardAnatomy`) 구현 및 단위 테스트 추가.
+  - `frontend/src/components/SlideViewer/SlideViewer.tsx`, `BoardgameWorkspace.tsx`, `QaDrawer.tsx`: 6대 챕터 `#F2B33D` 진행 바, 전원 개방 가로 전체화면 모드(`GuideActionLand`), 비유 카드 유사도 `%`/개발자 `linked_node_ids` 제거 및 `[비유 숨기기]`/`[이 비유가 맞지 않아요]` 추가, Q&A 동기 캐시 히트 즉시 렌더링 + `edition`/`expansion_ids` 전달 + 조건 태그 + 남은 횟수 표시.
+- **검증 결과 (2026-11-26 최신 실행)**:
+  - 프론트엔드: `cd frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build` -> lint 0 error, typecheck 0 error, **12/12 pass**, `next build` 성공.
 
 ---
 
@@ -72,3 +83,6 @@
 | **DEC-011** | `01 홈`에서 대형 업로드 CTA 제거 및 검색 중심 단일 동선 | 캔버스 `Main.dc.html`의 56px 노란 "룰북 PDF 올리기" 버튼 대신 스펙 우선 원칙에 따라 검색창 + 보조 텍스트 링크만 배치 | 56px CTA를 두면 검색 없이 업로드로 빠져 이미 구축된 게임 중복 업로드와 비용이 증가함 | `entry_flow_search_first.md` / `implementation_handoff.md` 스펙 1번 우선 준수 |
 | **DEC-012** | 클라이언트 검색 엔진에 LLM/백엔드 왕복 배제 | 카탈로그 `names[]` + 초성/자모 분해 + 악센트/가나 정규화 + Damerau-Levenshtein을 브라우저 메모리(`search.ts`)에서 `<10ms` 실행 | 매 키 입력마다 API나 LLM을 호출하면 100ms 응답 제한을 넘기고 서버 부하/비용을 유발함 | `<=100ms` 즉각 반응 및 오프라인 검색 보장 |
 | **DEC-013** | 업로드 확인/대기 UI에서 기존 `HomeHero`·`CatalogBrowser` 제거 | `/` 페이지에서 기존 그리드 카탈로그·영구 드롭존을 제거하고 모달 시트(`UploadSheet` `17`) + 전체 화면 대기(`ProcessingView` `03`)로 통합 | 구 카탈로그 그리드와 병존 시 검색-우선 UX 및 모바일 뷰포트(`390px`) 밀도가 무너짐 | Phase 7 E2E에서 새 검색-우선 플로우로 셀렉터 갱신 예정 |
+| **DEC-014** | `track-math.ts` 순수 로직 분리 | `TrackKit.tsx`에서 `formatTrackCellDisplay`/`layoutTrackStrip` 순수 함수를 `frontend/src/lib/track-math.ts`로 분리 | Node.js 네이티브 `--test` TS 스트리퍼는 `.tsx` JSX 임포트를 직접 실행하지 못함 | 브라우저 JSX와 Node 단위 테스트 양쪽에서 동일 불변식 검증 가능 |
+| **DEC-015** | `PreStartSheet` 직접 링크 우회(`?skip_gate=1`) 허용 + 기본 진입 게이트 유지 | `/games/[slug]` 기본 진입 시 `04` 선택 게이트를 표시하되 `?skip_gate=1` 또는 `session.preStartDone` 시 가이드 직행 | 항상 게이트를 건너뛰면 확장/인원/모드 선택 스펙이 무력화되고, 우회 경로가 없으면 딥링크·공유 URL이 불편함 | 일반 검색 진입은 `04` 흐름 준수, 딥링크/재진입 편의 확보 |
+| **DEC-016** | `GuideSessionStore` per-game 불변 상태 관리 | `SlideViewer`와 `QaDrawer`의 `useState`를 제거하고 `GuideSessionProvider`가 `game_id`별 `activeStepId`, `qaTurns`, `isLandscapeFullscreen`을 보관 | 컴포넌트 로컬 `useState`에 두면 세로↔가로 전체화면 전환 또는 조건부 마운트 시 스텝·Q&A 이력이 초기화됨 | 세로↔가로 전환 및 Q&A 드로어 열기/닫기 시 상태 100% 유지 |

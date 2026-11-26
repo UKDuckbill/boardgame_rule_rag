@@ -986,5 +986,13 @@
       "source_type": "bgg",
       "label": "BoardGameGeek 룰북 자료"
     }
+  ],
+  "expansions": [
+    {
+      "expansion_id": "cities_of_splendor",
+      "title_ko": "스플렌더의 도시들",
+      "title_en": "Cities of Splendor",
+      "status": "pending"
+    }
   ]
 }

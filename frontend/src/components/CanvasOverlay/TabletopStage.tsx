@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Focus, Layers, RotateCcw, Table2, ZoomIn, ZoomOut } from "lucide-react";
 
+import { IconKit } from "@/components/CanvasOverlay/IconKit";
 import { PdfCanvasOverlay } from "@/components/CanvasOverlay/PdfCanvasOverlay";
 import { useAssistant } from "@/context/AssistantContext";
 import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
@@ -754,8 +755,9 @@ export function TabletopStage({
               return (
                 <span
                   key={ref.ref_id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-slate-950/80 px-2.5 py-1 text-xs text-slate-200"
+                  className="inline-flex items-center gap-2 rounded-lg border border-amber-500/35 bg-slate-950/80 px-2.5 py-1.5 text-xs text-slate-200"
                 >
+                  <IconKit spec={ref.fallback_icon} locale={locale} size="sm" />
                   <span className="font-medium">{label}</span>
                   {qty ? (
                     <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
