@@ -11,6 +11,7 @@ from app.agent.judge import JudgeValidator
 from app.agent.retriever import (
     anchor_delta_prefix,
     format_anchor_text,
+    format_condition_labels,
     render_answer_markdown,
 )
 from app.core.compliance import build_ai_disclosure
@@ -97,11 +98,13 @@ def extract_guard_tokens(text: str) -> tuple[set[str], set[str]]:
 
 
 def make_cache_id(query: QueryPayload, question_norm: str) -> str:
-    """Build deterministic user-agnostic primary key partitioned by query locale."""
+    """Build deterministic user-agnostic key across edition, expansions, and locale."""
     linked = ",".join(sorted(query.linked_node_ids))
+    expansions = ",".join(sorted({exp for exp in query.expansion_ids if exp}))
+    edition = (query.edition or "default").strip() or "default"
     raw = (
-        f"{query.game_id}|{query.player_count}|{DensityMode(query.density_mode).value}|"
-        f"{query.locale}|{linked}|{question_norm}"
+        f"{query.game_id}|{edition}|{expansions}|{query.player_count}|"
+        f"{DensityMode(query.density_mode).value}|{query.locale}|{linked}|{question_norm}"
     )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
@@ -153,6 +156,8 @@ class CacheEntry:
     answer: AnswerPayload
     density_mode: DensityMode = DensityMode.DENSE
     locale: Locale = "ko"
+    edition: str = "base"
+    expansion_ids: tuple[str, ...] = ()
 
 
 class TwoStageSemanticCache:
@@ -210,6 +215,7 @@ class TwoStageSemanticCache:
         cache_id = make_cache_id(canonical_query, q_norm)
 
         self._entries.pop(cache_id, None)
+        normalized_expansions = tuple(sorted({exp for exp in canonical_query.expansion_ids if exp}))
         entry = CacheEntry(
             cache_id=cache_id,
             game_id=canonical_query.game_id,
@@ -222,6 +228,8 @@ class TwoStageSemanticCache:
             answer=canonical_answer,
             density_mode=canonical_query.density_mode,
             locale=canonical_query.locale,
+            edition=canonical_query.edition,
+            expansion_ids=normalized_expansions,
         )
         self._entries[cache_id] = entry
         while len(self._entries) > self.max_entries:
@@ -284,8 +292,27 @@ class TwoStageSemanticCache:
     def _personalize_hit(self, query: QueryPayload, fact: AnswerPayload) -> AnswerPayload | None:
         locale: Locale = query.locale
         disclosure = build_ai_disclosure(worker_name="semantic-cache", locale=locale)
+        clean_expansions = sorted({exp for exp in query.expansion_ids if exp})
+        condition_ko, condition_en = format_condition_labels(
+            query.player_count,
+            query.edition,
+            clean_expansions,
+        )
+        condition_updates = {
+            "edition": query.edition,
+            "expansion_ids": clean_expansions,
+            "condition_label_ko": condition_ko,
+            "condition_label_en": condition_en,
+            "cache_hit": True,
+        }
         if self.graph_repo is None:
-            return fact.model_copy(update={"query_id": query.query_id, "ai_disclosure": disclosure})
+            return fact.model_copy(
+                update={
+                    "query_id": query.query_id,
+                    "ai_disclosure": disclosure,
+                    **condition_updates,
+                }
+            )
 
         node_scope = query.linked_node_ids or fact.used_node_ids
         ctx = self.graph_repo.retrieve_context(
@@ -337,6 +364,7 @@ class TwoStageSemanticCache:
                 ),
                 "rendered_markdown": rendered,
                 "ai_disclosure": disclosure,
+                **condition_updates,
             }
         )
         validated = self.judge.validate(candidate, ctx)

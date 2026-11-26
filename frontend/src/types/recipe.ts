@@ -92,13 +92,129 @@ export interface CanvasPlacement {
   count_badge_en?: string | null;
 }
 
+export type IconShape =
+  | "card"
+  | "tile"
+  | "token"
+  | "board"
+  | "cube"
+  | "meeple"
+  | "card_square"
+  | "card_std"
+  | "card_large"
+  | "card_small"
+  | "card_tarot"
+  | "card_mini"
+  | "card_diamond"
+  | "tile_square"
+  | "tile_hex"
+  | "tile_rect"
+  | "tile_round"
+  | "tile_circle"
+  | "token_chip"
+  | "chip"
+  | "coin"
+  | "coin_pile"
+  | "pawn"
+  | "disc"
+  | "track_board"
+  | "player_board"
+  | "die"
+  | "dice"
+  | "bag"
+  | "first_player";
+
+export type ZoneRole = "info" | "cost" | "reward" | "effect" | "track" | "slot" | "supply" | "decor";
+export type TrackTopology = "line" | "loop" | "spiral" | "rondel" | "parallel" | "branch";
+export type CellSpecial = "start" | "end" | "bonus" | "threshold" | "none";
+
 export interface FallbackIconSpec {
-  shape: "card" | "tile" | "token" | "board" | "cube" | "meeple";
+  shape: IconShape;
   color_hex: string;
   short_label: string;
   short_label_en?: string | null;
   quantity_label?: string | null;
   quantity_label_en?: string | null;
+  dominant_colors?: string[];
+  appearance_ko?: string | null;
+  appearance_en?: string | null;
+  is_double_sided?: boolean;
+  back_label?: string | null;
+  back_label_en?: string | null;
+  slot_count?: number | null;
+  slot_shape?: string | null;
+}
+
+export type IconSpec = FallbackIconSpec;
+
+export interface ComponentZone {
+  zone_id: string;
+  label: string;
+  label_en?: string | null;
+  role: ZoneRole;
+  rect: [number, number, number, number];
+  rotate?: 0 | 90 | 180 | 270;
+  order?: number;
+  explain?: boolean;
+  path?: [number, number][] | null;
+  note?: string | null;
+  note_en?: string | null;
+}
+
+export interface TrackHint {
+  track_id: string;
+  topology: TrackTopology;
+  rect: [number, number, number, number];
+  path?: [number, number][];
+}
+
+export interface ComponentLayout {
+  ref_id: string;
+  shape: IconShape;
+  dominant_colors?: string[];
+  component_rect?: [number, number, number, number];
+  crop_issue?: string | null;
+  zones?: ComponentZone[];
+  tracks?: TrackHint[];
+  confidence?: number;
+}
+
+export interface TrackCell {
+  i: number;
+  value?: number | null;
+  icons?: string[];
+  special?: CellSpecial;
+  readable?: boolean;
+  center?: [number, number] | null;
+  source_image?: number | null;
+}
+
+export interface TrackSpec {
+  track_id: string;
+  topology: TrackTopology;
+  wraps?: boolean;
+  cell_count_stated?: number | null;
+  cells: TrackCell[];
+}
+
+export interface GameNameEntry {
+  text: string;
+  lang: string;
+  kind?: "primary" | "official" | "alias" | "romanized" | "misspelling";
+}
+
+export interface RulebookSourceLink {
+  url: string;
+  lang?: string;
+  source_type?: "publisher" | "bgg" | "community";
+  label: string;
+}
+
+export interface ExpansionSummary {
+  expansion_id: string;
+  title_ko: string;
+  title_en?: string | null;
+  status?: "ready" | "pending" | "unprocessed";
 }
 
 export interface OverlayRef {
@@ -218,6 +334,7 @@ export interface GameSummary {
   title_en: string;
   bgg_id: number;
   wikidata_qid?: string | null;
+  edition?: string;
   supported_player_counts: number[];
   weight: number;
   asymmetry_level?: AsymmetryLevel;
@@ -225,6 +342,10 @@ export interface GameSummary {
   canonical_mechanics: string[];
   tagline_ko: string;
   tagline_en?: string | null;
+  names?: GameNameEntry[];
+  rulebook_sources?: RulebookSourceLink[];
+  expansions?: ExpansionSummary[];
+  view_count?: number;
 }
 
 export interface GameRecipe extends GameSummary {
@@ -232,6 +353,8 @@ export interface GameRecipe extends GameSummary {
   glossary?: GlossaryTerm[];
   chapters: ChapterSlide[];
   player_aid?: PlayerAidCard | null;
+  component_layouts?: Record<string, ComponentLayout>;
+  tracks?: TrackSpec[];
   recipe_version: string;
 }
 

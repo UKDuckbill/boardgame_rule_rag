@@ -35,11 +35,23 @@ class Settings(BaseSettings):
     queue_archive_retention_days: int = 7
     similarity_analogy_threshold: float = 0.72
     allow_realtime_cache_put: bool = False
-    rate_limit_qa_per_minute: int = 30
+    rate_limit_qa_per_minute: int = 5
     # Per-client limit for cheap lookups (slide anchors, rulebook resolve).
     rate_limit_lookup_per_minute: int = 60
     forwarded_allow_ips: str = "127.0.0.1"
     ingest_subagent_cmd: str | None = None
+
+    # API-key LLM execution & hard token caps (spec §7.1, §8.2, §8.3)
+    anthropic_api_key: str | None = None
+    anthropic_base_url: str = "https://api.anthropic.com"
+    llm_qa_model: str = "claude-haiku-4-5-20251001"
+    llm_ingest_model: str = "claude-haiku-4-5-20251001"
+    llm_escalation_model: str = "claude-sonnet-4-5-20250929"
+    llm_qa_max_input_tokens: int = Field(default=5000, ge=500, le=5000)
+    llm_qa_max_output_tokens: int = Field(default=1500, ge=200, le=1500)
+    llm_ingest_max_input_tokens: int = Field(default=120000, ge=1000)
+    llm_ingest_max_output_tokens: int = Field(default=8192, ge=500)
+    llm_usd_to_krw: float = 1400.0
 
     @property
     def recipes_dir(self) -> Path:

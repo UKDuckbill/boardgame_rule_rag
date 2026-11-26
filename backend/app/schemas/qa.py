@@ -44,6 +44,8 @@ class QueryPayload(BaseModel):
     query_id: str = Field(min_length=1, max_length=128)
     created_at: datetime
     game_id: str = Field(min_length=1, max_length=128)
+    edition: str = Field(default="base", min_length=1, max_length=64)
+    expansion_ids: list[str] = Field(default_factory=list, max_length=24)
     player_count: int = Field(ge=1, le=12)
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
@@ -58,6 +60,8 @@ class AskQuestionRequest(BaseModel):
     """Client-facing Q&A submission payload."""
 
     game_id: str = Field(min_length=1, max_length=128)
+    edition: str = Field(default="base", min_length=1, max_length=64)
+    expansion_ids: list[str] = Field(default_factory=list, max_length=24)
     player_count: int = Field(ge=1, le=12)
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
@@ -111,6 +115,8 @@ class AnswerPayload(BaseModel):
 
     query_id: str
     game_id: str
+    edition: str = "base"
+    expansion_ids: list[str] = Field(default_factory=list)
     player_count: int = Field(ge=1, le=12)
     structured: StructuredAnswer
     rendered_markdown: str
@@ -118,6 +124,9 @@ class AnswerPayload(BaseModel):
     used_node_ids: list[str] = Field(default_factory=list)
     judge_passed: bool
     judge_reasons: list[str] = Field(default_factory=list)
+    condition_label_ko: str = ""
+    condition_label_en: str = ""
+    cache_hit: bool = False
     ai_disclosure: AiDisclosureMeta
 
 

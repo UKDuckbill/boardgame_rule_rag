@@ -1,7 +1,43 @@
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+IconShape = Literal[
+    "card",
+    "tile",
+    "token",
+    "board",
+    "cube",
+    "meeple",
+    "card_square",
+    "card_std",
+    "card_large",
+    "card_small",
+    "card_tarot",
+    "card_mini",
+    "card_diamond",
+    "tile_square",
+    "tile_hex",
+    "tile_rect",
+    "tile_round",
+    "tile_circle",
+    "token_chip",
+    "chip",
+    "coin",
+    "coin_pile",
+    "pawn",
+    "disc",
+    "track_board",
+    "player_board",
+    "die",
+    "dice",
+    "bag",
+    "first_player",
+]
+ZoneRole = Literal["info", "cost", "reward", "effect", "track", "slot", "supply", "decor"]
+TrackTopology = Literal["line", "loop", "spiral", "rondel", "parallel", "branch"]
+CellSpecial = Literal["start", "end", "bonus", "threshold", "none"]
 
 
 class ChapterId(StrEnum):
@@ -142,14 +178,123 @@ class CanvasPlacement(BaseModel):
 
 
 class FallbackIconSpec(BaseModel):
-    """Diagram fallback rendered when the user has not loaded a local PDF."""
+    """Deterministic component icon specification used by IconKit and no-PDF fallback."""
 
-    shape: Literal["card", "tile", "token", "board", "cube", "meeple"]
+    shape: IconShape
     color_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     short_label: str = Field(min_length=1, max_length=24)
     short_label_en: str | None = Field(default=None, max_length=32)
     quantity_label: str | None = Field(default=None, max_length=24)
     quantity_label_en: str | None = Field(default=None, max_length=32)
+    dominant_colors: list[str] = Field(default_factory=list)
+    appearance_ko: str | None = Field(default=None, max_length=160)
+    appearance_en: str | None = Field(default=None, max_length=160)
+    is_double_sided: bool = False
+    back_label: str | None = Field(default=None, max_length=24)
+    back_label_en: str | None = Field(default=None, max_length=32)
+    slot_count: int | None = Field(default=None, ge=1, le=50)
+    slot_shape: str | None = Field(default=None, max_length=32)
+
+
+IconSpec = FallbackIconSpec
+
+
+class ComponentZone(BaseModel):
+    """One explainable region inside a component, normalized to the component crop."""
+
+    zone_id: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=48)
+    label_en: str | None = Field(default=None, max_length=64)
+    role: ZoneRole
+    rect: tuple[float, float, float, float] = Field(description="x, y, w, h in 0..1 of crop")
+    rotate: Literal[0, 90, 180, 270] = 0
+    order: int = 0
+    explain: bool = True
+    path: list[tuple[float, float]] | None = Field(
+        default=None, description="Ordered sample points for curved/spiral tracks"
+    )
+    note: str | None = Field(default=None, max_length=240)
+    note_en: str | None = Field(default=None, max_length=240)
+
+
+class TrackHint(BaseModel):
+    """Coarse track locus flagged during Stage 2.5 layout analysis."""
+
+    track_id: str = Field(min_length=1, max_length=64)
+    topology: TrackTopology
+    rect: tuple[float, float, float, float]
+    path: list[tuple[float, float]] = Field(default_factory=list)
+
+
+class ComponentLayout(BaseModel):
+    """VLM-produced structure of one component type (card, board, tile, token)."""
+
+    ref_id: str = Field(min_length=1, max_length=96)
+    shape: IconShape
+    dominant_colors: list[str] = Field(default_factory=list)
+    component_rect: tuple[float, float, float, float] = (0.0, 0.0, 1.0, 1.0)
+    crop_issue: str | None = Field(default=None, max_length=64)
+    zones: list[ComponentZone] = Field(default_factory=list)
+    tracks: list[TrackHint] = Field(default_factory=list)
+    confidence: float = 0.0
+
+
+class TrackCell(BaseModel):
+    """One space on a track. Position on screen is computed deterministically by renderer."""
+
+    i: int = Field(ge=0, description="0-based order along the track direction")
+    value: int | None = Field(default=None, description="Number printed on the cell, if any")
+    icons: list[str] = Field(default_factory=list)
+    special: CellSpecial = "none"
+    readable: bool = Field(default=True, description="False when occluded or too blurry")
+    center: tuple[float, float] | None = Field(
+        default=None, description="Rough crop-normalized center, only for minimap/highlight"
+    )
+    source_image: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _enforce_no_guessed_unreadable_value(self) -> "TrackCell":
+        if not self.readable and self.value is not None:
+            raise ValueError("Unreadable track cell must not guess or hold a numeric value")
+        return self
+
+
+class TrackSpec(BaseModel):
+    """Ordered cells of one track; unrolled into a strip for explanation."""
+
+    track_id: str = Field(min_length=1, max_length=64)
+    topology: TrackTopology
+    wraps: bool = False
+    cell_count_stated: int | None = Field(
+        default=None, description="Cell count stated in rulebook text, used for cross-checks"
+    )
+    cells: list[TrackCell] = Field(default_factory=list)
+
+
+class GameNameEntry(BaseModel):
+    """Language-agnostic search alias entry for a game."""
+
+    text: str = Field(min_length=1, max_length=160)
+    lang: str = Field(min_length=2, max_length=16)
+    kind: Literal["primary", "official", "alias", "romanized", "misspelling"] = "official"
+
+
+class RulebookSourceLink(BaseModel):
+    """External publisher or community link where a user can obtain a PDF rulebook."""
+
+    url: str = Field(min_length=1, max_length=500)
+    lang: str = Field(default="en", min_length=2, max_length=16)
+    source_type: Literal["publisher", "bgg", "community"] = "publisher"
+    label: str = Field(min_length=1, max_length=120)
+
+
+class ExpansionSummary(BaseModel):
+    """Available or pending expansion descriptor attached to a base game."""
+
+    expansion_id: str = Field(min_length=1, max_length=96)
+    title_ko: str = Field(min_length=1, max_length=120)
+    title_en: str | None = Field(default=None, max_length=120)
+    status: Literal["ready", "pending", "unprocessed"] = "ready"
 
 
 class OverlayRef(BaseModel):
@@ -211,7 +356,7 @@ class OfficialPdfInfo(BaseModel):
 
 
 class GameSummary(BaseModel):
-    """Lightweight catalog summary for SEO listing & onboarding."""
+    """Lightweight catalog summary for SEO listing & language-agnostic search."""
 
     game_id: str
     slug: str
@@ -219,6 +364,7 @@ class GameSummary(BaseModel):
     title_en: str
     bgg_id: int
     wikidata_qid: str | None = None
+    edition: str = "base"
     supported_player_counts: list[int] = Field(min_length=1)
     weight: float = Field(ge=1.0, le=5.0)
     asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
@@ -226,6 +372,10 @@ class GameSummary(BaseModel):
     canonical_mechanics: list[str]
     tagline_ko: str
     tagline_en: str | None = None
+    names: list[GameNameEntry] = Field(default_factory=list)
+    rulebook_sources: list[RulebookSourceLink] = Field(default_factory=list)
+    expansions: list[ExpansionSummary] = Field(default_factory=list)
+    view_count: int = Field(default=0, ge=0)
 
 
 class GameRecipe(BaseModel):
@@ -237,6 +387,7 @@ class GameRecipe(BaseModel):
     title_en: str
     bgg_id: int
     wikidata_qid: str | None = None
+    edition: str = "base"
     supported_player_counts: list[int] = Field(min_length=1)
     weight: float = Field(ge=1.0, le=5.0)
     asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
@@ -244,10 +395,15 @@ class GameRecipe(BaseModel):
     canonical_mechanics: list[str]
     tagline_ko: str
     tagline_en: str | None = None
+    names: list[GameNameEntry] = Field(default_factory=list)
+    rulebook_sources: list[RulebookSourceLink] = Field(default_factory=list)
+    expansions: list[ExpansionSummary] = Field(default_factory=list)
     official_pdf: OfficialPdfInfo
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     chapters: list[ChapterSlide]
     player_aid: PlayerAidCard | None = None
+    component_layouts: dict[str, ComponentLayout] = Field(default_factory=dict)
+    tracks: list[TrackSpec] = Field(default_factory=list)
     recipe_version: str = "1.0.0"
 
     def filter_for_player_count(
@@ -288,6 +444,7 @@ class GameRecipe(BaseModel):
             title_en=self.title_en,
             bgg_id=self.bgg_id,
             wikidata_qid=self.wikidata_qid,
+            edition=self.edition,
             supported_player_counts=self.supported_player_counts,
             weight=self.weight,
             asymmetry_level=self.asymmetry_level,
@@ -295,6 +452,9 @@ class GameRecipe(BaseModel):
             canonical_mechanics=self.canonical_mechanics,
             tagline_ko=self.tagline_ko,
             tagline_en=self.tagline_en,
+            names=self.names,
+            rulebook_sources=self.rulebook_sources,
+            expansions=self.expansions,
         )
 
 

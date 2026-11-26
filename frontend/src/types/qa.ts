@@ -19,6 +19,8 @@ export interface ChatTurn {
 export interface AskQuestionRequest {
   game_id: string;
   player_count: number;
+  edition?: string;
+  expansion_ids?: string[];
   slide_id: string;
   linked_node_ids: string[];
   density_mode: DensityMode;
@@ -62,6 +64,11 @@ export interface AnswerPayload {
   query_id: string;
   game_id: string;
   player_count: number;
+  edition?: string;
+  expansion_ids?: string[];
+  condition_label_ko?: string | null;
+  condition_label_en?: string | null;
+  cache_hit?: boolean;
   structured: StructuredAnswer;
   rendered_markdown: string;
   citations: Citation[];

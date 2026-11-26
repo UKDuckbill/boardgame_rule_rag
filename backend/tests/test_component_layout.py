@@ -86,7 +86,19 @@ def test_contact_sheet_and_prompt_template(tmp_path: Path) -> None:
 
 
 def test_check_track_flags_gaps_unreadable_and_count() -> None:
+    import pytest
+    from pydantic import ValidationError
+
     from app.ingestion.component_layout import TrackSpec, check_track, fill_sequential_values
+
+    with pytest.raises(ValidationError, match="Unreadable track cell"):
+        TrackSpec.model_validate(
+            {
+                "track_id": "bad",
+                "topology": "line",
+                "cells": [{"i": 0, "value": 99, "readable": False}],
+            }
+        )
 
     spec = TrackSpec.model_validate(
         {
@@ -94,15 +106,16 @@ def test_check_track_flags_gaps_unreadable_and_count() -> None:
             "topology": "spiral",
             "cell_count_stated": 6,
             "cells": [
-                {"i": 0, "value": 0},
-                {"i": 1, "value": 1},
-                {"i": 2, "value": None, "readable": False},
-                {"i": 4, "value": 4},
+                {"i": 0, "value": 0, "source_image": 0},
+                {"i": 1, "value": 1, "source_image": 0},
+                {"i": 2, "value": None, "readable": False, "source_image": 0},
+                {"i": 4, "value": 4, "source_image": 0},
             ],
         }
     )
     filled = fill_sequential_values(spec)
-    assert filled.cells[2].value == 2
+    assert filled.cells[2].value is None
+    assert filled.cells[2].source_image == 0
     problems = check_track(filled)
     assert any("missing cells: [3]" in p for p in problems)
     assert any("stated 6" in p for p in problems)

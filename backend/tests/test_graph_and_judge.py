@@ -444,3 +444,69 @@ def test_cross_lingual_glossary_alias_expansion_resolves_foreign_and_legacy_term
     assert ans.judge_passed is True, ans.judge_reasons
     assert "설계판" in ans.rendered_markdown
     assert "기획 보드" not in ans.rendered_markdown
+
+
+def test_semantic_cache_isolates_edition_and_expansions_and_sets_condition_labels() -> None:
+    from app.agent.cache import TwoStageSemanticCache
+
+    repo = InMemoryGraphRepository.from_directory(ONTOLOGY_DIR)
+    synthesizer = LocalGraphRagSynthesizer(repo, similarity_threshold=0.72)
+    judge = JudgeValidator(similarity_threshold=0.72)
+    cache = TwoStageSemanticCache(graph_repo=repo, judge=judge)
+
+    base_query = QueryPayload(
+        query_id="q-cache-base",
+        created_at=datetime.now(UTC),
+        game_id="quacks_of_quedlinburg",
+        player_count=3,
+        edition="base",
+        expansion_ids=[],
+        slide_id="qck_act_1",
+        linked_node_ids=["qck:mech:pot_draw"],
+        density_mode=DensityMode.DENSE,
+        question="하얀 칩이 7을 넘으면 어떻게 되나요?",
+    )
+    ctx = synthesizer.retrieve(base_query)
+    ans = judge.validate(synthesizer.synthesize(base_query, ctx), ctx)
+    assert ans.judge_passed is True
+    assert ans.condition_label_ko == "3인 · 기본판 기준"
+    assert ans.cache_hit is False
+    cache.put(base_query, ans)
+
+    # Same game/player_count/question with different expansion order hits the SAME isolated key
+    # only when expansions match; different expansions or edition MUST miss.
+    same_base_whitespace = base_query.model_copy(
+        update={
+            "query_id": "q-cache-hit",
+            "question": "하얀칩이 7을넘으면 어떻게되나요?",
+        }
+    )
+    hit = cache.lookup(same_base_whitespace)
+    assert hit is not None
+    assert hit.cache_hit is True
+    assert hit.condition_label_ko == "3인 · 기본판 기준"
+
+    with_expansion = base_query.model_copy(
+        update={
+            "query_id": "q-cache-exp",
+            "expansion_ids": ["herb_witches"],
+        }
+    )
+    assert cache.lookup(with_expansion) is None
+
+    with_edition = base_query.model_copy(
+        update={
+            "query_id": "q-cache-edition",
+            "edition": "Big Box",
+        }
+    )
+    assert cache.lookup(with_edition) is None
+
+    exp_ans = judge.validate(synthesizer.synthesize(with_expansion, ctx), ctx)
+    cache.put(with_expansion, exp_ans)
+    exp_hit = cache.lookup(
+        with_expansion.model_copy(update={"expansion_ids": ["herb_witches", "herb_witches"]})
+    )
+    assert exp_hit is not None
+    assert exp_hit.cache_hit is True
+    assert exp_hit.condition_label_ko == "3인 · 확장 1종 포함"

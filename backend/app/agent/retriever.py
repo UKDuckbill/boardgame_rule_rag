@@ -138,6 +138,34 @@ def _pick_direct_node(
     return best if best_score > 0 else candidates[0]
 
 
+def format_condition_labels(
+    player_count: int,
+    edition: str | None = None,
+    expansion_ids: Sequence[str] | None = None,
+) -> tuple[str, str]:
+    """Build deterministic condition tags displayed on every Q&A answer card."""
+    raw_edition = (edition or "").strip()
+    clean_edition = "" if raw_edition.lower() in {"", "base", "default"} else raw_edition
+    clean_expansions = sorted({exp.strip() for exp in (expansion_ids or []) if exp and exp.strip()})
+    exp_count = len(clean_expansions)
+
+    if clean_edition and exp_count:
+        ko = f"{player_count}인 · {clean_edition} · 확장 {exp_count}종 포함"
+        en_suffix = "expansion" if exp_count == 1 else "expansions"
+        en = f"{player_count}P · {clean_edition} · +{exp_count} {en_suffix}"
+    elif clean_edition:
+        ko = f"{player_count}인 · {clean_edition} 기준"
+        en = f"{player_count}P · {clean_edition}"
+    elif exp_count:
+        ko = f"{player_count}인 · 확장 {exp_count}종 포함"
+        en_suffix = "expansion" if exp_count == 1 else "expansions"
+        en = f"{player_count}P · +{exp_count} {en_suffix}"
+    else:
+        ko = f"{player_count}인 · 기본판 기준"
+        en = f"{player_count}P · Base game"
+    return ko, en
+
+
 class LocalGraphRagSynthesizer:
     """Builds grounded Anchor->Mechanics->Delta answers from GraphRepository context."""
 
@@ -317,10 +345,22 @@ class LocalGraphRagSynthesizer:
             locale=locale,
         )
 
+        clean_expansions = sorted({exp for exp in query.expansion_ids if exp})
+        condition_ko, condition_en = format_condition_labels(
+            query.player_count,
+            query.edition,
+            clean_expansions,
+        )
+
         return AnswerPayload(
             query_id=query.query_id,
             game_id=query.game_id,
             player_count=query.player_count,
+            edition=query.edition,
+            expansion_ids=clean_expansions,
+            condition_label_ko=condition_ko,
+            condition_label_en=condition_en,
+            cache_hit=False,
             structured=StructuredAnswer(
                 anchor=anchor_text,
                 anchor_game_id=anchor_game_id,

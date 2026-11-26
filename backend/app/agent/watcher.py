@@ -16,6 +16,7 @@ from watchdog.observers import Observer
 
 from app.agent.cache import TwoStageSemanticCache
 from app.agent.judge import JudgeValidator
+from app.agent.llm_client import AnthropicLlmClient
 from app.agent.queue import FileQueueAdapter, atomic_write_json, validate_safe_id
 from app.agent.retriever import LocalGraphRagSynthesizer
 from app.core.config import Settings, get_settings
@@ -48,9 +49,11 @@ class LocalQaProcessor:
         semantic_cache: TwoStageSemanticCache | None = None,
         allow_realtime_cache_put: bool | None = None,
         recipes: RecipeCatalog | None = None,
+        llm_client: AnthropicLlmClient | None = None,
     ) -> None:
         self.settings = settings
         self.queue = queue
+        self.llm_client = llm_client or AnthropicLlmClient(settings=settings)
         catalog = recipes or RecipeCatalog(settings.recipes_dir)
         title_maps = catalog.title_maps_by_locale()
         self.synthesizer = LocalGraphRagSynthesizer(
@@ -152,8 +155,16 @@ class LocalQaProcessor:
                 return cached_answer
 
             context = await asyncio.to_thread(self.synthesizer.retrieve, query)
-            draft = self.synthesizer.synthesize(query, context)
-            validated = self.judge.validate(draft, context)
+            if self.llm_client.enabled and not self.subagent_cmd:
+                validated = await self.llm_client.generate_qa_answer_with_escalation(
+                    query=query,
+                    context=context,
+                    synthesizer=self.synthesizer,
+                    judge=self.judge,
+                )
+            else:
+                draft = self.synthesizer.synthesize(query, context)
+                validated = self.judge.validate(draft, context)
 
             # Avoid poisoning cache before LLM-as-a-Judge & with multi-turn follow-up queries
             if (
