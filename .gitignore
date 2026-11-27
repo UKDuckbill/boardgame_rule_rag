@@ -42,3 +42,7 @@ deploy/logs/
 
 # Local QA backups of generated test games (contain rulebook PDFs)
 data/qa_backup/
+
+# Agent skill outputs (local only)
+.claude/out/
+.claude/settings.local.json
