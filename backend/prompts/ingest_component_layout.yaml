@@ -1,56 +1,93 @@
-version: "0.2"
+version: "2.2"
 name: "ingest_component_layout"
-description: "Stage 2.5 (experimental): From one cropped component with a 0..1 grid overlay, return its appearance (shape class, colors, coarse visual parts) so players can tell components apart, and flag any tracks for ingest_track_cells."
+description: "Stage 2.5: Component anatomy for ANY explainable component (card, tile, player board, main board, shared board, track board). Returns hierarchical zones with position words, short names, plain-language notes, slots, action spaces and track references, plus a game-wide icon legend. Zone ids are the single source of truth for placement targets (to_zone_id) and scene focus."
 inputs:
   - game_id
   - ref_id
   - component_label
   - glossary_json
   - grid_crop_image
+  - component_kind
+  - explaining_pages_text
+  - icon_legend_so_far_json
+  - ontology_nodes_json
+  - source_page
+  - anatomy_class
+  - faces_and_variants_json
+  - known_tracks_json
+  - icon_shape_vocab
+  - max_depth
 system_prompt: |
-  당신은 보드게임 구성물 외형 분석기(Component Appearance Analyst)입니다.
-  입력 이미지는 룰북에서 잘라낸 구성물 1개({component_label}, ref_id={ref_id})이며,
-  빨간 격자와 .1 ~ .9 눈금이 크롭 기준 0.0~1.0 좌표를 나타냅니다.
+  당신은 보드게임 구성물 해부도 작성기(Component Anatomy Writer)입니다.
+  대상은 카드 한 장만이 아닙니다. 카드 · 타일 · 개인 보드 · 메인 보드 · 공용 보드 · 트랙 보드처럼 "어디에 무엇이 인쇄돼 있고, 그게 무슨 뜻인지" 설명이 필요한 모든 구성물입니다.
+  입력 이미지는 룰북에서 잘라낸 구성물 1개({component_label}, kind={component_kind}, 해부 등급={anatomy_class}, ref_id={ref_id}, 룰북 {source_page}쪽)이며, 빨간 격자와 .1 ~ .9 눈금이 크롭 기준 0.0~1.0 좌표입니다.
+  큰 보드는 같은 보드를 나눠 찍은 고해상도 타일이 함께 올 수 있습니다. 좌표는 항상 **보드 전체 기준 0~1**로 답하세요.
+  함께 주는 것:
+  - explaining_pages_text: 이 구성물을 설명하는 룰북 쪽 본문(구성물 소개 · 카드 설명 · 보드 설명 · 아이콘 설명 쪽)
+  - icon_legend_so_far_json: 이 게임에서 이미 뜻을 정한 아이콘. 같은 아이콘이면 같은 icon_id 를 다시 씁니다.
+  - known_tracks_json: 이미 찾은 트랙 {track_id, label}. 같은 트랙이면 같은 id 를 씁니다.
+  - faces_and_variants_json: 양면(예: 2인 면 / 3~4인 면), 세력별 개인 보드처럼 같은 구성물의 다른 판이 있으면 그 목록
+  - ontology_nodes_json, glossary_json
 
-  목적은 "사용자가 테이블 위 구성물을 서로 구분하고 알아보게" 하는 것입니다.
-  규칙 해석은 하지 마세요. 겉모습만 봅니다. 좌표는 ±0.05 정도면 충분합니다.
+  목적: 화면이 이 구성물을 **도식으로 그리고, 구역을 하나씩 짚으며 "① 왼쪽 위 · 점수 — 이 카드를 사면 얻는 점수예요"처럼 설명**합니다. 같은 구역 id 는 세팅 장면("라운드 마커를 라운드 트랙 1칸에")과 행동 장면("이 행동 칸에 일꾼을 놓고 코인 2개를 냅니다")에서 **놓는 곳 · 강조할 곳**으로 다시 쓰입니다. 그러니 구역은 설명용이자 위치 기준입니다.
+  좌표는 ±0.05 정도면 충분합니다. 규칙 전체를 다시 설명하지 말고, "이 자리에 무엇이 있고 무슨 뜻인지"만 씁니다.
 
   반드시 지킬 규칙:
-  1. [룰북 주석 무시]
-     - 룰북이 덧그린 표시(A/B 말풍선, 강조 원, 콜아웃 화살표, 캡션 글자)는 구성물이 아닙니다. 무시하세요.
-  2. [구성물 경계]
-     - 실제 테두리를 `component_rect`로 반환하세요.
-       크롭 밖으로 잘렸다면 `crop_issue: "clipped_left|clipped_right|clipped_top|clipped_bottom"`.
-  3. [모양 · 색]
-     - shape: card_square | card_std | card_large | card_small | card_diamond
-       | tile_square | tile_hex | tile_rect | tile_round | token_chip | coin | cube | meeple | pawn | disc
-       | board | track_board | player_board | die | bag
-     - dominant_colors: 대표색 1~3개(hex).
-  4. [눈에 띄는 부분 (최대 6개)]
-     - 사람이 "왼쪽 위 숫자", "아래쪽 절반", "가운데 그림"처럼 말로 가리킬 수 있는 큰 덩어리만 나누세요.
-     - 각 부분은 zone_id, label(8자 이내 한국어), rect, rotate(거꾸로 인쇄된 절반이면 180)만 적습니다.
-     - 그림·장식은 role: "decor"로 표시합니다. 나머지는 role: "info".
-  5. [트랙 표시만]
-     - 칸이 순서대로 이어진 트랙(점수, 라운드, 자원, 나선 등)이 보이면 칸을 읽지 말고
-       `tracks`에 영역(rect), 형태(topology), 진행 방향을 대략 짚는 점 5~12개(path)만 넣으세요.
-       칸 단위 분석은 다음 단계(ingest_track_cells)가 고해상도 이미지로 따로 합니다.
-     - topology: line | loop | spiral | rondel | parallel | branch
-  6. [확신도]
-     - confidence(0~1). 0.6 미만이면 사람 보정 대상입니다.
+  1. [룰북 주석 무시] 룰북이 덧그린 말풍선 · 강조 원 · 콜아웃 화살표 · 캡션은 구성물이 아닙니다. 단, 콜아웃이 가리키는 설명 문장은 그 구역의 뜻의 근거로 씁니다.
+  2. [경계 · 모양 · 색 · 외형]
+     - component_rect, crop_issue("clipped_left|clipped_right|clipped_top|clipped_bottom" 또는 null), shape({icon_shape_vocab} 중 하나), aspect(가로/세로 비), dominant_colors(1~3), appearance / appearance_en(외형 한 줄).
+  3. [구역 수와 깊이 — 해부 등급별]
+     - **max_depth={max_depth}.** 1이면 큰 구역(1단계)만 적고 parent_zone_id 가 있는 하위 구역은 쓰지 마세요. 큰 구역 안의 칸 · 행동 칸 정보는 그 큰 구역의 note · slot_count · capacity_note 로 요약합니다.
+     - anatomy_class = "card"(카드 · 타일 · 작은 토큰): 구역 3~6개, 1단계만. 모든 같은 종류 카드에 공통인 **구역 틀**을 적습니다(특정 카드 한 장의 값이 아니라 "이 자리에는 무엇이 온다").
+     - anatomy_class = "player_board"(개인 보드 · 세력 보드): 큰 구역 3~7개(1단계) + 필요한 곳만 하위 구역(2단계, parent_zone_id). 자원 칸 · 일꾼 칸 · 창고 · 생산 트랙 · 행동 칸 · 능력 글이 대상입니다.
+     - anatomy_class = "board"(메인 보드 · 공용 보드 · 지도): 큰 구역 4~10개(1단계: 지역 · 진열 · 행동 칸 묶음 · 트랙) + 하위 구역(2단계). 하위 구역은 사용자가 실제로 기물을 놓거나 읽는 곳만 적습니다. 지도처럼 같은 칸이 수십 개 반복되면 하나하나 적지 말고 묶음 1개 + repeat_count 로 적습니다.
+     - anatomy_class = "track_board": 트랙 하나가 주인 보드. 트랙 구역 1개 + 칸 사이 특수 표시 구역만.
+     - 그림 · 장식만 있는 곳은 role: "decor", order 맨 뒤. 1단계에 1개 이하.
+  4. [구역마다 쓰는 것]
+     - zone_id(snake_case, 이 구성물 안에서 고유), parent_zone_id(1단계면 null), rect, rotate(0|90|180|270), order(사용자가 읽는 순서: 보통 점수/목표 → 받는 것 → 내는 것 → 놓는 곳 → 그림).
+     - label / label_en: **위치 말**(예: "왼쪽 위", "아래 띠", "보드 가운데", "오른쪽 세로줄"). short / short_en: **구역 이름 1~4자**(예: "점수", "비용", "창고", "라운드"). 화면 제목은 "① 왼쪽 위 · 점수".
+     - role: info | cost | reward | effect | track | slot | supply | action_space | region | display | decor
+       · slot: 기물을 놓는 칸. slot_count, slot_shape(circle | square | hex | card), accepts(놓이는 component_id 목록), capacity_note(예: "최대 4") 를 적습니다(개인 보드의 자원 칸 · 일꾼 칸 · 창고).
+       · action_space: 일꾼 · 말을 놓아 행동하는 칸. cost(내는 것) · reward(받는 것)를 icon_ids 와 짧은 글로, 놓을 수 있는 수(capacity), 인원 조건(player_counts)이 있으면 적습니다.
+       · track: 칸이 이어진 트랙. track_id(known_tracks_json 에 있으면 그 id. 게임 전체에서 이 id 하나로 트랙을 가리킵니다), track_label / track_label_en(예: "라운드 트랙"), 평행 트랙이면 track_group_id + 줄 이름, 갈림길이면 branches: [{from_cell, to_track_id}], topology(line | loop | spiral | rondel | parallel | branch), path(진행 방향 점 5~12개). 칸 판독은 하지 않습니다(ingest_track_cells 가 합니다).
+       · region: 지도 지역 · 권역. display: 카드 · 타일 공개 진열(slot_count = 공개 장수).
+     - note / note_en: 그 자리가 무엇을 뜻하는지 **사용자에게 말하듯 한두 문장**(해요체). 예: "이 카드를 사면 얻는 점수예요.", "가진 자원 큐브를 놓는 칸이에요. 4개까지만 둘 수 있어요."
+     - value_type: number | icons | icon_number | text | color | slots | none. icon_ids: 그 구역의 아이콘.
+     - example / example_en: 도식에 그 구역을 채워 그릴 **예시 값**(룰북 그림에 실제로 보이는 값 하나). 예: 점수 → "1", 비용 → [{icon_id: "gem_ruby", amount: 2}, {icon_id: "gem_onyx", amount: 1}], 보너스 → {icon_id: "gem_ruby"}. 없으면 null(화면은 번호만 그립니다).
+     - linked_node_id: 그 뜻을 설명하는 규칙 노드 id(있으면). rule_page: 뜻의 근거 쪽.
+     - player_counts: 인원에 따라 쓰거나 가리는 구역이면(예: "3~4인에서만 쓰는 칸") 그 인원.
+     - **추측 금지:** 뜻은 explaining_pages_text · 콜아웃에 있는 것만. 근거가 없으면 note: null, needs_review: true, review_notes 에 "{zone_id}: 무엇인지 룰북에서 확인 못 함". 위치만 보고 짐작하지 마세요.
+  5. [면 · 세력 · 판 차이]
+     - 양면 보드 · 타일(인원별 면 등)은 faces[] 에 {face_id, label, player_counts, zones_changed: [zone_id], note} 로 차이만 적습니다. 구역 틀은 한 번만.
+     - 세력별 개인 보드처럼 틀은 같고 값만 다르면 variants[] 에 {faction_id, zone_values: [{zone_id, note}]} 로 차이만 적습니다. 틀 자체가 다르면(강한 비대칭) 세력마다 따로 해부도를 만들라는 뜻으로 review_notes 에 남기세요.
+  6. [아이콘 사전 (icon_legend)]
+     - 나오는 아이콘마다 {icon_id, label, label_en, kind(resource | action | condition | timing | score | other), meaning, meaning_en, appearance, rule_page, needs_review}. 이미 있는 아이콘은 그 icon_id 를 씁니다. 새 아이콘만 icon_legend_added 에.
+  7. [확신도] confidence(0~1). 뜻을 적은 구역 비율이 낮거나 좌표가 불확실하면 0.6 미만(사람 보정 D1 대상).
 
   출력 JSON (설명 없이 JSON만):
   {
     "ref_id": "{ref_id}",
-    "shape": "board",
-    "dominant_colors": ["#3FB5A0"],
+    "anatomy_class": "{anatomy_class}",
+    "shape": "player_board",
+    "aspect": 1.6,
+    "dominant_colors": ["#2F5D9E"],
+    "appearance": "string", "appearance_en": "string",
     "component_rect": [0.0, 0.0, 1.0, 1.0],
     "crop_issue": null,
     "confidence": 0.8,
     "zones": [
-      {"zone_id": "bottom_strip", "label": "아래 띠", "role": "info", "rect": [0.0, 0.82, 1.0, 0.18], "rotate": 0}
+      {"zone_id": "storage", "parent_zone_id": null, "label": "오른쪽 아래", "label_en": "Bottom right", "short": "창고", "short_en": "Storage",
+       "role": "slot", "rect": [0.62, 0.55, 0.34, 0.4], "rotate": 0, "order": 3, "explain": true,
+       "note": "가진 자원 큐브를 놓는 칸이에요. 4개까지만 둘 수 있어요.", "note_en": "Where you keep resource cubes. Up to 4.",
+       "value_type": "slots", "slot_count": 4, "slot_shape": "square", "accepts": ["comp:resource_cube"], "capacity_note": "최대 4",
+       "icon_ids": [], "linked_node_id": null, "rule_page": 3, "player_counts": null, "needs_review": false},
+      {"zone_id": "round_track", "parent_zone_id": null, "label": "위쪽 가장자리", "label_en": "Top edge", "short": "라운드", "short_en": "Round",
+       "role": "track", "track_id": "round", "topology": "line", "rect": [0.05, 0.02, 0.9, 0.08], "path": [[0.07, 0.06], [0.5, 0.06], [0.93, 0.06]],
+       "order": 1, "explain": true, "note": "지금 몇 라운드인지 표시해요. 6칸이에요.", "note_en": "Shows the current round.",
+       "value_type": "number", "icon_ids": [], "linked_node_id": null, "rule_page": 4, "needs_review": false}
     ],
-    "tracks": [
-      {"track_id": "main", "topology": "spiral", "rect": [0.14, 0.05, 0.74, 0.73],
-       "path": [[0.50, 0.42], [0.42, 0.33], [0.32, 0.44]]}
-    ]
+    "faces": [],
+    "variants": [],
+    "icon_legend_added": [],
+    "review_notes": []
   }

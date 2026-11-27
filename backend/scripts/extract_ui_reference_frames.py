@@ -364,7 +364,9 @@ def extract_video_reference(
 def main() -> None:
     """CLI entrypoint for extracting UI reference frames from downloaded videos."""
     parser = argparse.ArgumentParser(description="Split reference videos into 2-3s UI frames.")
-    parser.add_argument("--input-dir", type=Path, default=_DEFAULT_ROOT)
+    parser.add_argument(
+        "--input-dir", type=Path, default=_DEFAULT_ROOT / "data" / "ui_reference" / "_source"
+    )
     parser.add_argument("--output-dir", type=Path, default=_DEFAULT_ROOT / "data" / "ui_reference")
     parser.add_argument("--interval", type=float, default=2.5)
     parser.add_argument("--width", type=int, default=1280)

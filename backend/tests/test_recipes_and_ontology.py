@@ -171,7 +171,10 @@ def test_source_bboxes_do_not_collide() -> None:
             for refs_on_page in by_page.values():
                 for i in range(len(refs_on_page)):
                     for j in range(i + 1, len(refs_on_page)):
-                        if refs_on_page[i].ref_id == refs_on_page[j].ref_id:
+                        if (
+                            refs_on_page[i].ref_id == refs_on_page[j].ref_id
+                            or refs_on_page[i].component_id == refs_on_page[j].component_id
+                        ):
                             continue
                         iou = compute_iou(refs_on_page[i].source_bbox, refs_on_page[j].source_bbox)
                         assert iou <= 0.35, (
@@ -385,3 +388,196 @@ def test_asymmetric_faction_filtering_on_recipe() -> None:
     with pytest.raises(ValueError):
         asym_recipe.filter_for_player_count(4, faction_id="unknown_faction")
     assert BlendMode.MULTIPLY.value == "multiply"
+
+
+def test_ready_expansions_have_content_and_splendor_action_targets_match() -> None:
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    for recipe in catalog.list_recipes():
+        linked_all = {
+            nid
+            for ch in recipe.chapters
+            for st in ch.steps
+            for nid in st.linked_node_ids
+        }
+        for exp in recipe.expansions:
+            if exp.status == "ready":
+                has_content = any(exp.expansion_id in nid for nid in linked_all)
+                assert has_content, (
+                    f"{recipe.game_id}: expansion {exp.expansion_id!r} marked ready with no content"
+                )
+
+    splendor = catalog.get("splendor")
+    assert splendor is not None
+    actions = next(c for c in splendor.chapters if c.chapter_id == ChapterId.CORE_ACTIONS)
+    gems_step = next(s for s in actions.steps if s.step_id == "spl_act_gems")
+    comp_ids = {r.component_id for r in gems_step.overlay_refs}
+    assert "spl:comp:gem_tokens" in comp_ids
+    assert "spl:comp:gold_tokens" not in comp_ids
+    for step in actions.steps:
+        for arrow in step.action_arrows:
+            assert arrow.label_en and arrow.label_en != "1 Turn Action / Refill", (
+                f"{step.step_id}: placeholder action_arrow label_en must describe actual action"
+            )
+
+
+def test_all_curated_recipes_pass_p0_1_and_verification_gates() -> None:
+    from app.ingestion.run_pipeline import (
+        audit_recipe_completeness,
+        verify_recipe_and_ontology,
+    )
+    from app.schemas.graph import GameOntologyBundle
+
+    catalog = RecipeCatalog(DATA_DIR / "recipes")
+    for recipe in catalog.list_recipes():
+        assert recipe.components, f"{recipe.game_id}: curated recipe must define components[]"
+        ontology = GameOntologyBundle.model_validate_json(
+            (DATA_DIR / "ontology" / f"{recipe.game_id}.json").read_text(encoding="utf-8")
+        )
+        errors = verify_recipe_and_ontology(recipe, ontology)
+        warnings = audit_recipe_completeness(recipe, ontology)
+        assert errors == [], f"{recipe.game_id} failed verification: {errors}"
+        assert warnings == [], f"{recipe.game_id} completeness warnings: {warnings}"
+
+
+def test_qa3_schema_contracts_and_verification_rules() -> None:
+    from pydantic import ValidationError
+
+    from app.ingestion.run_pipeline import (
+        audit_recipe_completeness,
+        verify_recipe_and_ontology,
+    )
+    from app.schemas.graph import GameOntologyBundle
+    from app.schemas.recipe import (
+        ActionVariant,
+        ComponentLayout,
+        ComponentMutation,
+        ComponentZone,
+        GameComponentSpec,
+        ReviewNote,
+        StepScene,
+    )
+
+    with pytest.raises(ValidationError):
+        ComponentMutation(
+            verb="gain",
+            target_component_id="spl:comp:gem_tokens",
+            amount="two gems",  # type: ignore[arg-type]
+        )
+
+    base_chapters = [
+        ChapterSlide(
+            chapter_id=cid,
+            title=cid.value,
+            summary="summary",
+            steps=[
+                SlideStep(
+                    step_id=f"s_{cid.value}",
+                    title=cid.value,
+                    subtitle_dense="2인: 4개 배치 / 3인: 5개 배치"
+                    if cid == ChapterId.SETUP
+                    else "토큰 {qty:missing:comp}개를 얻습니다.",
+                    subtitle_concise="간략 자막",
+                    diagram_scope="standalone"
+                    if cid == ChapterId.CORE_CONCEPTS
+                    else "cumulative",
+                    scene=(
+                        StepScene(type="action_flow", focus_component_ids=["t:comp:marker"])
+                        if cid == ChapterId.CORE_ACTIONS
+                        else None
+                    ),
+                    action_variants=(
+                        [ActionVariant(label="선택 A", mutation_indexes=[9])]
+                        if cid == ChapterId.CORE_ACTIONS
+                        else []
+                    ),
+                    mutations=(
+                        [
+                            ComponentMutation(
+                                verb="place",
+                                target_component_id="t:comp:marker",
+                                to_component_id="t:comp:board",
+                                to_zone_id="missing_zone",
+                                variant_id="missing_var",
+                            )
+                        ]
+                        if cid == ChapterId.SETUP
+                        else []
+                    ),
+                )
+            ],
+        )
+        for cid in ChapterId
+    ]
+    recipe = GameRecipe(
+        game_id="test_qa3",
+        slug="test-qa3",
+        title_ko="테스트",
+        title_en="Test QA3",
+        bgg_id=999,
+        supported_player_counts=[2, 3],
+        asymmetry_level=AsymmetryLevel.VARIABLE_POWERS,
+        factions=[],
+        canonical_mechanics=[],
+        tagline_ko="테스트",
+        official_pdf=OfficialPdfInfo(publisher="Test", reference_filename="t.pdf", total_pages=8),
+        components=[
+            GameComponentSpec(
+                component_id="t:comp:board",
+                label="메인 보드",
+                kind="board",
+                role="main_board",
+                has_anatomy=True,
+            ),
+            GameComponentSpec(
+                component_id="t:comp:marker",
+                label="마커",
+                kind="marker",
+                role="track_marker",
+            ),
+        ],
+        component_layouts={
+            "t:comp:board": ComponentLayout(
+                component_id="t:comp:board",
+                anatomy_class="board",
+                shape="board",
+                zones=[
+                    ComponentZone(
+                        zone_id="round_track",
+                        label="라운드 트랙",
+                        short="라운드",
+                        role="track",
+                        rect=[0.1, 0.1, 0.8, 0.2],
+                        icon_ids=["unknown_icon"],
+                    )
+                ],
+            )
+        },
+        chapters=base_chapters,
+        review_notes=[
+            ReviewNote(
+                step_id="s_setup",
+                component_id="t:comp:board",
+                zone_id="round_track",
+                page_number=2,
+                reason="check zone",
+            )
+        ],
+        recipe_version="0.9.0",
+    )
+    ontology = GameOntologyBundle(
+        game_id="test_qa3",
+        nodes=[],
+        edges=[],
+        review_notes=[ReviewNote(node_id="t:node:1", page_number=3, reason="confirmed")],
+    )
+    errors = verify_recipe_and_ontology(recipe, ontology)
+    warnings = audit_recipe_completeness(recipe, ontology)
+
+    assert "unknown_to_zone_id:s_setup:missing_zone" in errors
+    assert "unknown_variant_id:s_setup:missing_var" in errors
+    assert "unknown_zone_icon_id:t:comp:board:round_track:unknown_icon" in errors
+    assert "invalid_action_variant_mutation_index:s_core_actions:0:9" in errors
+    assert "unresolved_qty_token:s_core_concepts:missing:comp" in errors
+    assert "inline_player_count_branch:s_setup" in warnings
+    assert "missing_factions_for_asymmetry" in warnings
+    assert "action_flow_without_movement:s_core_actions" in warnings

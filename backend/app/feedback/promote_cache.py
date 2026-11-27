@@ -45,13 +45,21 @@ def run_batch_cache_promotion(
         else set()
     )
 
-    question_counts: Counter[tuple[str, int, str]] = Counter()
+    question_counts: Counter[tuple[object, ...]] = Counter()
     queries_by_id: dict[str, QueryPayload] = {}
     if archive_dir.exists():
         for q_path in archive_dir.glob("*.query.json"):
             query = QueryPayload.model_validate_json(q_path.read_text(encoding="utf-8"))
             queries_by_id[query.query_id] = query
-            key = (query.game_id, query.player_count, " ".join(query.question.lower().split()))
+            key = (
+                query.game_id,
+                query.edition,
+                tuple(sorted({exp for exp in query.expansion_ids if exp})),
+                query.player_count,
+                query.density_mode.value,
+                query.locale,
+                normalize_question(query.question),
+            )
             question_counts[key] += 1
 
     promoted_records: list[dict[str, object]] = []
@@ -76,7 +84,15 @@ def run_batch_cache_promotion(
                 continue
             repeat_count = 0
             if query is not None:
-                key = (query.game_id, query.player_count, " ".join(query.question.lower().split()))
+                key = (
+                    query.game_id,
+                    query.edition,
+                    tuple(sorted({exp for exp in query.expansion_ids if exp})),
+                    query.player_count,
+                    query.density_mode.value,
+                    query.locale,
+                    normalize_question(query.question),
+                )
                 repeat_count = question_counts[key]
 
             if answer.query_id in positive_ids or repeat_count >= min_repeat_count:

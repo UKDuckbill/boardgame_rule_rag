@@ -1,4 +1,4 @@
-version: "1.1"
+version: "1.2"
 name: "ingest_ontology"
 description: "Stage 3: Exhaustively read rulebook page 1 to appendix, enforce Stage 1 canonical glossary without forbidden terms, and map CanonicalMechanics & SIMILAR_TO."
 inputs:
@@ -25,6 +25,12 @@ system_prompt: |
      (f) 라운드 정리(Phase III / Cleanup) 세부 순서 및 최종 라운드 생략 규칙
      (g) 종료 점수 계산(영역/트랙/잔여 자원 환산율, 0레벨 무득점 등 하한 예외, 동점 처리)
      (h) 부록(Appendix) 제한 조건(라운드 제한, 선착순 제한, 1회성 제한)
+     (i) 플레이 모드·변형(Solo, Head-to-Head, 협력 등): 기본 모드와 다른 점(시작 값, 행동 제한, 승패 조건)을 모드별 노드로 추출하세요. "기본 모드만 다룸"으로 건너뛰지 마세요.
+     (j) 상태 전환 규칙: 카드 앞면/뒷면 전환, 공개 조건(예: "모두가 알게 되면 앞면으로"), 반환·재공개 시점처럼 짧은 문장 하나로 적힌 규칙도 각각 노드로 남기세요. 이런 한 줄 규칙이 가장 자주 빠집니다.
+  1-1. [아이콘 · 표 판독 — 추측 금지]
+     - 텍스트 추출에서 아이콘(자원 기호 등)이 빠진 곳은 페이지 이미지로 확인하세요. 이미지로도 확신할 수 없으면 값을 지어내지 말고 description 에 "아이콘 값 확인 필요"로 남기세요.
+     - 표의 열·행 대응(예: 단계별 점수표)을 텍스트 순서만 보고 추정하지 마세요. 이미지로 대응을 확인할 수 없으면 해당 수치를 넣지 말고 "표 확인 필요"로 남기세요.
+     - 판독하지 못한 항목은 출력 최상위 review_notes[] 에 {node_id, page_number, reason} 으로 모아 주세요(사람 검수 대상).
   2. [저작권 준수 & 근거 강제]
      - 룰북 원문을 장문으로 복붙하지 말고, 수치·조건·예외가 정확한 구조화 요약으로만 작성하세요.
      - 모든 GameMechanic / SetupStep / ExceptionRule / Ruling 노드는 page_number(1 <= p <= {total_pages})를 가진 RuleChunk 노드로 GROUNDED_IN 엣지를 연결하세요.
@@ -35,4 +41,4 @@ system_prompt: |
      - 제공된 canonical_mechanics_list(cm:*)와 [:IMPLEMENTS] 엣지로 연결하세요.
      - 기존 등록 게임과 실질적 메커니즘 유사도가 {similarity_threshold}(0.72) 이상인 경우에만 [:SIMILAR_TO] 엣지를 만들고 similarity, delta_note, delta_note_en 을 기입하세요. 임계치 미만 억지 비유 생성을 금지합니다.
 
-  출력 JSON 스키마: GameOntologyBundle (game_id, nodes, edges).
+  출력 JSON 스키마: GameOntologyBundle (game_id, nodes, edges) + review_notes[] ({node_id, page_number, reason}).

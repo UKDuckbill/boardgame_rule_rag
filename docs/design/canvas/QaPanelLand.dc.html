@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>가로 룰 질문 패널</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#101914}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+input::placeholder{color:#8B8F97}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; display: flex; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; overflow: hidden">
+  <div style="position: relative; flex: 1; min-width: 0; background: radial-gradient(ellipse at 50% 42%, #22342B 0%, #16231D 60%, #101914 100%)">
+    <div style="position: absolute; top: 10px; left: 12px; font-size: 12px; color: #CFE0D6; font-weight: 700">5. 행동 · 보석 가져오기</div>
+    <div style="position: absolute; left: 50%; top: 44px; margin-left: -150px; width: 300px; height: 230px">
+      <div style="position: absolute; left: 0; top: 0; width: 300px; height: 56px; border-radius: 12px; background: rgba(0,0,0,0.28)"></div>
+      <span style="position: absolute; left: 14px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #D2463C; border: 3px dashed #F0B3AC; box-sizing: border-box; opacity: 0.35"></span>
+      <span style="position: absolute; left: 60px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #2F6FD0; border: 3px dashed #A9C0EE; box-sizing: border-box; opacity: 0.35"></span>
+      <span style="position: absolute; left: 106px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #3C9A5A; border: 3px dashed #A6DDB8; box-sizing: border-box; opacity: 0.35"></span>
+      <span style="position: absolute; left: 152px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #EEEBE4; border: 3px dashed #FFFFFF; box-sizing: border-box"></span>
+      <span style="position: absolute; left: 198px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #2A2A2E; border: 3px dashed #77777C; box-sizing: border-box"></span>
+      <span style="position: absolute; left: 244px; top: 11px; width: 34px; height: 34px; border-radius: 50%; background: #E3B23C; border: 3px dashed #FFE29A; box-sizing: border-box"></span>
+      <div style="position: absolute; left: 0; top: 150px; width: 300px; height: 76px; border-radius: 12px; border: 2px dashed rgba(207,224,214,0.45); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: #D2463C; border: 3px dashed #F0B3AC; box-sizing: border-box"></span>
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: #2F6FD0; border: 3px dashed #A9C0EE; box-sizing: border-box"></span>
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: #3C9A5A; border: 3px dashed #A6DDB8; box-sizing: border-box"></span>
+      </div>
+      <span style="position: absolute; left: 12px; top: 156px; font-size: 10px; color: #CFE0D6">내 앞</span>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 20px 14px; background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0)); text-align: center">
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; font-weight: 700">서로 다른 색 보석 3개를 가져옵니다.</p>
+    </div>
+  </div>
+
+  <aside aria-label="룰 질문" style="width: 340px; flex-shrink: 0; background: #141518; border-left: 1px solid #2A2C31; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; padding: 6px 6px 6px 16px; border-bottom: 1px solid #2A2C31">
+      <span style="flex: 1; font-size: 14px; font-weight: 700">룰 질문 <span style="font-size: 11px; color: #A3A6AD; font-weight: 500">· 지금 장면 기준</span></span>
+      <button type="button" aria-label="닫기" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #C9CBD0; display: flex; align-items: center; justify-content: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </header>
+    <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px">
+      <div style="align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: #2A2418; color: #FFE2A6; font-size: 13px; line-height: 1.5">황금 토큰이 다 떨어졌을 때도 예약이 가능한가요?</div>
+      <div style="padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: #1E2024; display: flex; flex-direction: column; gap: 8px">
+        <p style="margin: 0; font-size: 13px; line-height: 1.55"><b>네, 예약은 할 수 있어요.</b> 황금이 없으면 카드만 가져오고 황금은 받지 못해요.</p>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+          <span style="height: 26px; padding: 0 8px; border-radius: 13px; background: #2A2C31; color: #DADCE0; font-size: 11px; display: flex; align-items: center">룰북 3쪽</span>
+          <span style="height: 26px; padding: 0 8px; border-radius: 13px; background: #1A2A22; color: #7FD1A8; font-size: 11px; display: flex; align-items: center">근거 확인됨</span>
+          <span style="flex: 1"></span>
+          <button type="button" aria-label="정확해요" style="width: 36px; height: 36px; border-radius: 18px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"></path></svg></button>
+          <button type="button" aria-label="틀렸어요" style="width: 36px; height: 36px; border-radius: 18px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7c-1.5 0-2.5-1-2.2-2.6l.6-3.4H5a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 6.2 4H17"></path></svg></button>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid #2A2C31">
+      <label for="ask2" style="position: absolute; left: -9999px">질문 입력</label>
+      <input id="ask2" type="text" placeholder="궁금한 규칙을 물어보세요" style="flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #2A2C31; background: #1E2024; color: #F4F2EE; font: inherit; font-size: 13px; outline: none">
+      <button type="button" aria-label="보내기" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+      </button>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

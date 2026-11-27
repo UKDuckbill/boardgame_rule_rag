@@ -13,6 +13,36 @@ function getLocalRecipesDir(): string {
   return path.resolve(process.cwd(), "..", "data", "recipes");
 }
 
+function getLocalUploadsDir(): string {
+  return path.resolve(process.cwd(), "..", "data", "queue", "uploads");
+}
+
+async function loadLocalCalibratedUploads(): Promise<GameRecipe[]> {
+  const uploadsDir = getLocalUploadsDir();
+  try {
+    const dirs = await fs.readdir(uploadsDir, { withFileTypes: true });
+    const loaded: GameRecipe[] = [];
+    for (const entry of dirs) {
+      if (!entry.isDirectory()) continue;
+      const jobDir = path.join(uploadsDir, entry.name);
+      const jobPath = path.join(jobDir, `${entry.name}.job.json`);
+      const solvedPath = path.join(jobDir, `${entry.name}.stage5_recipe_solved.json`);
+      try {
+        const jobRaw = await fs.readFile(jobPath, "utf-8");
+        const jobMeta = JSON.parse(jobRaw) as { status?: string };
+        if (jobMeta.status !== "calibrated") continue;
+        const solvedRaw = await fs.readFile(solvedPath, "utf-8");
+        loaded.push(hydrateRecipeDefaults(JSON.parse(solvedRaw) as GameRecipe));
+      } catch {
+        // Ignore uncalibrated or malformed upload folders
+      }
+    }
+    return loaded;
+  } catch {
+    return [];
+  }
+}
+
 function hydrateRecipeDefaults(raw: GameRecipe): GameRecipe {
   return {
     ...raw,
@@ -60,11 +90,20 @@ export async function loadAllGamesServer(): Promise<GameSummary[]> {
   const recipesDir = getLocalRecipesDir();
   const entries = await fs.readdir(recipesDir);
   const summaries: GameSummary[] = [];
+  const seenIds = new Set<string>();
   for (const file of entries.sort()) {
     if (!file.endsWith(".json")) continue;
     const raw = await fs.readFile(path.join(recipesDir, file), "utf-8");
     const recipe = JSON.parse(raw) as GameRecipe;
+    seenIds.add(recipe.game_id);
     summaries.push(toSummary(recipe));
+  }
+  const calibratedUploads = await loadLocalCalibratedUploads();
+  for (const recipe of calibratedUploads) {
+    if (!seenIds.has(recipe.game_id)) {
+      seenIds.add(recipe.game_id);
+      summaries.push(toSummary(recipe));
+    }
   }
   return summaries;
 }
@@ -115,6 +154,13 @@ export async function loadRecipeBySlugServer(slug: string): Promise<GameRecipe |
     }
   } catch {
     // FastAPI unavailable
+  }
+
+  const calibratedUploads = await loadLocalCalibratedUploads();
+  for (const uploadedRecipe of calibratedUploads) {
+    if (uploadedRecipe.slug === slug || uploadedRecipe.game_id === slug) {
+      return uploadedRecipe;
+    }
   }
 
   return null;

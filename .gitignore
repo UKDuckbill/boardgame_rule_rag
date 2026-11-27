@@ -18,6 +18,7 @@ data/ui_reference/
 /*.mp4
 /*.vtt
 /*.info.json
+/*.zip
 
 # Node / Next.js
 .pnpm-store/
@@ -38,3 +39,6 @@ frontend/playwright-report/
 deploy/server.env
 deploy/cloudflared/config.yml
 deploy/logs/
+
+# Local QA backups of generated test games (contain rulebook PDFs)
+data/qa_backup/

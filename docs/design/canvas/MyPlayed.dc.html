@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>해본 게임</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <header style="display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 0 8px">
+    <a href="MyPage.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F4F2EE">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <span style="font-size: 15px; font-weight: 700">해본 게임</span>
+    <span style="width: 44px"></span>
+  </header>
+
+  <div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #17181B; border-radius: 14px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+        <button type="button" role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }} <span style="font-weight: 500; opacity: 0.8">{{ t.n }}</span></button>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #A3A6AD">{{ tabHint }}</p>
+  </div>
+
+  <ul style="list-style: none; margin: 12px 16px 0; padding: 0; border: 1px solid #2A2C31; border-radius: 16px; overflow: hidden">
+    <sc-for list="{{ games }}" as="g" hint-placeholder-count="6">
+      <li style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px 0 16px; background: #17181B; border-bottom: 1px solid #2A2C31">
+        <span style="flex: 1; min-width: 0; font-size: 15px">{{ g.title }}</span>
+        <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}">
+          <span style="{{ g.badgeStyle }}">{{ g.badge }}</span>
+        </sc-if>
+        <button type="button" onClick="{{ g.toggle }}" style="{{ g.btnStyle }}">{{ g.btn }}</button>
+      </li>
+    </sc-for>
+  </ul>
+
+  <section style="margin: 16px 16px 0; padding: 16px; border-radius: 16px; border: 1px dashed #3A3D44; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 15px; font-weight: 700">한 번에 가져오기</span>
+    <span style="font-size: 13px; color: #A3A6AD">BGG 컬렉션 CSV 또는 BG Stats 내보내기 파일(.csv, .json)</span>
+    <button type="button" style="height: 46px; border-radius: 12px; border: 1px solid #F2B33D; background: transparent; color: #F2B33D; font: inherit; font-size: 15px; font-weight: 700">파일 선택</button>
+  </section>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 12px 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8B8F97">
+    <span>이 기기에 저장돼요</span>
+    <button type="button" onClick="{{ reset }}" style="min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #F08A80; font: inherit; font-size: 13px">모두 지우기</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 'mastered', profile: { splendor: 'mastered', century: 'mastered', gaia: 'played' } };
+}
+renderVals() {
+const s = this.state;
+const catalog = [
+['splendor', '스플렌더'], ['century', '센추리: 향신료의 길'], ['quacks', '돌팔이 약장수'],
+['orleans', '오를레앙'], ['gaia', '가이아 프로젝트'], ['aoi', '혁신의 시대'],
+];
+const label = { mastered: '마스터', played: '해봄' };
+const toLabel = { mastered: '마스터로', played: '해봄으로' };
+const count = (tier) => Object.values(s.profile).filter((v) => v === tier).length;
+const tabs = ['mastered', 'played'].map((id) => {
+const on = s.tab === id;
+return {
+label: label[id], n: count(id), selected: on ? 'true' : 'false',
+style: 'height: 42px; border-radius: 10px; border: 0; font: inherit; font-size: 14px; cursor: pointer; ' + (on ? 'background: #2A2C31; color: #F4F2EE; font-weight: 700' : 'background: transparent; color: #A3A6AD'),
+pick: () => this.setState({ tab: id }),
+};
+});
+const games = catalog.map(([id, title]) => {
+const tier = s.profile[id];
+const inTab = tier === s.tab;
+const other = tier && !inTab;
+const btn = inTab ? '해제' : other ? toLabel[s.tab] : '추가';
+return {
+title,
+hasBadge: Boolean(tier),
+badge: tier ? label[tier] : '',
+badgeStyle: 'font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; ' + (tier === 'mastered' ? 'background: #2A2418; color: #F2B33D' : 'background: #18263A; color: #8DB8F2'),
+btn,
+btnStyle: 'min-width: 72px; height: 40px; padding: 0 10px; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer; ' + (inTab ? 'border: 1px solid #3A3D44; background: transparent; color: #C9CBD0' : 'border: 0; background: #F2B33D; color: #1A1406; font-weight: 700'),
+toggle: () => {
+const next = Object.assign({}, s.profile);
+if (inTab) delete next[id]; else next[id] = s.tab;
+this.setState({ profile: next });
+},
+};
+});
+return {
+tabs, games,
+tabHint: s.tab === 'mastered' ? '마스터한 게임은 새 게임을 설명할 때 "○○의 그 규칙과 비슷해요"처럼 비교 기준으로 먼저 써요.' : '해본 게임도 비교에 쓰지만, 마스터한 게임을 먼저 써요.',
+reset: () => this.setState({ profile: {} }),
+};
+}
+}
+</script>
+</body>
+</html>

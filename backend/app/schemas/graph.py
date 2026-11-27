@@ -70,9 +70,21 @@ class GraphEdge(BaseModel):
     player_counts: list[int] | None = None
 
 
+class ReviewNote(BaseModel):
+    """Structured QA/verification note emitted during ingestion or calibration."""
+
+    step_id: str | None = None
+    node_id: str | None = None
+    component_id: str | None = None
+    zone_id: str | None = None
+    page_number: int | None = Field(default=None, ge=1)
+    reason: str = Field(min_length=1)
+
+
 class GameOntologyBundle(BaseModel):
     """Per-game ontology JSON bundle loaded into local GraphRepository."""
 
     game_id: str
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+    review_notes: list[ReviewNote | str] = Field(default_factory=list)

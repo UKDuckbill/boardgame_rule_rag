@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>펼친 트랙 전진 설명</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+@keyframes drop{0%{transform:translateY(-60px) scale(1.2);opacity:0}60%{transform:translateY(4px) scale(1);opacity:1}100%{transform:none;opacity:1}}
+@keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+@keyframes tick{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0B0C0D; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0">
+    <a href="Main.dc.html" aria-label="나가기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 15px; font-weight: 700">예시 게임</span>
+    <button type="button" aria-label="인원수 바꾸기, 지금 3인" style="height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">3인</button>
+  </header>
+  <nav aria-label="챕터" style="padding: 6px 16px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44; overflow: hidden; display: flex"><span style="width: 40%; background: #F2B33D"></span></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44"></span>
+  </nav>
+  <div style="padding: 8px 16px 12px; font-size: 13px; color: #F2B33D; font-weight: 700">5. 세부 행동 <span style="color: #8B8F97; font-weight: 500">· 칩을 꺼내 트랙에 놓기</span></div>
+
+  <section aria-label="펼친 트랙" style="position: relative; height: 380px; margin: 0 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, #22342B 0%, #16231D 60%, #101914 100%); overflow: hidden">
+    <div style="position: absolute; top: 12px; right: 12px; width: 76px; height: 76px; border-radius: 12px; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center" aria-label="원래 보드에서의 위치">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 32 C 28 28, 24 32, 26 36 C 28 42, 38 42, 40 34 C 42 24, 30 18, 22 24 C 14 30, 16 44, 26 48 C 38 52, 50 44, 50 32 C 50 18, 38 10, 26 12" fill="none" stroke="#4E6B5C" stroke-width="4" stroke-linecap="round"></path>
+        <circle cx="{{ mini.x }}" cy="{{ mini.y }}" r="6" fill="none" stroke="#F2B33D" stroke-width="2.5"></circle>
+      </svg>
+    </div>
+    <span style="position: absolute; top: 14px; left: 14px; font-size: 12px; font-weight: 700; color: #CFE0D6">솥 트랙 <span style="color: #8FA99B; font-weight: 500">· 펼쳐서 보기</span></span>
+
+    <div style="position: absolute; left: 0; right: 0; top: 150px; height: 140px">
+      <svg width="358" height="140" viewBox="0 0 358 140" style="position: absolute; left: 0; top: 0; overflow: visible" aria-hidden="true">
+        <sc-if value="{{ hasMove }}" hint-placeholder-val="{{ false }}">
+          <path d="{{ move.d }}" fill="none" stroke="#F2B33D" stroke-width="3" stroke-dasharray="400" stroke-linecap="round" style="animation: draw 0.6s ease-out both"></path>
+          <path d="{{ move.head }}" fill="#F2B33D"></path>
+        </sc-if>
+      </svg>
+      <sc-if value="{{ hasMove }}" hint-placeholder-val="{{ false }}">
+        <span style="{{ move.labelStyle }}">{{ move.label }}</span>
+      </sc-if>
+
+      <sc-for list="{{ cells }}" as="c" hint-placeholder-count="8">
+        <div role="button" tabindex="0" aria-label="{{ c.aria }}" onClick="{{ c.pick }}" style="{{ c.style }}">
+          <span style="font-size: 12px; font-weight: 700; color: {{ c.ink }}">{{ c.value }}</span>
+          <sc-if value="{{ c.gem }}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; top: -7px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #D2463C; border: 2px solid #F0B3AC; box-sizing: border-box"></span>
+          </sc-if>
+          <sc-if value="{{ c.hasTick }}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; bottom: -22px; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 9px; background: #F2B33D; color: #1A1406; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; animation: tick 0.25s ease-out both">{{ c.tick }}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+
+      <sc-for list="{{ chips }}" as="k" hint-placeholder-count="2">
+        <span style="{{ k.style }}">{{ k.v }}</span>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ hasInfo }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-label="칸 상세" style="{{ info.style }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <span style="font-size: 14px; font-weight: 900">{{ info.title }}</span>
+          <button type="button" onClick="{{ closeInfo }}" aria-label="닫기" style="width: 28px; height: 28px; border-radius: 14px; border: 0; background: #2A2C31; color: #C9CBD0; font: inherit; cursor: pointer">×</button>
+        </div>
+        <sc-for list="{{ info.rows }}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: #A3A6AD">{{ r.k }}</span><span style="font-weight: 700">{{ r.v }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <div style="position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8FA99B">
+      <span>{{ windowLabel }}</span>
+      <span>놓인 칩 {{ placedCount }}개</span>
+    </div>
+  </section>
+
+  <div style="display: flex; gap: 8px; padding: 14px 16px 0">
+    <button type="button" onClick="{{ drawChip }}" style="flex: 1; height: 48px; border-radius: 14px; border: 0; background: #F2B33D; color: #1A1406; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{ drawLabel }}</button>
+    <button type="button" onClick="{{ reset }}" style="height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; font: inherit; font-size: 14px; cursor: pointer">처음부터</button>
+  </div>
+
+  <p style="margin: 0; padding: 14px 20px 0; font-size: 18px; line-height: 1.55; font-weight: 700">{{ subtitle }}</p>
+
+  <div style="flex: 1"></div>
+  <footer style="display: flex; align-items: center; gap: 8px; padding: 10px 16px 22px">
+    <span style="font-size: 12px; color: #8B8F97">칸을 누르면 그 칸의 값 · 효과를 보여 줘요 · 정확한 칸 수 이동은 숫자 화살표</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { placed: [{ at: 0, v: 1 }], queue: [3, 2, 1, 4, 2], step: 0, lastMove: null, info: null };
+}
+renderVals() {
+const s = this.state;
+const STEP = 42, CW = 36, TOTAL = 34, VISIBLE = 8, TOP = 40;
+const last = s.placed[s.placed.length - 1].at;
+const start = Math.max(0, Math.min(TOTAL - VISIBLE, last - 2));
+const xOf = (i) => 11 + (i - start) * STEP;
+const move = s.lastMove;
+const ticks = {};
+if (move) {
+for (let n = 1; n <= move.n; n++) ticks[move.from + n] = n;
+}
+const occupied = {};
+s.placed.forEach((p) => { occupied[p.at] = true; });
+const cells = [];
+for (let i = start; i < start + VISIBLE; i++) {
+const gem = i % 5 === 4;
+const land = move && i === move.to;
+const coins = Math.floor(i / 2);
+const vp = i < 6 ? 0 : Math.floor((i - 4) / 3);
+cells.push({
+aria: i + '번 칸 상세 보기',
+pick: () => this.setState({ info: { i, coins, vp, gem } }),
+value: String(i),
+gem,
+ink: land ? '#1A1406' : '#E8EDE9',
+hasTick: ticks[i] !== undefined,
+tick: ticks[i] !== undefined ? String(ticks[i]) : '',
+style: 'position: absolute; left: ' + xOf(i) + 'px; top: ' + TOP + 'px; width: ' + CW + 'px; height: ' + CW + 'px; border-radius: 9px; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: center; padding-top: 3px; ' + (land ? 'background: #F2B33D; border: 2px solid #FFE2A6' : 'background: #2C4A3C; border: 1.5px solid #4E6B5C'),
+});
+}
+const chips = s.placed.filter((p) => p.at >= start && p.at < start + VISIBLE).map((p, idx, arr) => {
+const isNew = move && p.at === move.to;
+return {
+v: String(p.v),
+style: 'position: absolute; left: ' + (xOf(p.at) + 6) + 'px; top: ' + (TOP + 12) + 'px; width: 24px; height: 24px; border-radius: 50%; background: #EEEBE4; border: 3px dashed #FFFFFF; box-sizing: border-box; color: #1A1406; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,0.35)' + (isNew ? '; animation: drop 0.45s 0.55s ease-out both' : ''),
+};
+});
+let mv = { d: '', head: '', label: '', labelStyle: '' };
+if (move) {
+const x1 = xOf(move.from) + CW / 2, x2 = xOf(move.to) + CW / 2, y = TOP - 4;
+const peak = y - 18 - move.n * 6;
+mv = {
+d: 'M' + x1 + ' ' + y + ' Q ' + ((x1 + x2) / 2) + ' ' + peak + ' ' + (x2 - 2) + ' ' + (y - 6),
+head: 'M' + (x2 - 9) + ' ' + (y - 12) + ' L' + (x2 + 1) + ' ' + (y - 3) + ' L' + (x2 - 10) + ' ' + (y - 1) + ' Z',
+label: '+' + move.n,
+labelStyle: 'position: absolute; left: ' + ((x1 + x2) / 2 - 18) + 'px; top: ' + (peak - 14) + 'px; width: 36px; height: 26px; border-radius: 13px; background: #F2B33D; color: #1A1406; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center',
+};
+}
+const next = s.queue[s.step];
+const miniT = Math.min(1, last / TOTAL);
+const mini = { x: Math.round(32 + Math.cos(miniT * 12) * (4 + miniT * 18)), y: Math.round(32 + Math.sin(miniT * 12) * (4 + miniT * 18)) };
+const inf = s.info;
+const info = inf ? {
+title: inf.i + '번 칸',
+rows: [{ k: '코인', v: String(inf.coins) }, { k: '승점', v: String(inf.vp) }, { k: '특수', v: inf.gem ? '루비 1개' : '없음' }],
+style: 'position: absolute; left: ' + Math.max(8, Math.min(390 - 32 - 190 - 8, xOf(inf.i) - 70)) + 'px; top: ' + (TOP + 44) + 'px; width: 190px; padding: 10px 12px; border-radius: 12px; background: #17181B; border: 1px solid #3A3D44; box-shadow: 0 10px 24px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px; z-index: 3',
+} : { title: '', rows: [], style: '' };
+return {
+hasInfo: Boolean(inf), info, closeInfo: () => this.setState({ info: null }),
+cells, chips, mini,
+hasMove: Boolean(move),
+move: mv,
+placedCount: String(s.placed.length),
+windowLabel: start + '–' + (start + VISIBLE - 1) + '칸 / 전체 ' + TOTAL + '칸',
+drawLabel: next ? '주머니에서 칩 꺼내기' : '더 꺼낼 칩 없음',
+subtitle: move
+? '꺼낸 칩에 적힌 숫자 ' + move.n + '만큼, 마지막 칩에서 전진해 ' + move.to + '번 칸에 놓아요.'
+: '주머니에서 칩을 하나 꺼내, 적힌 숫자만큼 마지막 칩에서 전진한 칸에 놓아요.',
+drawChip: () => {
+if (!next) return;
+const to = Math.min(TOTAL - 1, last + next);
+this.setState({
+placed: s.placed.concat([{ at: to, v: next }]),
+step: s.step + 1,
+lastMove: { from: last, to, n: to - last },
+});
+},
+reset: () => this.setState({ placed: [{ at: 0, v: 1 }], step: 0, lastMove: null }),
+};
+}
+}
+</script>
+</body>
+</html>

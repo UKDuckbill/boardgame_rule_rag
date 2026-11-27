@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PwaRegister } from "@/components/PwaRegister";
 import { AssistantProvider } from "@/context/AssistantContext";
+import { GuideSessionProvider } from "@/context/GuideSessionStore";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +24,9 @@ export default function RootLayout({
     <html lang="ko">
       <body className="min-h-screen bg-slate-950 text-slate-50 antialiased">
         <PwaRegister />
-        <AssistantProvider>{children}</AssistantProvider>
+        <AssistantProvider>
+          <GuideSessionProvider>{children}</GuideSessionProvider>
+        </AssistantProvider>
       </body>
     </html>
   );

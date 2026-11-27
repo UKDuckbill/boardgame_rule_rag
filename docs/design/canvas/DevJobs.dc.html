@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>개발자 작업 모니터</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C0D10}
+a{color:#8DB8F2}a:hover{color:#B8D3F7}
+@keyframes pulse{0%,100%{opacity:0.35}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #0C0D10; color: #E8EAED; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex">
+  <nav aria-label="개발자 메뉴" style="width: 220px; flex-shrink: 0; background: #121318; border-right: 1px solid #23252B; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px 16px">
+      <span style="font-size: 14px; font-weight: 700">룰 어시스턴트</span>
+      <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #2A1F3D; color: #C7A8F5">DEV</span>
+    </div>
+    <a href="DevHitl.dc.html" style="height: 40px; padding: 0 12px; border-radius: 8px; color: #A3A6AD; font-size: 14px; display: flex; align-items: center; text-decoration: none">좌표 보정</a>
+    <a href="DevJobs.dc.html" aria-current="page" style="height: 40px; padding: 0 12px; border-radius: 8px; background: #1E2230; color: #E8EAED; font-size: 14px; font-weight: 700; display: flex; align-items: center; text-decoration: none">작업 모니터</a>
+    <a href="DevQa.dc.html" style="height: 40px; padding: 0 12px; border-radius: 8px; color: #A3A6AD; font-size: 14px; display: flex; align-items: center; text-decoration: none">답변 검수</a>
+    <span style="flex: 1"></span>
+    <a href="Main.dc.html" style="height: 40px; padding: 0 12px; font-size: 13px; display: flex; align-items: center">사용자 화면으로</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #23252B">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 700">룰북 생성 작업</h1>
+      <span style="font-size: 12px; color: #8B8F97">5초마다 새로고침</span>
+    </header>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <section style="flex: 1; min-width: 0; padding: 16px 24px; overflow: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+          <thead>
+            <tr style="color: #8B8F97; text-align: left">
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">게임 / 파일</th>
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">상태</th>
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">단계</th>
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">경과</th>
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">응답</th>
+              <th style="padding: 10px 8px; font-weight: 500; border-bottom: 1px solid #23252B">검증</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background: #1E2230">
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">my_rulebook.pdf<br><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">upload_[id]</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B"><span style="padding: 3px 8px; border-radius: 6px; background: #2A2418; color: #F2B33D; font-family: 'JetBrains Mono', monospace; font-size: 11px">calibrating</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">챕터 작성 (3/5)</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; font-family: 'JetBrains Mono', monospace">58s</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B"><span style="display: inline-flex; align-items: center; gap: 6px; color: #7FD1A8"><span style="width: 8px; height: 8px; border-radius: 50%; background: #7FD1A8; animation: pulse 1.2s infinite"></span>LIVE · 2s 전</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #8B8F97">—</td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">scan_rules.pdf<br><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">upload_[id]</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B"><span style="padding: 3px 8px; border-radius: 6px; background: #2E1D1B; color: #F08A80; font-family: 'JetBrains Mono', monospace; font-size: 11px">calibrating</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">구성물 크롭 (2/5)</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; font-family: 'JetBrains Mono', monospace">4m 12s</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #F08A80">멈춤 의심 · 95s 무응답</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #8B8F97">—</td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">돌팔이 약장수<br><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">quacks_of_quedlinburg</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B"><span style="padding: 3px 8px; border-radius: 6px; background: #1A2A22; color: #7FD1A8; font-family: 'JetBrains Mono', monospace; font-size: 11px">calibrated</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">완료</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; font-family: 'JetBrains Mono', monospace">1m 41s</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #8B8F97">—</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #7FD1A8">통과</td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">test_upload.pdf<br><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">upload_[id]</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B"><span style="padding: 3px 8px; border-radius: 6px; background: #22252C; color: #C9CBD0; font-family: 'JetBrains Mono', monospace; font-size: 11px">awaiting_subagent</span></td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B">대기열</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; font-family: 'JetBrains Mono', monospace">24s</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #F2B33D">워커 대기 지연</td>
+              <td style="padding: 12px 8px; border-bottom: 1px solid #23252B; color: #8B8F97">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <aside aria-label="선택한 작업" style="width: 440px; flex-shrink: 0; border-left: 1px solid #23252B; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; overflow-y: auto">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 16px; font-weight: 700">my_rulebook.pdf</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8B8F97">status: calibrating · turn 7 · 24 pages</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; color: #8B8F97">산출물</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px">
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #7FD1A8">✓ text</span>
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #7FD1A8">✓ glossary</span>
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #7FD1A8">✓ ontology</span>
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #F2B33D">… recipe</span>
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #8B8F97">○ layout</span>
+            <span style="padding: 8px 10px; border-radius: 6px; background: #16181D; color: #8B8F97">○ icon_spec</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; color: #8B8F97">최근 이벤트</span>
+          <pre style="margin: 0; padding: 12px; border-radius: 8px; background: #08090B; border: 1px solid #23252B; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.7; color: #B9BCC2; white-space: pre-wrap">[00:41] glossary: 38 terms
+[00:47] ontology: 12 mechanics linked
+[00:52] recipe: chapter setup drafted
+[00:56] recipe: chapter core_concepts drafted
+[00:58] heartbeat ok</pre>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; color: #8B8F97">검증 오류</span>
+          <span style="padding: 10px 12px; border-radius: 8px; background: #16181D; font-size: 13px; color: #8B8F97">아직 없음</span>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: auto">
+          <button type="button" style="flex: 1; height: 40px; border-radius: 8px; border: 1px solid #2E3138; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">다시 실행</button>
+          <button type="button" style="flex: 1; height: 40px; border-radius: 8px; border: 1px solid #5A2C28; background: #2E1D1B; color: #F08A80; font: inherit; font-size: 13px">테스트 업로드 삭제</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

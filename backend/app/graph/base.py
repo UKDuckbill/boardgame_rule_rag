@@ -31,6 +31,7 @@ class RetrievedContext:
     clarifying_rulings: list[GraphNode] = field(default_factory=list)
     rule_chunks: list[GraphNode] = field(default_factory=list)
     anchor_match: AnchorMatch | None = None
+    component_notes: list[str] = field(default_factory=list)
 
 
 class GraphRepository(ABC):
@@ -53,6 +54,10 @@ class GraphRepository(ABC):
     def delete_game(self, game_id: str) -> dict[str, int]:
         """Delete all ontology nodes, edges, and caches belonging to `game_id`."""
         return {"deleted_nodes": 0, "deleted_edges": 0, "deleted_cache": 0}
+
+    def export_game_bundle(self, game_id: str) -> GameOntologyBundle:
+        """Return a GameOntologyBundle containing nodes & edges owned by `game_id`."""
+        return GameOntologyBundle(game_id=game_id, nodes=[], edges=[])
 
     @abstractmethod
     def get_node(self, node_id: str) -> GraphNode | None:
@@ -108,6 +113,13 @@ class GraphRepository(ABC):
     ) -> list[tuple[QueryPayload, AnswerPayload]]:
         """Optional backend hook to reload persisted semantic cache entries."""
         return []
+
+    def get_semantic_cache_record(
+        self,
+        cache_id: str,
+    ) -> tuple[QueryPayload, AnswerPayload] | None:
+        """Optional backend hook to load one persisted semantic cache entry by cache_id."""
+        return None
 
     def increment_semantic_cache_hit(self, cache_id: str) -> None:
         """Optional backend hook to increment hit counter on cache hit."""

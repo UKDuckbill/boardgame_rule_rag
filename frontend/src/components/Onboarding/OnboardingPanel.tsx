@@ -171,12 +171,17 @@ export function OnboardingPanel({ isOpen, onClose, catalog }: OnboardingPanelPro
             <div className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-300">
               {isEn ? "Format:" : "형식:"}{" "}
               <span className="text-amber-300">{lastImport.format}</span> ·{" "}
-              {isEn ? "Matched" : "매칭"}{" "}
+              {isEn ? "Catalog matched" : "카탈로그 매칭"}{" "}
               <span className="text-emerald-300">
                 {lastImport.matchedCount}
                 {isEn ? "" : "건"}
               </span>{" "}
-              / {isEn ? "Unmatched" : "미매칭"} {lastImport.unmatchedCount}
+              · {isEn ? "Personal library" : "미등록 보관"}{" "}
+              <span className="text-sky-300">
+                {lastImport.uncatalogedCount}
+                {isEn ? "" : "건"}
+              </span>{" "}
+              · {isEn ? "Excluded" : "제외"} {lastImport.excludedCount}
               {isEn ? "" : "건"}
               {lastImport.warnings.length > 0 ? ` (${lastImport.warnings.join(", ")})` : ""}
             </div>
