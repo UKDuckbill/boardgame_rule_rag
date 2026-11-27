@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>개발자 답변 검수</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C0D10}
+a{color:#8DB8F2}a:hover{color:#B8D3F7}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; background: #0C0D10; color: #E8EAED; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex">
+  <nav aria-label="개발자 메뉴" style="width: 220px; flex-shrink: 0; background: #121318; border-right: 1px solid #23252B; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px 16px">
+      <span style="font-size: 14px; font-weight: 700">룰 어시스턴트</span>
+      <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #2A1F3D; color: #C7A8F5">DEV</span>
+    </div>
+    <a href="DevHitl.dc.html" style="height: 40px; padding: 0 12px; border-radius: 8px; color: #A3A6AD; font-size: 14px; display: flex; align-items: center; text-decoration: none">좌표 보정</a>
+    <a href="DevJobs.dc.html" style="height: 40px; padding: 0 12px; border-radius: 8px; color: #A3A6AD; font-size: 14px; display: flex; align-items: center; text-decoration: none">작업 모니터</a>
+    <a href="DevQa.dc.html" aria-current="page" style="height: 40px; padding: 0 12px; border-radius: 8px; background: #1E2230; color: #E8EAED; font-size: 14px; font-weight: 700; display: flex; align-items: center; text-decoration: none">답변 검수</a>
+    <span style="flex: 1"></span>
+    <a href="Main.dc.html" style="height: 40px; padding: 0 12px; font-size: 13px; display: flex; align-items: center">사용자 화면으로</a>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #23252B">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 700">답변 검수</h1>
+      <div role="tablist" style="display: flex; gap: 2px; padding: 3px; background: #16181D; border-radius: 8px">
+        <span role="tab" aria-selected="true" style="height: 30px; padding: 0 12px; border-radius: 6px; background: #2A2E3A; font-size: 13px; font-weight: 700; display: flex; align-items: center">오답 제보 (review_queue)</span>
+        <span role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; border-radius: 6px; color: #A3A6AD; font-size: 13px; display: flex; align-items: center">캐시 후보 (cache_candidate)</span>
+        <span role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; border-radius: 6px; color: #A3A6AD; font-size: 13px; display: flex; align-items: center">검증 실패</span>
+      </div>
+    </header>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <section aria-label="목록" style="width: 420px; flex-shrink: 0; border-right: 1px solid #23252B; overflow-y: auto">
+        <div style="padding: 14px 20px; background: #1E2230; border-bottom: 1px solid #23252B; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; color: #8B8F97">스플렌더 · 3인 · spl_act_gems</span>
+          <span style="font-size: 14px">같은 색 2개는 언제 가져올 수 있어요?</span>
+          <span style="font-size: 12px; color: #F08A80">👎 오답 제보 · judge 통과</span>
+        </div>
+        <div style="padding: 14px 20px; border-bottom: 1px solid #23252B; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; color: #8B8F97">오를레앙 · 4인 · orl_act_market</span>
+          <span style="font-size: 14px; color: #C9CBD0">수도사는 공익 사업에도 쓸 수 있나요?</span>
+          <span style="font-size: 12px; color: #F2B33D">judge 실패 · 출처 누락</span>
+        </div>
+        <div style="padding: 14px 20px; border-bottom: 1px solid #23252B; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; color: #8B8F97">돌팔이 약장수 · 2인 · qq_rf_explode</span>
+          <span style="font-size: 14px; color: #C9CBD0">폭발하면 점수랑 구매 둘 다 못 받나요?</span>
+          <span style="font-size: 12px; color: #F08A80">👎 오답 제보</span>
+        </div>
+      </section>
+
+      <section aria-label="상세" style="flex: 1; min-width: 0; padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #8B8F97">질문</span>
+          <span style="font-size: 16px; font-weight: 700">같은 색 2개는 언제 가져올 수 있어요?</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">query_[id] · density concise · profile: splendor(mastered), century(mastered)</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #8B8F97">답변</span>
+          <div style="padding: 14px; border-radius: 10px; background: #16181D; font-size: 14px; line-height: 1.6">그 색 보석이 공급처에 4개 이상 남아 있을 때만 가져올 수 있어요.</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <div style="padding: 12px; border-radius: 10px; background: #16181D; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: #8B8F97">사용한 노드</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #C9CBD0">spl:mech:take_gems<br>spl:exc:same_color_four</span>
+          </div>
+          <div style="padding: 12px; border-radius: 10px; background: #16181D; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: #8B8F97">출처 · judge</span>
+            <span style="font-size: 12px; line-height: 1.7; color: #C9CBD0">룰북 3쪽 · <span style="color: #7FD1A8">형식 검증 통과</span><br><span style="color: #8B8F97">reasons: —</span></span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #8B8F97">사용자 의견</span>
+          <div style="padding: 12px; border-radius: 10px; background: #16181D; font-size: 13px; color: #C9CBD0">(의견 없음)</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="fix" style="font-size: 12px; color: #8B8F97">수정한 정답</label>
+          <textarea id="fix" style="min-height: 90px; padding: 12px; border-radius: 10px; border: 1px solid #2E3138; background: #16181D; color: #E8EAED; font: inherit; font-size: 14px; line-height: 1.6; resize: vertical">그 색이 공급처에 4개 이상 남아 있을 때만 같은 색 2개를 가져올 수 있어요. 3개 이하면 이 행동은 할 수 없어요.</textarea>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: #4C7FD9; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700">정답으로 저장 · 캐시 등록</button>
+          <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #2E3138; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">원래 답변이 맞음</button>
+          <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #2E3138; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">온톨로지 노드 열기</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -8,9 +8,12 @@ ingress:
   - hostname: api.YOUR-DOMAIN.com
     path: ^/api/v1/internal/
     service: http_status:404
-  # 개발자 라우터는 production 에서 등록되지 않지만, 혹시 몰라 한 번 더 막습니다.
+  # 개발자·관리자 라우터는 production 에서 외부 접근을 막습니다.
   - hostname: api.YOUR-DOMAIN.com
     path: ^/api/v1/dev/
+    service: http_status:404
+  - hostname: api.YOUR-DOMAIN.com
+    path: ^/api/v1/admin/
     service: http_status:404
   # API 문서 페이지는 공개하지 않습니다.
   - hostname: api.YOUR-DOMAIN.com

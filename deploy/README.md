@@ -49,7 +49,8 @@ Cloudflare  ── 터널 (PC가 바깥으로 연결, 공유기 포트 열지 �
    cloudflared tunnel route dns boardgame-api api.YOUR-DOMAIN.com
    ```
    `deploy/cloudflared/config.example.yml`을 `config.yml`로 복사하고, 출력된 터널 UUID와 자격 증명 파일 경로, 도메인을 채웁니다.
-6. Vercel 프로젝트 환경변수: `NEXT_PUBLIC_API_BASE_URL=https://api.YOUR-DOMAIN.com`. Root Directory는 `frontend`.
+6. Vercel 프로젝트 커스텀 도메인(`app.YOUR-DOMAIN.com`) 연결 & 환경변수 설정 (`NEXT_PUBLIC_API_BASE_URL=https://api.YOUR-DOMAIN.com`, Root Directory `frontend`).
+   - `app.<도메인>`과 `api.<도메인>`이 같은 사이트이므로 `deploy/server.env`에 `AUTH_SESSION_COOKIE_DOMAIN=.YOUR-DOMAIN.com`, `AUTH_SESSION_COOKIE_SAMESITE=lax`로 두면 `credentials: "include"` 로그인 쿠키가 안전하게 전달됩니다. (다른 도메인을 써야 할 경우 `AUTH_SESSION_COOKIE_SAMESITE=none` + `CORS_ORIGINS` 정확 일치로 Origin 검증이 활성화됩니다.)
 
 `deploy/server.env`, `deploy/cloudflared/config.yml`, `deploy/logs/`는 `.gitignore`에 있어 커밋되지 않습니다.
 

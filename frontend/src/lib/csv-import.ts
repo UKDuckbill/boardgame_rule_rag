@@ -1,11 +1,19 @@
+import { searchGames } from "./search.ts";
 import type { PlayedGameEntry, SkillLevel } from "@/types/qa";
 import type { GameSummary, Locale } from "@/types/recipe";
+
+export interface ImportOptions {
+  includeExpansions?: boolean;
+}
 
 export interface ImportSummary {
   format: "bgg_csv" | "bgstats_json" | "bgstats_csv";
   entries: PlayedGameEntry[];
   matchedCount: number;
+  uncatalogedCount: number;
   unmatchedCount: number;
+  excludedCount: number;
+  excludedReasons: Record<string, number>;
   warnings: string[];
 }
 
@@ -99,12 +107,26 @@ function buildCatalogLookup(catalog: GameSummary[]): {
   return { byBggId, byName };
 }
 
+function makeUncatalogedGameId(bggId: number | null, name: string): string {
+  if (bggId !== null && Number.isFinite(bggId) && bggId > 0) {
+    return `bgg_${bggId}`;
+  }
+  const slug = name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9가-힣]+/g, "_")
+    .replaceAll(/^_+|_+$/g, "")
+    .slice(0, 40);
+  return `bgg_name_${slug || "unknown"}`;
+}
+
 export function parseBggCollectionCsv(
   csvText: string,
   catalog: GameSummary[],
   locale: Locale = "ko",
+  options: ImportOptions = {},
 ): ImportSummary {
   const isEn = locale === "en";
+  const includeExpansions = options.includeExpansions ?? false;
   const rows = parseCsvRows(csvText);
   const { byBggId, byName } = buildCatalogLookup(catalog);
   const warnings: string[] = [];
@@ -114,42 +136,61 @@ export function parseBggCollectionCsv(
       format: "bgg_csv",
       entries: [],
       matchedCount: 0,
+      uncatalogedCount: 0,
       unmatchedCount: 0,
+      excludedCount: 0,
+      excludedReasons: {},
       warnings: [isEn ? "No data rows found in CSV." : "CSV에 데이터 행이 없습니다."],
     };
   }
 
   const deduped = new Map<string, PlayedGameEntry>();
-  let unmatchedCount = 0;
+  const excludedReasons: Record<string, number> = {};
+  let excludedCount = 0;
 
   for (const row of rows) {
+    const itemType = (row.itemtype || "").toLowerCase();
+    if (!includeExpansions && itemType === "expansion") {
+      excludedCount++;
+      excludedReasons.expansion = (excludedReasons.expansion ?? 0) + 1;
+      continue;
+    }
+
     const bggIdRaw = row.objectid || row.bggid || row.bgg_id || "";
-    const nameRaw = row.objectname || row.name || row.title || "";
+    const nameRaw = (row.originalname || row.objectname || row.name || row.title || "").trim();
     const numPlays = Number.parseInt(row.numplays || row.plays || "0", 10) || 0;
     const ratingVal = Number.parseFloat(row.rating || "");
     const rating = Number.isFinite(ratingVal) ? ratingVal : null;
     const owned = row.own === "1" || row.owned === "1";
 
     if (numPlays <= 0 && !owned && rating === null) {
+      excludedCount++;
+      excludedReasons.wishlist_or_unplayed = (excludedReasons.wishlist_or_unplayed ?? 0) + 1;
       continue;
     }
 
-    const bggId = Number.parseInt(bggIdRaw, 10);
+    const bggIdParsed = Number.parseInt(bggIdRaw, 10);
+    const validBggId = Number.isFinite(bggIdParsed) && bggIdParsed > 0 ? bggIdParsed : null;
     const matched =
-      (Number.isFinite(bggId) ? byBggId.get(bggId) : undefined) ??
+      (validBggId !== null ? byBggId.get(validBggId) : undefined) ??
       (nameRaw ? byName.get(nameRaw.toLowerCase()) : undefined);
 
-    if (!matched) {
-      unmatchedCount++;
-      continue;
-    }
-
     const skill = classifySkillLevel(numPlays, rating);
-    const prev = deduped.get(matched.game_id);
+    const targetId = matched ? matched.game_id : makeUncatalogedGameId(validBggId, nameRaw);
+    const title = matched
+      ? isEn
+        ? matched.title_en
+        : matched.title_ko
+      : nameRaw || `BGG #${validBggId ?? ""}`;
+    const prev = deduped.get(targetId);
+
     if (!prev || numPlays > prev.play_count || skill === "mastered") {
-      deduped.set(matched.game_id, {
-        game_id: matched.game_id,
-        title: isEn ? matched.title_en : matched.title_ko,
+      deduped.set(targetId, {
+        game_id: targetId,
+        title,
+        bgg_id: matched ? matched.bgg_id : validBggId,
+        original_name: nameRaw || (matched ? matched.title_en : null),
+        in_catalog: Boolean(matched),
         skill_level: prev?.skill_level === "mastered" ? "mastered" : skill,
         play_count: Math.max(prev?.play_count ?? 0, numPlays || (owned ? 1 : 0)),
       });
@@ -157,19 +198,25 @@ export function parseBggCollectionCsv(
   }
 
   const entries = Array.from(deduped.values());
-  if (entries.length === 0 && unmatchedCount > 0) {
+  const matchedCount = entries.filter((e) => e.in_catalog !== false).length;
+  const uncatalogedCount = entries.filter((e) => e.in_catalog === false).length;
+
+  if (matchedCount === 0 && uncatalogedCount > 0) {
     warnings.push(
       isEn
-        ? `No games matched our current catalog (${catalog.length} titles).`
-        : `현재 지원 카탈로그 ${catalog.length}종과 일치하는 게임이 없습니다.`,
+        ? `No games matched our current catalog (${catalog.length} titles). Saved ${uncatalogedCount} uncataloged titles to your personal library.`
+        : `현재 지원 카탈로그 ${catalog.length}종과 일치하는 게임이 없습니다. 미등록 ${uncatalogedCount}종은 내 라이브러리에 보관됩니다.`,
     );
   }
 
   return {
     format: "bgg_csv",
     entries,
-    matchedCount: entries.length,
-    unmatchedCount,
+    matchedCount,
+    uncatalogedCount,
+    unmatchedCount: uncatalogedCount,
+    excludedCount,
+    excludedReasons,
     warnings,
   };
 }
@@ -178,6 +225,7 @@ interface BgStatsJsonGame {
   id?: number;
   bggId?: number;
   name?: string;
+  isBaseGame?: boolean;
 }
 
 interface BgStatsJsonPlay {
@@ -194,8 +242,10 @@ export function parseBgStatsExport(
   rawText: string,
   catalog: GameSummary[],
   locale: Locale = "ko",
+  options: ImportOptions = {},
 ): ImportSummary {
   const isEn = locale === "en";
+  const includeExpansions = options.includeExpansions ?? false;
   const trimmed = rawText.trim();
   const { byBggId, byName } = buildCatalogLookup(catalog);
 
@@ -208,7 +258,10 @@ export function parseBgStatsExport(
         format: "bgstats_json",
         entries: [],
         matchedCount: 0,
+        uncatalogedCount: 0,
         unmatchedCount: 0,
+        excludedCount: 0,
+        excludedReasons: {},
         warnings: [
           isEn
             ? "Could not parse BG Stats JSON file. Please verify it is valid JSON."
@@ -221,7 +274,10 @@ export function parseBgStatsExport(
         format: "bgstats_json",
         entries: [],
         matchedCount: 0,
+        uncatalogedCount: 0,
         unmatchedCount: 0,
+        excludedCount: 0,
+        excludedReasons: {},
         warnings: [
           isEn
             ? "Invalid BG Stats JSON root structure."
@@ -241,39 +297,56 @@ export function parseBgStatsExport(
     }
 
     const rawEntries: PlayedGameEntry[] = [];
-    let unmatchedCount = 0;
+    const excludedReasons: Record<string, number> = {};
+    let excludedCount = 0;
 
     for (const game of games) {
       if (!game || typeof game !== "object") continue;
-      const matched =
-        (game.bggId !== undefined ? byBggId.get(game.bggId) : undefined) ??
-        (typeof game.name === "string" ? byName.get(game.name.toLowerCase()) : undefined);
-
-      if (!matched) {
-        unmatchedCount++;
+      if (!includeExpansions && game.isBaseGame === false) {
+        excludedCount++;
+        excludedReasons.expansion = (excludedReasons.expansion ?? 0) + 1;
         continue;
       }
+      const bggIdVal =
+        typeof game.bggId === "number" && game.bggId > 0 ? game.bggId : null;
+      const nameRaw = typeof game.name === "string" ? game.name.trim() : "";
+      const matched =
+        (bggIdVal !== null ? byBggId.get(bggIdVal) : undefined) ??
+        (nameRaw ? byName.get(nameRaw.toLowerCase()) : undefined);
 
       const playCount = game.id !== undefined ? (playCountsByRefId.get(game.id) ?? 1) : 1;
+      const targetId = matched ? matched.game_id : makeUncatalogedGameId(bggIdVal, nameRaw);
       rawEntries.push({
-        game_id: matched.game_id,
-        title: isEn ? matched.title_en : matched.title_ko,
+        game_id: targetId,
+        title: matched
+          ? isEn
+            ? matched.title_en
+            : matched.title_ko
+          : nameRaw || `BGG #${bggIdVal ?? ""}`,
+        bgg_id: matched ? matched.bgg_id : bggIdVal,
+        original_name: nameRaw || (matched ? matched.title_en : null),
+        in_catalog: Boolean(matched),
         skill_level: classifySkillLevel(playCount, null),
         play_count: playCount,
       });
     }
 
     const entries = mergePlayedProfiles([], rawEntries);
+    const matchedCount = entries.filter((e) => e.in_catalog !== false).length;
+    const uncatalogedCount = entries.filter((e) => e.in_catalog === false).length;
     return {
       format: "bgstats_json",
       entries,
-      matchedCount: entries.length,
-      unmatchedCount,
+      matchedCount,
+      uncatalogedCount,
+      unmatchedCount: uncatalogedCount,
+      excludedCount,
+      excludedReasons,
       warnings: [],
     };
   }
 
-  const csvResult = parseBggCollectionCsv(rawText, catalog, locale);
+  const csvResult = parseBggCollectionCsv(rawText, catalog, locale, options);
   return {
     ...csvResult,
     format: "bgstats_csv",
@@ -285,17 +358,18 @@ export function detectAndImportExperience(
   content: string,
   catalog: GameSummary[],
   locale: Locale = "ko",
+  options: ImportOptions = {},
 ): ImportSummary {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".json") || content.trim().startsWith("{")) {
-    return parseBgStatsExport(content, catalog, locale);
+    return parseBgStatsExport(content, catalog, locale, options);
   }
   const rows = parseCsvRows(content);
   const first = rows[0] ?? {};
   if ("bggid" in first && !("objectid" in first)) {
-    return parseBgStatsExport(content, catalog, locale);
+    return parseBgStatsExport(content, catalog, locale, options);
   }
-  return parseBggCollectionCsv(content, catalog, locale);
+  return parseBggCollectionCsv(content, catalog, locale, options);
 }
 
 export function mergePlayedProfiles(
@@ -322,4 +396,14 @@ export function mergePlayedProfiles(
     }
   }
   return Array.from(merged.values());
+}
+
+export function quickMatchCatalogGames(
+  catalog: GameSummary[],
+  query: string,
+  locale: Locale = "ko",
+): GameSummary[] {
+  const trimmed = query.trim();
+  if (!trimmed) return catalog.slice(0, 8);
+  return searchGames(catalog, trimmed, locale, 12).map((match) => match.game);
 }

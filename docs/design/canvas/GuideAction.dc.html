@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>가이드 행동 세로</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+@keyframes pf0{0%,8%{transform:none;opacity:1}18%{transform:translate(0,-18px) scale(1.18)}48%,88%{transform:translate(34px,300px) scale(1)}96%{transform:translate(34px,300px);opacity:0}100%{transform:none;opacity:0}}
+@keyframes pf1{0%,16%{transform:none;opacity:1}26%{transform:translate(0,-18px) scale(1.18)}56%,88%{transform:translate(32px,300px) scale(1)}96%{transform:translate(32px,300px);opacity:0}100%{transform:none;opacity:0}}
+@keyframes pf2{0%,24%{transform:none;opacity:1}34%{transform:translate(0,-18px) scale(1.18)}64%,88%{transform:translate(30px,300px) scale(1)}96%{transform:translate(30px,300px);opacity:0}100%{transform:none;opacity:0}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes glow{0%,40%{box-shadow:0 0 0 0 rgba(242,179,61,0)}60%,88%{box-shadow:0 0 0 4px rgba(242,179,61,0.55)}100%{box-shadow:0 0 0 0 rgba(242,179,61,0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0B0C0D; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0">
+    <a href="Main.dc.html" aria-label="나가기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 15px; font-weight: 700">스플렌더 <span style="color: #8B8F97; font-weight: 500">· 3인</span></span>
+    <a href="GuideActionLand.dc.html" aria-label="가로 전체화면으로 보기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="2"></rect><path d="M7 3h4M17 21h-4"></path></svg>
+    </a>
+  </header>
+
+  <nav aria-label="챕터" style="padding: 6px 16px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44; overflow: hidden; display: flex"><span style="width: 50%; background: #F2B33D"></span></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44"></span>
+  </nav>
+  <div style="padding: 8px 16px 10px; font-size: 13px; color: #F2B33D; font-weight: 700">5. 세부 행동 <span style="color: #8B8F97; font-weight: 500">· 보석 가져오기</span></div>
+
+  <div style="display: flex; gap: 6px; padding: 0 16px 10px; overflow-x: auto">
+    <button type="button" aria-pressed="true" style="flex-shrink: 0; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #F2B33D; background: rgba(242,179,61,0.16); color: #FFE2A6; font: inherit; font-size: 13px; font-weight: 700">A. 다른 색 3개</button>
+    <button type="button" aria-pressed="false" style="flex-shrink: 0; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">B. 같은 색 2개</button>
+  </div>
+
+  <section aria-label="설명 화면" style="position: relative; height: 420px; margin: 0 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, #22342B 0%, #16231D 60%, #101914 100%); overflow: hidden">
+    <span style="position: absolute; left: 16px; top: 12px; font-size: 11px; font-weight: 700; color: #CFE0D6">공급처</span>
+    <div style="position: absolute; left: 14px; top: 34px; width: 330px; height: 64px; border-radius: 14px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08)"></div>
+    <span style="position: absolute; left: 26px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #C8463D; border: 3px solid #F0B3AC; box-sizing: border-box; opacity: 0.35"></span>
+    <span style="position: absolute; left: 78px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #3767C4; border: 3px solid #A9C0EE; box-sizing: border-box; opacity: 0.35"></span>
+    <span style="position: absolute; left: 130px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #3E9A5E; border: 3px solid #A6DDB8; box-sizing: border-box; opacity: 0.35"></span>
+    <span style="position: absolute; left: 182px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #EDEAE3; border: 3px solid #FFFFFF; box-sizing: border-box"></span>
+    <span style="position: absolute; left: 234px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #2B2B2E; border: 3px solid #77777C; box-sizing: border-box"></span>
+    <span style="position: absolute; left: 286px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #E3B23C; border: 3px solid #FFE29A; box-sizing: border-box"></span>
+
+    <svg width="358" height="420" viewBox="0 0 358 420" style="position: absolute; left: 0; top: 0; pointer-events: none" aria-hidden="true">
+      <path d="M110 112 C 70 180, 70 230, 110 286" fill="none" stroke="#F2B33D" stroke-width="3" stroke-dasharray="9 9" stroke-linecap="round" style="animation: dash 1s linear infinite"></path>
+      <path d="M100 276 L110 288 L121 277" fill="none" stroke="#F2B33D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    <span style="position: absolute; left: 140px; top: 186px; padding: 6px 12px; border-radius: 14px; background: #F2B33D; color: #1A1406; font-size: 13px; font-weight: 900">서로 다른 색 3개</span>
+
+    <div style="position: absolute; left: 14px; top: 296px; width: 330px; height: 110px; border-radius: 14px; border: 2px dashed rgba(207,224,214,0.45); box-sizing: border-box; animation: glow 4.5s ease-in-out infinite"></div>
+    <span style="position: absolute; left: 28px; top: 306px; font-size: 11px; font-weight: 700; color: #CFE0D6">내 앞</span>
+    <span style="position: absolute; right: 26px; top: 382px; font-size: 11px; color: #8FA99B">보유 한도 10개</span>
+
+    <span style="position: absolute; left: 26px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #C8463D; border: 3px solid #F0B3AC; box-sizing: border-box; box-shadow: 0 6px 14px rgba(0,0,0,0.45); animation: pf0 4.5s cubic-bezier(.45,.05,.3,1) infinite"></span>
+    <span style="position: absolute; left: 78px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #3767C4; border: 3px solid #A9C0EE; box-sizing: border-box; box-shadow: 0 6px 14px rgba(0,0,0,0.45); animation: pf1 4.5s cubic-bezier(.45,.05,.3,1) infinite"></span>
+    <span style="position: absolute; left: 130px; top: 46px; width: 40px; height: 40px; border-radius: 50%; background: #3E9A5E; border: 3px solid #A6DDB8; box-sizing: border-box; box-shadow: 0 6px 14px rgba(0,0,0,0.45); animation: pf2 4.5s cubic-bezier(.45,.05,.3,1) infinite"></span>
+  </section>
+
+  <p style="margin: 0; padding: 16px 20px 0; font-size: 19px; line-height: 1.55; font-weight: 700; letter-spacing: -0.01em">자기 차례에 서로 다른 색 보석 3개를 가져옵니다. 턴이 끝날 때 10개를 넘으면 초과분은 반납해요.</p>
+
+  <div style="flex: 1"></div>
+
+  <footer style="display: flex; align-items: center; gap: 8px; padding: 12px 16px 24px">
+    <button type="button" aria-label="동작 다시 보기" style="width: 46px; height: 46px; border-radius: 23px; border: 1px solid #2A2C31; background: transparent; color: #F4F2EE; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+    </button>
+    <button type="button" aria-label="이 장면 질문하기" style="width: 46px; height: 46px; border-radius: 23px; border: 1px solid #2A2C31; background: transparent; color: #F4F2EE; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+    </button>
+    <span style="flex: 1"></span>
+    <a href="GuideComponent.dc.html" aria-label="이전" style="width: 52px; height: 52px; border-radius: 26px; border: 1px solid #2A2C31; color: #F4F2EE; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <button type="button" aria-label="다음" style="width: 60px; height: 60px; border-radius: 30px; border: 0; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,20 +1,43 @@
 """Component layout probe: render component crops with a Set-of-Mark grid for a VLM
 subagent, then draw the returned zones back on the crop for verification.
-
-Experimental (prototype for `ingest_component_layout` prompt). The Pydantic models here
-are intentionally local until the zone schema is promoted into `app/schemas/recipe.py`.
 """
 
 import argparse
 import json
 from pathlib import Path
-from typing import Literal
 
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
-from pydantic import BaseModel, Field
 
-ZoneRole = Literal["info", "cost", "reward", "effect", "track", "slot", "supply", "decor"]
+from app.schemas.recipe import (
+    CellSpecial,
+    ComponentLayout,
+    ComponentZone,
+    TrackCell,
+    TrackHint,
+    TrackSpec,
+    TrackTopology,
+    ZoneRole,
+)
+
+__all__ = [
+    "CellSpecial",
+    "ComponentLayout",
+    "ComponentZone",
+    "TrackCell",
+    "TrackHint",
+    "TrackSpec",
+    "TrackTopology",
+    "ZoneRole",
+    "check_track",
+    "contact_sheet",
+    "draw_grid",
+    "draw_zones",
+    "fill_sequential_values",
+    "interpolate_path",
+    "list_image_regions",
+    "render_region",
+]
 
 _ZONE_COLORS: list[tuple[int, int, int]] = [
     (245, 158, 11),
@@ -26,63 +49,6 @@ _ZONE_COLORS: list[tuple[int, int, int]] = [
     (20, 184, 166),
     (220, 38, 38),
 ]
-
-
-class ComponentZone(BaseModel):
-    """One explainable region inside a component, normalized to the component crop."""
-
-    zone_id: str
-    label: str
-    role: ZoneRole
-    rect: tuple[float, float, float, float] = Field(description="x, y, w, h in 0..1 of crop")
-    rotate: Literal[0, 90, 180, 270] = 0
-    order: int = 0
-    explain: bool = True
-    path: list[tuple[float, float]] | None = Field(
-        default=None, description="Ordered sample points for curved/spiral tracks"
-    )
-    note: str | None = None
-
-
-class ComponentLayout(BaseModel):
-    """VLM-produced structure of one component type (card, board, tile, token)."""
-
-    ref_id: str
-    shape: str
-    dominant_colors: list[str] = Field(default_factory=list)
-    component_rect: tuple[float, float, float, float] = (0.0, 0.0, 1.0, 1.0)
-    crop_issue: str | None = None
-    zones: list[ComponentZone] = Field(default_factory=list)
-    confidence: float = 0.0
-
-
-TrackTopology = Literal["line", "loop", "spiral", "rondel", "parallel", "branch"]
-CellSpecial = Literal["start", "end", "bonus", "threshold", "none"]
-
-
-class TrackCell(BaseModel):
-    """One space on a track. Position on screen is computed by the renderer, not stored."""
-
-    i: int = Field(description="0-based order along the track direction")
-    value: int | None = Field(default=None, description="Number printed on the cell, if any")
-    icons: list[str] = Field(default_factory=list)
-    special: CellSpecial = "none"
-    readable: bool = Field(default=True, description="False when occluded or too blurry")
-    center: tuple[float, float] | None = Field(
-        default=None, description="Rough crop-normalized center, only for minimap/highlight"
-    )
-
-
-class TrackSpec(BaseModel):
-    """Ordered cells of one track; unrolled into a strip for explanation."""
-
-    track_id: str
-    topology: TrackTopology
-    wraps: bool = False
-    cell_count_stated: int | None = Field(
-        default=None, description="Cell count stated in rulebook text, used for cross-checks"
-    )
-    cells: list[TrackCell] = Field(default_factory=list)
 
 
 def check_track(spec: TrackSpec) -> list[str]:
@@ -113,7 +79,10 @@ def check_track(spec: TrackSpec) -> list[str]:
 
 
 def fill_sequential_values(spec: TrackSpec) -> TrackSpec:
-    """Infer printed numbers for occluded cells when the readable ones equal their index offset."""
+    """Fill missing values ONLY on readable cells when readable cells follow an index offset.
+
+    Never fills `readable=False` cells: unreadable cells stay `value=None` per spec rule #7.
+    """
     known = [(c.i, c.value) for c in spec.cells if c.value is not None and c.readable]
     if len(known) < 3:
         return spec
@@ -122,7 +91,11 @@ def fill_sequential_values(spec: TrackSpec) -> TrackSpec:
         return spec
     offset = offsets.pop()
     cells = [
-        c if c.value is not None else c.model_copy(update={"value": c.i + offset})
+        (
+            c
+            if (c.value is not None or not c.readable)
+            else c.model_copy(update={"value": c.i + offset})
+        )
         for c in spec.cells
     ]
     return spec.model_copy(update={"cells": cells})

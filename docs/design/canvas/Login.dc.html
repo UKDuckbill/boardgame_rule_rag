@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로그인</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <header style="display: flex; align-items: center; padding: 16px 8px 0">
+    <a href="Main.dc.html" aria-label="닫기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+  </header>
+
+  <div style="padding: 24px 24px 0; display: flex; flex-direction: column; gap: 10px">
+    <span style="width: 52px; height: 52px; border-radius: 14px; background: #2A2418; color: #F2B33D; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle></svg>
+    </span>
+    <h1 style="margin: 8px 0 0; font-size: 26px; line-height: 1.35; font-weight: 900; letter-spacing: -0.02em">로그인하면<br>이런 걸 더 할 수 있어요</h1>
+  </div>
+
+  <section style="margin: 24px 16px 0; border: 1px solid #2A2C31; border-radius: 16px; overflow: hidden">
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; font-size: 12px; color: #8B8F97; background: #17181B; padding: 10px 14px">
+      <span></span><span style="text-align: center">손님</span><span style="text-align: center; color: #F2B33D; font-weight: 700">회원</span>
+    </div>
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; align-items: center; min-height: 46px; padding: 0 14px; border-top: 1px solid #22242A; font-size: 14px">
+        <span>{{ r.label }}</span>
+        <span style="text-align: center; color: {{ r.guestInk }}">{{ r.guest }}</span>
+        <span style="text-align: center; color: #F2B33D; font-weight: 700">{{ r.member }}</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="flex: 1"></div>
+  <footer style="padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 10px">
+    <button type="button" style="height: 56px; border-radius: 16px; border: 0; background: #FFFFFF; color: #1F1F1F; font: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1F1F1F; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900">G</span>
+      Google로 계속하기
+    </button>
+    <a href="Main.dc.html" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #C9CBD0; text-decoration: none">로그인 없이 둘러보기</a>
+    <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #8B8F97; text-align: center">이 기기에 저장된 해본 게임과 진행 기록은 로그인하면 계정으로 옮겨져요.<br>계속하면 <a href="Main.dc.html">이용약관</a>과 <a href="Main.dc.html">개인정보 처리방침</a>에 동의하게 돼요.</p>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const rows = [
+['게임 검색 · 전체 설명', '✓', '✓'],
+['이미 있는 답 보기', '✓', '✓'],
+['새 질문하기', '—', '하루 10회'],
+['룰북 올려서 설명 만들기', '—', '하루 1권'],
+['기기를 바꿔도 기록 유지', '—', '✓'],
+];
+return {
+rows: rows.map(([label, guest, member]) => ({ label, guest, member, guestInk: guest === '✓' ? '#C9CBD0' : '#55585E' })),
+};
+}
+}
+</script>
+</body>
+</html>

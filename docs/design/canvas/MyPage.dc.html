@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마이페이지</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; box-sizing: border-box; padding-bottom: 32px">
+  <header style="display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 0 8px">
+    <a href="Main.dc.html" aria-label="홈으로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F4F2EE">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <span style="font-size: 15px; font-weight: 700">마이페이지</span>
+    <span style="width: 44px"></span>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 28px">
+    <section aria-label="계정" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31">
+      <span style="width: 44px; height: 44px; border-radius: 22px; background: #2A2418; color: #F2B33D; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center">보</span>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 16px; font-weight: 700">보드게이머</span>
+        <span style="font-size: 12px; color: #A3A6AD">광고 배너 표시 중 · 기기에 저장된 기록</span>
+      </div>
+      <a href="Support.dc.html" style="height: 36px; padding: 0 14px; border-radius: 18px; background: #F2B33D; color: #1A1406; font-size: 13px; font-weight: 700; display: flex; align-items: center; text-decoration: none">후원하기</a>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">이어서 보기</h2>
+      <a href="GuideAction.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; color: #F4F2EE; text-decoration: none">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-size: 16px; font-weight: 700">스플렌더 <span style="font-size: 12px; color: #A3A6AD; font-weight: 500">· 3인 · 전체 룰</span></span>
+          <span style="font-size: 13px; font-weight: 700; color: #F2B33D">이어보기</span>
+        </div>
+        <div style="font-size: 13px; color: #A3A6AD">5. 세부 행동 · 보석 토큰 가져오기</div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px">
+          <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #7A6330"></span><span style="height: 4px; border-radius: 2px; background: #2A2C31"></span>
+        </div>
+      </a>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">내 룰북 <span style="font-size: 12px; color: #8B8F97; font-weight: 500">· 최근 3개</span></h2>
+        <a href="MyPage.dc.html" style="min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 700">전체 5개 보기</a>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid #2A2C31; border-radius: 16px; overflow: hidden">
+        <li style="display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 16px; background: #17181B; border-bottom: 1px solid #2A2C31">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px">my_rulebook.pdf</span>
+            <span style="font-size: 12px; color: #8B8F97">보통 5분 안팎 · 닫아도 계속 만들어요</span>
+          </div>
+          <span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: #2A2418; color: #F2B33D">만드는 중 58%</span>
+        </li>
+        <li style="border-bottom: 1px solid #2A2C31">
+          <a href="GuideComponent.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 16px; background: #17181B; color: #F4F2EE; text-decoration: none">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 15px">돌팔이 약장수</span>
+              <span style="font-size: 12px; color: #8B8F97">기본 + 확장 1개</span>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: #1A2A22; color: #7FD1A8">완성</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B8F97" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </a>
+        </li>
+        <li style="display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 16px; background: #17181B">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px">rules_scan.pdf</span>
+            <span style="font-size: 12px; color: #F08A80">글자를 읽을 수 없는 파일이에요</span>
+          </div>
+          <a href="UploadStates.dc.html" style="font-size: 13px; font-weight: 700">다시 올리기</a>
+        </li>
+      </ul>
+      <span style="font-size: 12px; color: #8B8F97">PDF는 이 기기에만 저장돼요</span>
+    </section>
+
+    <a href="MyPlayed.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; color: #F4F2EE; text-decoration: none">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 16px; font-weight: 700">해본 게임</span>
+        <span style="font-size: 13px; color: #A3A6AD">마스터 2 · 해봄 1 — 설명할 때 비교에 써요</span>
+      </div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B8F97" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </a>
+
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">설정</h2>
+      <div style="border: 1px solid #2A2C31; border-radius: 16px; overflow: hidden">
+        <sc-for list="{{ settings }}" as="s" hint-placeholder-count="3">
+          <div style="{{ s.rowStyle }}">
+            <span style="font-size: 15px">{{ s.label }}</span>
+            <div style="display: flex; gap: 2px; padding: 3px; background: #0F1012; border-radius: 11px">
+              <sc-for list="{{ s.options }}" as="o" hint-placeholder-count="2">
+                <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <span style="font-size: 12px; color: #8B8F97">검색은 언어와 상관없이 돼요. 여기서는 화면과 설명 언어만 바꿔요.</span>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">기타</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid #2A2C31; border-radius: 16px; overflow: hidden">
+        <li style="border-bottom: 1px solid #2A2C31"><a href="Support.dc.html" style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; background: #17181B; color: #F4F2EE; text-decoration: none; font-size: 15px">후원 · 광고 없애기</a></li>
+        <li style="border-bottom: 1px solid #2A2C31"><span style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; background: #17181B; font-size: 15px">AI가 만든 설명에 대해</span></li>
+        <li><button type="button" style="width: 100%; display: flex; align-items: center; min-height: 52px; padding: 0 16px; background: #17181B; border: 0; color: #F08A80; font: inherit; font-size: 15px; text-align: left">기기에 저장된 기록 지우기</button></li>
+      </ul>
+    </section>
+
+    <a href="DevHitl.dc.html" style="align-self: center; font-size: 12px; color: #6B6F77">개발자 모드 (개발자 계정만 보임)</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { lang: 'ko', subtitle: 'dense' };
+}
+renderVals() {
+const s = this.state;
+const defs = [
+['lang', '언어', [['ko', '한국어'], ['en', 'English']]],
+['subtitle', '기본 자막', [['dense', '상세'], ['concise', '간결']]],
+];
+return {
+settings: defs.map(([key, label, opts], i) => ({
+label,
+rowStyle: 'display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; background: #17181B' + (i < defs.length - 1 ? '; border-bottom: 1px solid #2A2C31' : ''),
+options: opts.map(([v, text]) => {
+const on = s[key] === v;
+return {
+label: text,
+on: on ? 'true' : 'false',
+pick: () => this.setState({ [key]: v }),
+style: 'height: 38px; min-width: 44px; padding: 0 10px; border-radius: 8px; border: 0; cursor: pointer; font: inherit; font-size: 13px; ' + (on ? 'background: #2A2C31; color: #F4F2EE; font-weight: 700' : 'background: transparent; color: #A3A6AD'),
+};
+}),
+})),
+};
+}
+}
+</script>
+</body>
+</html>

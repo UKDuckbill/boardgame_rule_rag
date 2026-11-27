@@ -67,3 +67,10 @@ class QaStreamBroker:
 
     def get_final_answer(self, query_id: str) -> AnswerPayload | None:
         return self._final_answers.get(query_id)
+
+    def clear(self) -> int:
+        """Clear cached streaming history and terminal answers (QA/dev reset helper)."""
+        cleared = max(len(self._history), len(self._final_answers))
+        self._history.clear()
+        self._final_answers.clear()
+        return cleared

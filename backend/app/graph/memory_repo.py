@@ -125,6 +125,19 @@ class InMemoryGraphRepository(GraphRepository):
             "deleted_cache": 0,
         }
 
+    def export_game_bundle(self, game_id: str) -> GameOntologyBundle:
+        """Export nodes and outgoing edges belonging to `game_id`."""
+        nodes = [node for node in self._nodes.values() if node.game_id == game_id]
+        edges: list[GraphEdge] = []
+        for node in nodes:
+            if node.node_id not in self._graph:
+                continue
+            for _, _, data in self._graph.out_edges(node.node_id, data=True):
+                edge = data.get("edge")
+                if isinstance(edge, GraphEdge):
+                    edges.append(edge)
+        return GameOntologyBundle(game_id=game_id, nodes=nodes, edges=edges)
+
     def get_node(self, node_id: str) -> GraphNode | None:
         return self._nodes.get(node_id)
 

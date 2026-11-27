@@ -61,18 +61,21 @@ class JudgeValidator:
                         f"ungrounded_citation_page: p.{cite.page_number} not in retrieved context"
                     )
 
-        # 4. Structure integrity (Anchor -> Mechanics -> Delta)
-        if not answer.structured.mechanics.strip():
-            reasons.append("empty_mechanics: mechanics section cannot be empty")
+        # 4. Structure integrity (Conclusion required; Anchor/Primary -> Delta ordering)
+        conclusion_text = (answer.structured.conclusion or "").strip()
+        mechanics_text = answer.structured.mechanics.strip()
+        if not conclusion_text:
+            reasons.append("empty_conclusion: conclusion cannot be empty")
         if answer.structured.anchor is not None:
             anchor_idx = answer.rendered_markdown.find(answer.structured.anchor)
-            mech_idx = answer.rendered_markdown.find(answer.structured.mechanics)
-            if anchor_idx == -1 or mech_idx == -1 or anchor_idx > mech_idx:
+            mech_idx = answer.rendered_markdown.find(mechanics_text) if mechanics_text else -1
+            if anchor_idx == -1 or (mechanics_text and (mech_idx == -1 or anchor_idx > mech_idx)):
                 reasons.append("structure_order: Anchor must precede Mechanics in rendered output")
         if answer.structured.delta is not None:
-            mech_idx = answer.rendered_markdown.find(answer.structured.mechanics)
+            primary_text = mechanics_text or conclusion_text
+            primary_idx = answer.rendered_markdown.find(primary_text) if primary_text else -1
             delta_idx = answer.rendered_markdown.find(answer.structured.delta)
-            if mech_idx == -1 or delta_idx == -1 or mech_idx > delta_idx:
+            if primary_idx == -1 or delta_idx == -1 or primary_idx > delta_idx:
                 reasons.append("structure_order: Mechanics must precede Delta in rendered output")
 
         passed = len(reasons) == 0

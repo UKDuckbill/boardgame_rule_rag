@@ -218,3 +218,37 @@ export async function loadCachedCropBlob(cropKey: string): Promise<Blob | null> 
     return null;
   }
 }
+
+export async function clearAllIndexedDbData(): Promise<void> {
+  const stores = [STORE_RECIPES, STORE_PROFILE, STORE_BYOD_PDFS, STORE_COMPONENT_CROPS];
+  for (const storeName of stores) {
+    try {
+      await withStore(storeName, "readwrite", (store, tx) => {
+        return new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error ?? new Error("IndexedDB clear failed"));
+          tx.onabort = () => reject(tx.error ?? new Error("IndexedDB clear aborted"));
+          store.clear();
+        });
+      });
+    } catch {
+      // Continue clearing remaining stores in restricted/SSR contexts
+    }
+  }
+}
+
+export async function clearAllLocalQaRecords(options?: {
+  preserveLocale?: boolean;
+}): Promise<void> {
+  await clearAllIndexedDbData();
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem("bg_last_guide");
+    window.localStorage.removeItem("bg_last_preroll_ts");
+    if (!options?.preserveLocale) {
+      window.localStorage.removeItem("boardgame_assistant_locale");
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}

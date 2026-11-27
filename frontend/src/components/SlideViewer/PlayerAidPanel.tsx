@@ -3,12 +3,27 @@
 import React from "react";
 import { ArrowRight, CheckCircle2, Coins, MessageSquare, RotateCcw, Trophy, Wrench } from "lucide-react";
 
-import type { Locale, PlayerAidCard } from "@/types/recipe";
+import type {
+  AsymmetryLevel,
+  FactionSpec,
+  Locale,
+  PlayerAidCard,
+} from "@/types/recipe";
+
+const ASYMMETRY_LABELS: Record<AsymmetryLevel, { ko: string; en: string }> = {
+  symmetric: { ko: "대칭", en: "Symmetric" },
+  variable_powers: { ko: "약한 비대칭", en: "Variable Powers" },
+  asymmetric: { ko: "강한 비대칭", en: "Asymmetric" },
+};
 
 interface PlayerAidPanelProps {
   gameTitle: string;
   playerCount: number;
   playerAid: PlayerAidCard | null | undefined;
+  asymmetryLevel?: AsymmetryLevel;
+  factions?: FactionSpec[];
+  selectedFactionId?: string | null;
+  onSelectFaction?: (factionId: string) => void;
   locale: Locale;
   onStartFullTutorial: () => void;
   onStartSetupOnly: () => void;
@@ -19,12 +34,22 @@ export function PlayerAidPanel({
   gameTitle,
   playerCount,
   playerAid,
+  asymmetryLevel = "symmetric",
+  factions = [],
+  selectedFactionId = null,
+  onSelectFaction,
   locale,
   onStartFullTutorial,
   onStartSetupOnly,
   onOpenQa,
 }: PlayerAidPanelProps) {
   const isEn = locale === "en";
+  const activeFaction =
+    factions.find((f) => f.faction_id === selectedFactionId) ?? factions[0] ?? null;
+  const activeFactionAid = activeFaction
+    ? playerAid?.faction_aids?.find((a) => a.faction_id === activeFaction.faction_id) ?? null
+    : null;
+  const isStrongAsymmetric = asymmetryLevel === "asymmetric" && activeFaction !== null;
   const checklist =
     isEn && playerAid?.turn_checklist_en && playerAid.turn_checklist_en.length > 0
       ? playerAid.turn_checklist_en
@@ -35,10 +60,98 @@ export function PlayerAidPanel({
       : (playerAid?.goal_and_scoring ?? "");
   const resources = playerAid?.resource_economy ?? [];
 
+  const factionCard = activeFaction ? (
+    <div className="mt-4 rounded-xl border border-amber-500/35 bg-slate-900/80 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-amber-300">
+            {isEn ? "My Faction Reference" : "내 세력 · 종족 참고"}
+          </span>
+          <span className="rounded-full border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+            {isEn ? ASYMMETRY_LABELS[asymmetryLevel].en : ASYMMETRY_LABELS[asymmetryLevel].ko}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {factions.map((fac) => {
+            const selected = activeFaction.faction_id === fac.faction_id;
+            const facName = isEn && fac.name_en ? fac.name_en : fac.name;
+            return (
+              <button
+                key={fac.faction_id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelectFaction?.(fac.faction_id)}
+                className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                  selected
+                    ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                    : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+                }`}
+              >
+                {facName}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-3 space-y-2 text-xs text-slate-200">
+        {(activeFaction.ability || activeFaction.summary) && (
+          <p className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 leading-relaxed">
+            {isEn
+              ? (activeFaction.ability_en ?? activeFaction.summary_en ?? activeFaction.ability ?? activeFaction.summary)
+              : (activeFaction.ability ?? activeFaction.summary)}
+          </p>
+        )}
+        {(activeFaction.starting_differences?.length ?? 0) > 0 && (
+          <div>
+            <div className="mb-1 text-[11px] font-semibold text-emerald-300">
+              {isEn ? "Setup Differences" : "초기 세팅 차이"}
+            </div>
+            <ul className="space-y-1 text-slate-300">
+              {activeFaction.starting_differences?.map((n, idx) => (
+                <li key={idx}>• {isEn && n.text_en ? n.text_en : n.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {(activeFaction.score_sources?.length ?? 0) > 0 && (
+          <div>
+            <div className="mb-1 text-[11px] font-semibold text-amber-300">
+              {isEn ? "Scoring Focus" : "주요 승점 원천"}
+            </div>
+            <ul className="space-y-1 text-slate-300">
+              {activeFaction.score_sources?.map((n, idx) => (
+                <li key={idx}>• {isEn && n.text_en ? n.text_en : n.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {activeFactionAid && (
+          <div className="space-y-2 border-t border-slate-800 pt-2">
+            {(isEn && activeFactionAid.turn_checklist_en?.length
+              ? activeFactionAid.turn_checklist_en
+              : activeFactionAid.turn_checklist ?? []
+            ).map((stepLine, idx) => (
+              <div key={idx} className="rounded bg-slate-950/75 px-2.5 py-1.5 text-slate-200">
+                {stepLine}
+              </div>
+            ))}
+            {(activeFactionAid.scoring || activeFactionAid.scoring_en) && (
+              <p className="text-slate-300">
+                {isEn && activeFactionAid.scoring_en
+                  ? activeFactionAid.scoring_en
+                  : activeFactionAid.scoring}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <section
       aria-label={isEn ? "Player Aid Summary" : "플레이 요약 정리"}
-      className="rounded-2xl border border-amber-500/35 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 p-5 shadow-2xl sm:p-6"
+      className="mt-2 scroll-mt-24 rounded-2xl border border-amber-500/35 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 p-5 shadow-2xl sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
@@ -86,47 +199,100 @@ export function PlayerAidPanel({
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* 1. Turn Checklist */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-300">
-            <CheckCircle2 className="h-4 w-4" />
-            {isEn ? "1. What to Do on Your Turn" : "1. 내 턴에 해야 할 일"}
-          </div>
-          {checklist.length > 0 ? (
-            <ul className="space-y-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
-              {checklist.map((item, idx) => (
-                <li
-                  key={idx}
-                  className="rounded-lg border border-slate-800/80 bg-slate-950/80 px-3 py-2"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-slate-400">
-              {isEn
-                ? "Follow the round flow steps in Chapter 4."
-                : "4. 라운드 진행 챕터 순서를 참고하세요."}
-            </p>
-          )}
-        </div>
+      {isStrongAsymmetric ? factionCard : null}
 
-        {/* 2. Goal & Scoring */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
-            <Trophy className="h-4 w-4" />
-            {isEn ? "2. Game Goal & Victory Points" : "2. 게임 목표 & 점수 원천"}
+      {isStrongAsymmetric ? (
+        <details className="mt-4 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-slate-300">
+            {isEn ? "Common Rules & Shared Flow" : "공통 규칙 보기"}
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* 1. Turn Checklist */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                <CheckCircle2 className="h-4 w-4" />
+                {isEn ? "1. What to Do on Your Turn" : "1. 내 턴에 해야 할 일"}
+              </div>
+              {checklist.length > 0 ? (
+                <ul className="space-y-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                  {checklist.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="rounded-lg border border-slate-800/80 bg-slate-950/80 px-3 py-2"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  {isEn
+                    ? "Follow the round flow steps in Chapter 4."
+                    : "4. 라운드 진행 챕터 순서를 참고하세요."}
+                </p>
+              )}
+            </div>
+
+            {/* 2. Goal & Scoring */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
+                <Trophy className="h-4 w-4" />
+                {isEn ? "2. Game Goal & Victory Points" : "2. 게임 목표 & 점수 원천"}
+              </div>
+              <p className="rounded-lg border border-slate-800/80 bg-slate-950/80 p-3.5 text-xs leading-relaxed text-slate-100 sm:text-sm">
+                {goalText ||
+                  (isEn
+                    ? "Score the highest victory points when end-game triggers."
+                    : "종료 조건 달성 후 최다 승점을 획득하세요.")}
+              </p>
+            </div>
           </div>
-          <p className="rounded-lg border border-slate-800/80 bg-slate-950/80 p-3.5 text-xs leading-relaxed text-slate-100 sm:text-sm">
-            {goalText ||
-              (isEn
-                ? "Score the highest victory points when end-game triggers."
-                : "종료 조건 달성 후 최다 승점을 획득하세요.")}
-          </p>
+        </details>
+      ) : (
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* 1. Turn Checklist */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+              {isEn ? "1. What to Do on Your Turn" : "1. 내 턴에 해야 할 일"}
+            </div>
+            {checklist.length > 0 ? (
+              <ul className="space-y-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                {checklist.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="rounded-lg border border-slate-800/80 bg-slate-950/80 px-3 py-2"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-400">
+                {isEn
+                  ? "Follow the round flow steps in Chapter 4."
+                  : "4. 라운드 진행 챕터 순서를 참고하세요."}
+              </p>
+            )}
+          </div>
+
+          {/* 2. Goal & Scoring */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
+              <Trophy className="h-4 w-4" />
+              {isEn ? "2. Game Goal & Victory Points" : "2. 게임 목표 & 점수 원천"}
+            </div>
+            <p className="rounded-lg border border-slate-800/80 bg-slate-950/80 p-3.5 text-xs leading-relaxed text-slate-100 sm:text-sm">
+              {goalText ||
+                (isEn
+                  ? "Score the highest victory points when end-game triggers."
+                  : "종료 조건 달성 후 최다 승점을 획득하세요.")}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
+
+      {!isStrongAsymmetric ? factionCard : null}
 
       {/* 3. Resource Economy Matrix */}
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">

@@ -18,6 +18,47 @@ def _postgres_available(dsn: str) -> bool:
         return False
 
 
+@pytest.mark.asyncio
+async def test_postgres_idempotent_migrations_and_health_degraded_signal() -> None:
+    import httpx
+
+    from app.graph.migrations import ensure_postgres_schema, inspect_postgres_schema
+
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    # Applying migrations twice must succeed idempotently without errors
+    ensure_postgres_schema(dsn)
+    second_run = ensure_postgres_schema(dsn)
+    assert second_run == []
+
+    schema_ok, missing = inspect_postgres_schema(dsn)
+    assert schema_ok is True
+    assert missing == []
+
+    app = create_app(
+        settings=Settings(
+            app_env="local",
+            graph_backend="postgres",
+            database_url=dsn,
+        )
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        ok_health = (await client.get("/health")).json()
+        assert ok_health["status"] == "ok"
+        assert ok_health["schema_ok"] is True
+        assert ok_health["cache_lookup_errors"] == 0
+
+        # Non-zero cache lookup failures must degrade /health instead of hiding silently
+        app.state.container.semantic_cache.lookup_errors = 2
+        degraded_health = (await client.get("/health")).json()
+        assert degraded_health["status"] == "degraded"
+        assert degraded_health["cache_lookup_errors"] == 2
+
+
 def test_postgres_hybrid_graphrag_and_app_factory() -> None:
     dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
     if not _postgres_available(dsn):

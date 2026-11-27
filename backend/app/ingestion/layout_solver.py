@@ -25,37 +25,38 @@ _SEAT_PRESETS: dict[int, tuple[tuple[float, float], ...]] = {
     5: ((0.5, 0.945), (0.056, 0.62), (0.18, 0.055), (0.82, 0.055), (0.944, 0.62)),
 }
 
-# Candidate center coordinates (cx, cy, max_w, max_h) ordered by visual priority
+# Strict 3-zone center & supply coordinates (x in [0.275..0.725], y in [0.295..0.720]),
+# guaranteed clear of 2P..5P seats and personal player boards.
 _SHARED_CENTER_SLOTS: tuple[tuple[float, float, float, float], ...] = (
-    (0.46, 0.46, 0.36, 0.36),
-    (0.70, 0.45, 0.24, 0.32),
-    (0.24, 0.45, 0.22, 0.30),
-    (0.46, 0.24, 0.24, 0.14),
-    (0.70, 0.24, 0.20, 0.14),
-    (0.26, 0.24, 0.20, 0.14),
-    (0.60, 0.56, 0.18, 0.14),
-    (0.34, 0.56, 0.18, 0.14),
+    (0.57, 0.42, 0.28, 0.20),
+    (0.57, 0.62, 0.24, 0.16),
+    (0.47, 0.42, 0.16, 0.16),
+    (0.66, 0.42, 0.16, 0.16),
+    (0.47, 0.62, 0.14, 0.14),
+    (0.66, 0.62, 0.14, 0.14),
+    (0.57, 0.33, 0.20, 0.10),
+    (0.45, 0.34, 0.14, 0.10),
 )
 
 _SUPPLY_SLOTS: tuple[tuple[float, float, float, float], ...] = (
-    (0.22, 0.46, 0.18, 0.24),
-    (0.22, 0.26, 0.16, 0.15),
-    (0.76, 0.46, 0.18, 0.24),
-    (0.76, 0.26, 0.16, 0.15),
+    (0.34, 0.35, 0.12, 0.11),
+    (0.34, 0.47, 0.12, 0.11),
+    (0.34, 0.59, 0.12, 0.11),
+    (0.34, 0.68, 0.12, 0.08),
 )
 
-# Multi-player safe pockets avoiding 2P..5P seats & shared y<=0.65 boards (checklist §4)
+# Transient slots strictly inside the central arena away from all 2P..5P seats
 _TRANSIENT_SAFE_POCKETS: tuple[tuple[float, float, float, float], ...] = (
-    (0.16, 0.35, 0.14, 0.13),
-    (0.84, 0.35, 0.14, 0.13),
-    (0.17, 0.81, 0.14, 0.14),
-    (0.83, 0.81, 0.14, 0.14),
+    (0.34, 0.36, 0.12, 0.11),
+    (0.67, 0.36, 0.12, 0.11),
+    (0.47, 0.64, 0.12, 0.11),
+    (0.66, 0.64, 0.12, 0.11),
 )
 
 _FALLBACK_SCAN_POINTS: tuple[tuple[float, float], ...] = tuple(
-    (round(0.18 + col * 0.12, 3), round(0.24 + row * 0.12, 3))
-    for row in range(5)
-    for col in range(6)
+    (round(0.31 + col * 0.09, 3), round(0.33 + row * 0.10, 3))
+    for row in range(4)
+    for col in range(5)
 )
 
 
@@ -116,10 +117,10 @@ def _aspect_fit_dims(
 ) -> tuple[float, float]:
     """Preserve PDF aspect ratio inside layer-appropriate canvas bounds."""
     layer_caps: dict[TableLayer, tuple[float, float]] = {
-        TableLayer.BOARD: (0.36, 0.38),
-        TableLayer.ZONE: (0.24, 0.26),
-        TableLayer.PIECE: (0.16, 0.18),
-        TableLayer.TOKEN: (0.11, 0.13),
+        TableLayer.BOARD: (0.28, 0.20),
+        TableLayer.ZONE: (0.18, 0.16),
+        TableLayer.PIECE: (0.11, 0.12),
+        TableLayer.TOKEN: (0.08, 0.08),
     }
     cap_w, cap_h = layer_caps.get(layer, (0.16, 0.18))
     bound_w = min(max_w, cap_w)
@@ -159,13 +160,17 @@ def _find_free_slot(
     for cx, cy, max_w, max_h in candidates:
         w, h = _aspect_fit_dims(ref.source_bbox, layer, max_w, max_h)
         if (
-            _from_center(cx, cy, w, h).y0 + h > 0.68
+            (
+                _from_center(cx, cy, w, h).y0 < 0.285
+                or _from_center(cx, cy, w, h).y0 + h > 0.73
+                or _from_center(cx, cy, w, h).x0 < 0.27
+                or _from_center(cx, cy, w, h).x0 + w > 0.735
+            )
             and zone
             in {
                 TableZone.CENTER,
                 TableZone.SUPPLY,
             }
-            and not is_transient
         ):
             continue
         box = _from_center(cx, cy, w, h)

@@ -27,6 +27,9 @@ class PlayedGameEntry(BaseModel):
 
     game_id: str = Field(min_length=1, max_length=128)
     title: str = Field(min_length=1, max_length=200)
+    bgg_id: int | None = Field(default=None, ge=0)
+    original_name: str | None = Field(default=None, max_length=200)
+    in_catalog: bool = True
     skill_level: SkillLevel = SkillLevel.PLAYED
     play_count: int = Field(default=1, ge=0, le=100_000)
 
@@ -44,6 +47,8 @@ class QueryPayload(BaseModel):
     query_id: str = Field(min_length=1, max_length=128)
     created_at: datetime
     game_id: str = Field(min_length=1, max_length=128)
+    edition: str = Field(default="base", min_length=1, max_length=64)
+    expansion_ids: list[str] = Field(default_factory=list, max_length=24)
     player_count: int = Field(ge=1, le=12)
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
@@ -58,6 +63,8 @@ class AskQuestionRequest(BaseModel):
     """Client-facing Q&A submission payload."""
 
     game_id: str = Field(min_length=1, max_length=128)
+    edition: str = Field(default="base", min_length=1, max_length=64)
+    expansion_ids: list[str] = Field(default_factory=list, max_length=24)
     player_count: int = Field(ge=1, le=12)
     slide_id: str = Field(min_length=1, max_length=128)
     linked_node_ids: list[str] = Field(default_factory=list, max_length=32)
@@ -69,11 +76,12 @@ class AskQuestionRequest(BaseModel):
 
 
 class AskQuestionResponse(BaseModel):
-    """Immediate acceptance response returning stream subscription URL."""
+    """Immediate acceptance response returning stream subscription URL or sync cache hit."""
 
     query_id: str
     status: Literal["queued", "completed"]
     stream_url: str
+    answer: "AnswerPayload | None" = None
 
 
 class Citation(BaseModel):
@@ -86,13 +94,17 @@ class Citation(BaseModel):
 
 
 class StructuredAnswer(BaseModel):
-    """Three-part explanation: Anchor (if threshold met) -> Mechanics -> Delta."""
+    """Structured Q&A explanation: Conclusion -> Other Counts -> Mechanics / Anchor / Delta."""
 
+    conclusion: str | None = None
+    other_count_notes: list[str] = Field(default_factory=list)
     anchor: str | None = None
     anchor_game_id: str | None = None
     anchor_similarity: float | None = Field(default=None, ge=0.0, le=1.0)
-    mechanics: str = Field(min_length=1)
+    mechanics: str = ""
     delta: str | None = None
+    used_history: bool = False
+    resolved_question: str | None = None
 
 
 class AiDisclosureMeta(BaseModel):
@@ -111,6 +123,8 @@ class AnswerPayload(BaseModel):
 
     query_id: str
     game_id: str
+    edition: str = "base"
+    expansion_ids: list[str] = Field(default_factory=list)
     player_count: int = Field(ge=1, le=12)
     structured: StructuredAnswer
     rendered_markdown: str
@@ -118,6 +132,10 @@ class AnswerPayload(BaseModel):
     used_node_ids: list[str] = Field(default_factory=list)
     judge_passed: bool
     judge_reasons: list[str] = Field(default_factory=list)
+    condition_label_ko: str = ""
+    condition_label_en: str = ""
+    cache_hit: bool = False
+    cache_source: str | None = None
     ai_disclosure: AiDisclosureMeta
 
 
@@ -173,3 +191,17 @@ class InternalAck(BaseModel):
     ok: bool
     query_id: str
     is_final: bool
+
+
+def sanitize_answer_for_client(answer: AnswerPayload) -> AnswerPayload:
+    """Strip unverified answer body before sending over SSE/HTTP when Judge fails."""
+    if answer.judge_passed:
+        return answer
+    return answer.model_copy(
+        update={
+            "structured": StructuredAnswer(),
+            "rendered_markdown": "",
+            "citations": [],
+            "used_node_ids": [],
+        }
+    )

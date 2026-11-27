@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시작 전 선택</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <div role="tablist" aria-label="시안 미리보기 상태" style="margin: 8px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: #17181B; border: 1px dashed #3A3D44">
+    <sc-for list="{{ previewTabs }}" as="t" hint-placeholder-count="3">
+      <button type="button" role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{ adPlaying }}" hint-placeholder-val="{{ true }}">
+    <section aria-label="광고" style="margin: 8px 16px 0; border-radius: 12px; overflow: hidden; border: 1px solid #2A2C31; background: #000; position: relative">
+      <div style="height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #8B8F97; background: repeating-linear-gradient(135deg, #111214 0 14px, #0C0D0E 14px 28px)">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M10 9.5v5l4.5-2.5z"></path></svg>
+        <span style="font-size: 13px; font-weight: 700; color: #C9CBD0">[짧은 동영상 광고 · 최대 15초]</span>
+      </div>
+      <span style="position: absolute; top: 8px; left: 8px; font-size: 11px; color: #C9CBD0; padding: 2px 6px; border: 1px solid #55585E; border-radius: 4px; background: rgba(0,0,0,0.6)">광고 · {{ adLeft }}초</span>
+      <sc-if value="{{ canSkip }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ skip }}" style="position: absolute; right: 8px; bottom: 12px; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #55585E; background: rgba(0,0,0,0.75); color: #F4F2EE; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">건너뛰기 ›</button>
+      </sc-if>
+      <sc-if value="{{ skipWait }}" hint-placeholder-val="{{ true }}">
+        <span style="position: absolute; right: 8px; bottom: 12px; min-height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(0,0,0,0.75); color: #A3A6AD; font-size: 12px; display: flex; align-items: center">{{ skipIn }}초 후 건너뛰기</span>
+      </sc-if>
+      <div style="height: 3px; background: #2A2C31"><div style="height: 100%; width: {{ adProgress }}; background: #F2B33D"></div></div>
+    </section>
+  </sc-if>
+  <sc-if value="{{ adDone }}" hint-placeholder-val="{{ false }}">
+    <div aria-label="광고" style="height: 50px; margin: 8px 16px 0; border-radius: 8px; background: repeating-linear-gradient(135deg, #1B1C20 0 12px, #17181B 12px 24px); border: 1px solid #2A2C31; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 11px; color: #8B8F97">
+      <span><span style="padding: 1px 5px; border: 1px solid #3A3D44; border-radius: 3px; margin-right: 6px">광고</span>[배너 320 × 50]</span>
+      <a href="Support.dc.html" style="font-size: 12px; font-weight: 700">광고 없애기</a>
+    </div>
+  </sc-if>
+
+  <header style="display: flex; align-items: center; gap: 4px; padding: 8px 8px 0">
+    <a href="Search.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F4F2EE">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 18px; font-weight: 900">돌팔이 약장수</div>
+      <div style="font-size: 12px; color: #A3A6AD">2~4인 · 약 45분 · 난이도 1.9</div>
+    </div>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 22px">
+    <section aria-label="확장" style="border: 1px solid #2A2C31; border-radius: 16px; background: #17181B; overflow: hidden">
+      <button type="button" onClick="{{ toggleExp }}" aria-expanded="{{ expOpenAttr }}" style="width: 100%; min-height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: transparent; border: 0; color: #F4F2EE; font: inherit; cursor: pointer; text-align: left">
+        <span style="flex: 1; font-size: 15px; font-weight: 700">확장 <span style="font-size: 12px; color: #A3A6AD; font-weight: 500">{{ expSummary }}</span></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B8F97" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="{{ chevronStyle }}"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      <sc-if value="{{ expOpen }}" hint-placeholder-val="{{ true }}">
+        <div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #2A2C31">
+          <sc-for list="{{ expansions }}" as="e" hint-placeholder-count="3">
+            <div style="min-height: 52px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #22242A">
+              <sc-if value="{{ e.ready }}" hint-placeholder-val="{{ true }}">
+                <button type="button" role="checkbox" aria-checked="{{ e.checkedAttr }}" onClick="{{ e.toggle }}" style="{{ e.boxStyle }}">{{ e.mark }}</button>
+              </sc-if>
+              <sc-if value="{{ e.missing }}" hint-placeholder-val="{{ false }}">
+                <span style="width: 24px; height: 24px; border-radius: 6px; border: 1.5px dashed #3A3D44; box-sizing: border-box; flex-shrink: 0"></span>
+              </sc-if>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 700; color: {{ e.ink }}">{{ e.name }}</span>
+                <span style="font-size: 12px; color: #8B8F97">{{ e.note }}</span>
+              </div>
+              <sc-if value="{{ e.missing }}" hint-placeholder-val="{{ false }}">
+                <a href="UploadStates.dc.html" style="min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #F2B33D; display: flex; align-items: center; font-size: 13px; font-weight: 700; text-decoration: none">룰북 올리기</a>
+              </sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ hasExp }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 6px">
+              <span style="font-size: 13px; color: #C9CBD0">확장은 어떻게 설명할까요?</span>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+                <sc-for list="{{ expModes }}" as="m" hint-placeholder-count="2">
+                  <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.pressed }}" style="{{ m.style }}">
+                    <span style="font-size: 14px; font-weight: 700">{{ m.title }}</span>
+                    <span style="font-size: 11px; color: #A3A6AD; line-height: 1.4">{{ m.desc }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 700">몇 명이서 하나요?</span>
+      <div style="{{ countGrid }}">
+        <sc-for list="{{ counts }}" as="c" hint-placeholder-count="3">
+          <button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="{{ c.style }}">{{ c.label }}</button>
+        </sc-for>
+      </div>
+      <span style="font-size: 12px; color: #8B8F97">{{ countHint }}</span>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 700">무엇이 필요하세요?</span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
+          <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.pressed }}" style="{{ m.style }}">
+            <span style="font-size: 15px; font-weight: 700">{{ m.title }}</span>
+            <span style="font-size: 12px; color: #A3A6AD">{{ m.desc }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div style="flex: 1"></div>
+  <footer style="padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 8px">
+    <sc-if value="{{ adDone }}" hint-placeholder-val="{{ false }}">
+      <a href="GuideComponent.dc.html" style="height: 56px; border-radius: 16px; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">{{ startLabel }}</a>
+    </sc-if>
+    <sc-if value="{{ adPlaying }}" hint-placeholder-val="{{ true }}">
+      <span style="height: 56px; border-radius: 16px; background: #2A2C31; color: #8B8F97; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700">광고가 끝나면 시작해요 · 그동안 골라 주세요</span>
+    </sc-if>
+    <span style="font-size: 12px; color: #8B8F97; text-align: center">후원자는 광고 없이 바로 시작 · 2시간 안에 다시 열면 광고 없음</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { adLeft: 9, playing: false, expOpen: false, picked: { herb: true }, expMode: 'merged', count: 3, mode: 'full' };
+}
+componentDidMount() {
+// Preview starts paused mid-ad (9s left, skip visible) so the canvas always shows the ad state.
+this.timer = setInterval(() => this.setState((st) => (st.playing && st.adLeft > 0 ? { adLeft: st.adLeft - 1 } : st)), 1000);
+}
+componentWillUnmount() {
+clearInterval(this.timer);
+}
+renderVals() {
+const s = this.state;
+const onStyle = 'border: 1px solid #F2B33D; background: #2A2418; color: #F2B33D; font-weight: 700';
+const offStyle = 'border: 1px solid #2A2C31; background: transparent; color: #C9CBD0';
+const defs = [
+{ id: 'herb', name: '약초 마녀들', note: '구성물 추가 · 5인 플레이', ready: true, adds5p: true },
+{ id: 'alch', name: '연금술사', note: '규칙 일부 변경', ready: true },
+{ id: 'ext', name: '새 확장 (예시)', note: '아직 설명이 없어요 — 룰북을 올리면 만들어 드려요', ready: false },
+];
+const expansions = defs.map((d) => {
+const on = Boolean(s.picked[d.id]);
+return {
+name: d.name, note: d.note, ready: d.ready, missing: !d.ready,
+ink: d.ready ? '#F4F2EE' : '#A3A6AD',
+checkedAttr: on ? 'true' : 'false', mark: on ? '✓' : '',
+boxStyle: 'width: 24px; height: 24px; border-radius: 6px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer; ' + (on ? 'border: 0; background: #F2B33D; color: #1A1406' : 'border: 1.5px solid #55585E; background: transparent; color: transparent'),
+toggle: () => this.setState({ picked: Object.assign({}, s.picked, { [d.id]: !on }) }),
+};
+});
+const chosen = defs.filter((d) => d.ready && s.picked[d.id]);
+const maxP = chosen.some((d) => d.adds5p) ? 5 : 4;
+const countVals = maxP === 5 ? [2, 3, 4, 5] : [2, 3, 4];
+const count = countVals.indexOf(s.count) >= 0 ? s.count : 3;
+const counts = countVals.map((n) => {
+const on = count === n;
+return { label: n + '인', pressed: on ? 'true' : 'false', style: 'height: 44px; border-radius: 12px; font: inherit; font-size: 15px; cursor: pointer; ' + (on ? onStyle : offStyle), pick: () => this.setState({ count: n }) };
+});
+const expModes = [
+{ id: 'merged', title: '기본 + 확장', desc: '처음부터 확장 포함해서 배워요' },
+{ id: 'delta', title: '바뀐 점만', desc: '기본은 알아요, 달라진 것만' },
+].map((m) => {
+const on = s.expMode === m.id;
+return Object.assign({}, m, { pressed: on ? 'true' : 'false', pick: () => this.setState({ expMode: m.id }),
+style: 'min-height: 64px; padding: 8px 10px; border-radius: 12px; font: inherit; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; color: #F4F2EE; ' + (on ? 'border: 1px solid #F2B33D; background: #2A2418' : 'border: 1px solid #2A2C31; background: transparent') });
+});
+const modes = [
+{ id: 'setup', title: '세팅만 빠르게', desc: '박스 열고 테이블에 깔기까지' },
+{ id: 'full', title: '전체 룰 배우기', desc: '6챕터: 개요 → 세팅 → 개념 → 라운드 → 행동 → 종료' },
+{ id: 'aid', title: '요약표만 보기', desc: '해본 적 있다면, 턴 순서와 점수만' },
+].map((m) => {
+const on = s.mode === m.id;
+return Object.assign({}, m, { pressed: on ? 'true' : 'false', pick: () => this.setState({ mode: m.id }),
+style: 'min-height: 52px; padding: 8px 14px; border-radius: 12px; font: inherit; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; color: #F4F2EE; ' + (on ? 'border: 1px solid #F2B33D; background: #2A2418' : 'border: 1px solid #2A2C31; background: transparent') });
+});
+const delta = chosen.length > 0 && s.expMode === 'delta';
+const elapsed = 15 - s.adLeft;
+return {
+adPlaying: s.adLeft > 0, adDone: s.adLeft === 0, adLeft: s.adLeft,
+canSkip: s.adLeft > 0 && elapsed >= 5, skipWait: elapsed < 5, skipIn: 5 - elapsed,
+adProgress: Math.round((elapsed / 15) * 100) + '%',
+skip: () => this.setState({ adLeft: 0, playing: false }),
+previewTabs: [
+{ id: 'ad', label: '광고 중', on: s.adLeft > 0 && !s.playing, go: { adLeft: 9, playing: false } },
+{ id: 'done', label: '광고 끝', on: s.adLeft === 0, go: { adLeft: 0, playing: false } },
+{ id: 'replay', label: '다시 재생 ▶', on: s.playing && s.adLeft > 0, go: { adLeft: 15, playing: true } },
+].map((t) => ({
+label: t.label, selected: t.on ? 'true' : 'false',
+pick: () => this.setState(t.go),
+style: 'min-height: 32px; border-radius: 7px; border: 0; font: inherit; font-size: 12px; cursor: pointer; ' + (t.on ? 'background: #2A2C31; color: #F4F2EE; font-weight: 700' : 'background: transparent; color: #8B8F97'),
+})),
+expOpen: s.expOpen, expOpenAttr: s.expOpen ? 'true' : 'false',
+toggleExp: () => this.setState({ expOpen: !s.expOpen }),
+chevronStyle: s.expOpen ? 'transform: rotate(180deg)' : '',
+expSummary: chosen.length ? '· ' + chosen.map((d) => d.name).join(', ') : '· 기본 게임만',
+expansions, hasExp: chosen.length > 0, expModes,
+counts, countGrid: 'display: grid; gap: 8px; grid-template-columns: repeat(' + countVals.length + ', minmax(0, 1fr))', countHint: maxP === 5 ? '확장으로 5인까지 할 수 있어요' : '기본 게임은 2~4인이에요',
+modes,
+startLabel: delta ? '바뀐 점 보기' : '시작하기',
+};
+}
+}
+</script>
+</body>
+</html>
