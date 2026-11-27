@@ -22,6 +22,8 @@ REQUIRED_SEMANTIC_CACHE_COLUMNS: tuple[str, ...] = (
     "answer_json",
     "embedding",
     "hit_count",
+    "slide_id",
+    "cache_source",
 )
 
 REQUIRED_TABLES: tuple[str, ...] = (
@@ -136,6 +138,43 @@ _MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             CREATE INDEX IF NOT EXISTS idx_search_miss_created_at
                 ON public.search_miss_logs (created_at DESC);
             """,
+        ),
+    ),
+    (
+        3,
+        "v3_y4_played_games_cache_meta_and_hnsw",
+        (
+            "ALTER TABLE public.daily_quotas "
+            "ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();",
+            "ALTER TABLE public.quota_reservations "
+            "DROP CONSTRAINT IF EXISTS quota_reservations_kind_resource_id_key;",
+            "DROP INDEX IF EXISTS public.idx_quota_reservations_resource;",
+            "CREATE INDEX IF NOT EXISTS idx_quota_reservations_resource "
+            "ON public.quota_reservations (kind, resource_id);",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_quota_reservations_active_unique "
+            "ON public.quota_reservations (kind, resource_id) "
+            "WHERE status = 'reserved';",
+            "ALTER TABLE public.user_played_games "
+            "ADD COLUMN IF NOT EXISTS title TEXT;",
+            "ALTER TABLE public.user_played_games "
+            "ADD COLUMN IF NOT EXISTS bgg_id INTEGER;",
+            "ALTER TABLE public.user_played_games "
+            "ADD COLUMN IF NOT EXISTS original_name TEXT;",
+            "ALTER TABLE public.user_played_games "
+            "ADD COLUMN IF NOT EXISTS in_catalog BOOLEAN NOT NULL DEFAULT TRUE;",
+            "ALTER TABLE public.semantic_cache "
+            "ADD COLUMN IF NOT EXISTS slide_id TEXT;",
+            "ALTER TABLE public.semantic_cache "
+            "ADD COLUMN IF NOT EXISTS resolved_question TEXT;",
+            "ALTER TABLE public.semantic_cache "
+            "ADD COLUMN IF NOT EXISTS cache_source TEXT NOT NULL DEFAULT 'exact';",
+            "CREATE INDEX IF NOT EXISTS idx_semantic_cache_slide "
+            "ON public.semantic_cache (game_id, slide_id);",
+            "CREATE INDEX IF NOT EXISTS idx_ontology_nodes_embedding_hnsw "
+            "ON public.ontology_nodes USING hnsw (embedding vector_cosine_ops);",
+            "CREATE INDEX IF NOT EXISTS idx_semantic_cache_embedding_hnsw "
+            "ON public.semantic_cache USING hnsw (embedding vector_cosine_ops);",
+            "DROP INDEX IF EXISTS public.idx_semantic_cache_lookup;",
         ),
     ),
 )

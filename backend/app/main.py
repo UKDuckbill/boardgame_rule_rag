@@ -1,7 +1,8 @@
 import asyncio
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.agent.broker import QaStreamBroker
 from app.agent.cache import TwoStageSemanticCache
@@ -75,6 +76,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         semantic_cache=semantic_cache,
     )
     restore_calibrated_uploads_sync(container)
+    title_maps = recipes.title_maps_by_locale()
+    exp_title_maps = recipes.expansion_title_maps_by_locale()
+    semantic_cache.game_titles.update(title_maps["ko"])
+    semantic_cache.game_titles_en.update(title_maps["en"])
+    semantic_cache.expansion_titles.update(exp_title_maps["ko"])
+    semantic_cache.expansion_titles_en.update(exp_title_maps["en"])
 
     application = FastAPI(
         title="Boardgame Ontology Assistant API",
@@ -82,6 +89,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Hybrid GraphRAG + BYOD 2D Setup Guide & Subagent Queue Bridge",
     )
     application.state.container = container
+
+    @application.middleware("http")
+    async def enforce_cross_site_csrf_origin(
+        request: Request,
+        call_next: object,
+    ) -> Response:
+        if (
+            resolved_settings.auth_session_cookie_samesite == "none"
+            and request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and not request.url.path.startswith("/api/v1/internal/")
+            and resolved_settings.auth_session_cookie_name in request.cookies
+        ):
+            origin = (request.headers.get("origin") or "").rstrip("/")
+            allowed = {o.rstrip("/") for o in resolved_settings.cors_origins if o.strip()}
+            if not origin or origin not in allowed:
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Cross-site request origin is not in CORS_ORIGINS"},
+                )
+        return await call_next(request)  # type: ignore[operator, no-any-return]
 
     application.add_middleware(
         CORSMiddleware,

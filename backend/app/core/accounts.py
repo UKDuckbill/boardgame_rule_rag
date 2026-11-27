@@ -553,7 +553,7 @@ class PostgresAccountStore(AccountStore):
     def _connection(self) -> Any:
         import psycopg
 
-        return psycopg.connect(self.dsn)
+        return psycopg.connect(self.dsn, connect_timeout=5)
 
     def upsert_user(
         self,
@@ -813,7 +813,7 @@ class PostgresAccountStore(AccountStore):
                 """
                 SELECT user_id, kst_date, status
                 FROM public.quota_reservations
-                WHERE kind = %s AND resource_id = %s
+                WHERE kind = %s AND resource_id = %s AND status = 'reserved'
                 FOR UPDATE
                 """,
                 (kind, resource_id),
@@ -891,7 +891,7 @@ class PostgresAccountStore(AccountStore):
         with self._connection() as conn, conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT game_id, skill_level, play_count
+                SELECT game_id, skill_level, play_count, title, bgg_id, original_name, in_catalog
                 FROM public.user_played_games
                 WHERE user_id = %s
                 ORDER BY updated_at DESC
@@ -902,9 +902,12 @@ class PostgresAccountStore(AccountStore):
         return [
             PlayedGameEntry(
                 game_id=str(row[0]),
-                title=str(row[0]),
+                title=str(row[3] or row[0]),
                 skill_level=SkillLevel(str(row[1])),
                 play_count=int(row[2]),
+                bgg_id=int(row[4]) if row[4] is not None else None,
+                original_name=str(row[5]) if row[5] is not None else None,
+                in_catalog=bool(row[6]) if row[6] is not None else True,
             )
             for row in rows
         ]
@@ -919,14 +922,30 @@ class PostgresAccountStore(AccountStore):
             for item in games:
                 cur.execute(
                     """
-                    INSERT INTO public.user_played_games (user_id, game_id, skill_level, play_count)
-                    VALUES (%s, %s, %s, %s)
+                    INSERT INTO public.user_played_games (
+                        user_id, game_id, skill_level, play_count,
+                        title, bgg_id, original_name, in_catalog
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (user_id, game_id) DO UPDATE SET
                         skill_level = EXCLUDED.skill_level,
                         play_count = EXCLUDED.play_count,
+                        title = EXCLUDED.title,
+                        bgg_id = EXCLUDED.bgg_id,
+                        original_name = EXCLUDED.original_name,
+                        in_catalog = EXCLUDED.in_catalog,
                         updated_at = NOW()
                     """,
-                    (user_id, item.game_id, item.skill_level.value, item.play_count),
+                    (
+                        user_id,
+                        item.game_id,
+                        item.skill_level.value,
+                        item.play_count,
+                        item.title,
+                        item.bgg_id,
+                        item.original_name,
+                        item.in_catalog,
+                    ),
                 )
             conn.commit()
         return list(games)

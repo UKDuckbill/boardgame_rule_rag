@@ -1121,3 +1121,51 @@ async def test_p0_4_upload_error_codes_and_no_quota_deduction(tmp_path: Path) ->
             )
             assert r_ko.status_code == 200
             assert r_ko.json()["title_en"] == "월드 오더 한글판"
+
+
+@pytest.mark.asyncio
+async def test_p0_upload_watcher_bounded_retries_and_fail_callback(tmp_path: Path) -> None:
+    import sys
+
+    from app.agent.watcher import LocalUploadProcessor
+
+    data_dir = tmp_path / "data"
+    settings = Settings(
+        app_env="test", data_dir=data_dir, internal_api_token="test-internal-secret"
+    )
+    failing_cmd = f"{sys.executable} -c 'import sys; sys.exit(2)'"
+    processor = LocalUploadProcessor(
+        settings=settings,
+        ingest_subagent_cmd=failing_cmd,
+        max_attempts=2,
+    )
+    fail_calls: list[str] = []
+
+    async def _mock_fail(game_id: str) -> None:
+        fail_calls.append(game_id)
+
+    processor._notify_fail_best_effort = _mock_fail  # type: ignore[method-assign]
+
+    gid = "retry_cap_test"
+    folder = processor.uploads_dir / gid
+    folder.mkdir(parents=True, exist_ok=True)
+    job_path = folder / f"{gid}.job.json"
+    job_path.write_text(
+        json.dumps({"game_id": gid, "status": "awaiting_subagent", "attempts": 0}),
+        encoding="utf-8",
+    )
+
+    assert await processor.process_upload_job(gid) is False
+    job1 = json.loads(job_path.read_text(encoding="utf-8"))
+    assert job1["status"] == "awaiting_subagent"
+    assert job1["attempts"] == 1
+    assert fail_calls == []
+
+    assert await processor.process_upload_job(gid) is False
+    job2 = json.loads(job_path.read_text(encoding="utf-8"))
+    assert job2["status"] == "failed"
+    assert job2["attempts"] == 2
+    assert fail_calls == [gid]
+
+    # Once terminal failed, further invocations exit immediately without looping
+    assert await processor.process_upload_job(gid) is False

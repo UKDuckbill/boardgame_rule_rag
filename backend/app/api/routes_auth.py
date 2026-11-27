@@ -93,6 +93,11 @@ async def _verify_google_id_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Google ID token audience mismatch",
         )
+    if data.get("email") and data.get("email_verified") in {False, "false", "False"}:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google ID token email is not verified",
+        )
     if not data.get("sub"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -154,6 +159,9 @@ async def get_me(
     )
 
 
+_OAUTH_STATE_COOKIE = "bg_oauth_state"
+
+
 @router.post("/auth/dev-login", response_model=MeResponse)
 async def dev_login(
     request: Request,
@@ -161,11 +169,11 @@ async def dev_login(
     body: DevLoginRequest,
     container: ContainerDep,
 ) -> MeResponse:
-    """Local/test-only session impersonation for tier & quota testing (404 in prod)."""
-    if container.settings.app_env == "production":
+    """Local/test-only session impersonation for tier & quota testing (404 outside local/test)."""
+    if container.settings.app_env not in {"local", "test"}:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Not available in production",
+            detail="Not available outside local/test",
         )
     uid_seed = hashlib.sha256(f"{body.email.lower()}:{body.tier}".encode()).hexdigest()[:16]
     user_id = f"usr_{uid_seed}"
@@ -187,7 +195,10 @@ async def dev_login(
 
 
 @router.get("/auth/google/start")
-async def google_oauth_start(container: ContainerDep) -> RedirectResponse:
+async def google_oauth_start(
+    request: Request,
+    container: ContainerDep,
+) -> RedirectResponse:
     """Redirect browser to Google OAuth consent screen."""
     if not container.settings.google_oauth_client_id:
         raise HTTPException(
@@ -205,7 +216,19 @@ async def google_oauth_start(container: ContainerDep) -> RedirectResponse:
             "prompt": "select_account",
         }
     )
-    return RedirectResponse(url=f"https://accounts.google.com/o/oauth2/v2/auth?{query}")
+    redirect = RedirectResponse(url=f"https://accounts.google.com/o/oauth2/v2/auth?{query}")
+    cookie_domain = (container.settings.auth_session_cookie_domain or "").strip() or None
+    redirect.set_cookie(
+        key=_OAUTH_STATE_COOKIE,
+        value=state,
+        max_age=600,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        domain=cookie_domain,
+        path="/",
+    )
+    return redirect
 
 
 @router.get("/auth/google/callback")
@@ -213,8 +236,15 @@ async def google_oauth_callback(
     request: Request,
     code: str,
     container: ContainerDep,
+    state: str | None = None,
 ) -> RedirectResponse:
     """Complete Google OAuth authorization code flow and set session cookie."""
+    expected_state = request.cookies.get(_OAUTH_STATE_COOKIE) or ""
+    if not state or not expected_state or not secrets.compare_digest(expected_state, state):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or missing OAuth state parameter",
+        )
     client_id = container.settings.google_oauth_client_id
     client_secret = container.settings.google_oauth_client_secret
     if not client_id or not client_secret:
@@ -244,6 +274,8 @@ async def google_oauth_callback(
         tier=existing.tier if existing else "member",
     )
     redirect = RedirectResponse(url=container.settings.frontend_base_url)
+    cookie_domain = (container.settings.auth_session_cookie_domain or "").strip() or None
+    redirect.delete_cookie(key=_OAUTH_STATE_COOKIE, domain=cookie_domain, path="/")
     _set_session_cookie(redirect, user, request.url.scheme == "https", container)
     return redirect
 

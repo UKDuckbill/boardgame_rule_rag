@@ -14,6 +14,7 @@ if str(BACKEND_DIR) not in sys.path:
 from app.core.accounts import PostgresAccountStore  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.qa_reset import reset_qa_filesystem  # noqa: E402
+from app.graph.postgres_repo import PostgresGraphRepository  # noqa: E402
 
 
 def run_reset_cli(
@@ -25,10 +26,10 @@ def run_reset_cli(
     clear_expansions: bool = False,
     clear_cache: bool = False,
 ) -> dict[str, object]:
-    """Reset local QA traces across filesystem, Postgres account tables, and running API."""
+    """Reset local QA traces across filesystem, Postgres account/graph tables, and running API."""
     settings = get_settings()
-    if settings.app_env == "production":
-        raise RuntimeError("Refusing to run QA reset when APP_ENV=production")
+    if settings.app_env not in {"local", "test"}:
+        raise RuntimeError("Refusing to run QA reset outside APP_ENV=local|test")
 
     fs_report = reset_qa_filesystem(
         settings,
@@ -45,7 +46,28 @@ def run_reset_cli(
             pg_counts = pg_store.reset_all()
         except Exception as exc:
             pg_counts = {"skipped_or_unavailable": 1}
-            print(f"[reset-qa] Postgres reset skipped ({exc})", file=sys.stderr)
+            print(f"[reset-qa] Postgres account reset skipped ({exc})", file=sys.stderr)
+
+    pg_graph_report: dict[str, object] = {}
+    if clear_uploads:
+        try:
+            pg_repo = PostgresGraphRepository(settings.database_url)
+            purged_db_games: list[str] = []
+            for gid in pg_repo.list_stored_game_ids():
+                if not (settings.recipes_dir / f"{gid}.json").is_file():
+                    pg_repo.delete_game(gid)
+                    purged_db_games.append(gid)
+            if clear_cache:
+                for gid in pg_repo.list_stored_game_ids():
+                    pg_repo.delete_semantic_cache(gid)
+            pruned_orphans = pg_repo.prune_age_orphans()
+            pg_graph_report = {
+                "purged_games": purged_db_games,
+                "pruned_age_orphans": pruned_orphans,
+            }
+        except Exception as exc:
+            pg_graph_report = {"skipped_or_unavailable": str(exc)}
+            print(f"[reset-qa] Postgres graph sweep skipped ({exc})", file=sys.stderr)
 
     live_api_report: dict[str, object] | None = None
     target_url = f"{base_url.rstrip('/')}/api/v1/dev/reset-qa"
@@ -70,6 +92,7 @@ def run_reset_cli(
         "ok": True,
         "filesystem": fs_report,
         "postgres": pg_counts,
+        "postgres_graph": pg_graph_report,
         "live_api": live_api_report,
     }
 

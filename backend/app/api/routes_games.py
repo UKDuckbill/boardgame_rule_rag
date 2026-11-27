@@ -89,6 +89,15 @@ async def get_recipe(
                         "expansion_id": exp_id,
                     },
                 )
+            if patch.status == "pending":
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "code": "expansion_pending",
+                        "game_id": game_id,
+                        "expansion_id": exp_id,
+                    },
+                )
             selected_patches.append(patch)
         if base_ontology is None:
             base_ontology = _load_base_ontology(container, game_id)

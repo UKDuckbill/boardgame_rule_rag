@@ -13,7 +13,7 @@ from app.graph.base import (
     RetrievedContext,
 )
 from app.graph.embeddings import EmbeddingProvider, LocalFeatureEmbedder, format_pgvector
-from app.schemas.graph import EdgeType, GameOntologyBundle, GraphNode, NodeType
+from app.schemas.graph import EdgeType, GameOntologyBundle, GraphEdge, GraphNode, NodeType
 from app.schemas.qa import AnswerPayload, PlayedGameEntry, QueryPayload, SkillLevel
 
 _TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]+")
@@ -35,6 +35,35 @@ def _cypher_escape(value: str) -> str:
 
 def _tokenize(text: str) -> set[str]:
     return {tok.lower() for tok in _TOKEN_RE.findall(text) if len(tok) >= 2}
+
+
+def _decode_agtype_str(raw: Any) -> str | None:
+    """Decode Apache AGE agtype scalar safely (handling JSON-escaped quotes)."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text or text == "null":
+        return None
+    if text.startswith('"') and text.endswith('"'):
+        try:
+            decoded = json.loads(text)
+            return str(decoded) if decoded is not None else None
+        except json.JSONDecodeError:
+            return text[1:-1]
+    return text
+
+
+def _decode_edge_player_counts(raw: Any) -> list[int] | None:
+    text = _decode_agtype_str(raw)
+    if not text:
+        return None
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, list) and parsed:
+            return [int(x) for x in parsed]
+    except (ValueError, TypeError):
+        return None
+    return None
 
 
 class PostgresGraphRepository(GraphRepository):
@@ -169,22 +198,27 @@ class PostgresGraphRepository(GraphRepository):
             )
             upserted += 1
 
+        edge_endpoints = list(
+            dict.fromkeys([e.source_id for e in bundle.edges] + [e.target_id for e in bundle.edges])
+        )
+        valid_endpoints: set[str] = set()
+        if edge_endpoints:
+            cur.execute(
+                "SELECT node_id FROM public.ontology_nodes WHERE node_id = ANY(%s);",
+                (edge_endpoints,),
+            )
+            valid_endpoints = {str(row[0]) for row in cur.fetchall()}
+
         for edge in bundle.edges:
+            if edge.source_id not in valid_endpoints or edge.target_id not in valid_endpoints:
+                continue
             src = _cypher_escape(edge.source_id)
             dst = _cypher_escape(edge.target_id)
             rel = edge.edge_type.value
             sim = float(edge.similarity if edge.similarity is not None else 0.0)
             delta = _cypher_escape(edge.delta_note or "")
             delta_en = _cypher_escape(edge.delta_note_en or "")
-            self._exec_cypher(
-                cur,
-                f"""
-                MERGE (a:OntologyNode {{node_id: '{src}'}})
-                MERGE (b:OntologyNode {{node_id: '{dst}'}})
-                RETURN a, b
-                """,
-                "a agtype, b agtype",
-            )
+            pcounts = _cypher_escape(json.dumps(edge.player_counts)) if edge.player_counts else ""
             self._exec_cypher(
                 cur,
                 f"""
@@ -202,7 +236,8 @@ class PostgresGraphRepository(GraphRepository):
                 CREATE (a)-[r:{rel} {{
                     similarity: {sim},
                     delta_note: '{delta}',
-                    delta_note_en: '{delta_en}'
+                    delta_note_en: '{delta_en}',
+                    player_counts: '{pcounts}'
                 }}]->(b)
                 RETURN r
                 """,
@@ -216,15 +251,25 @@ class PostgresGraphRepository(GraphRepository):
 
     def sync_bundle(self, bundle: GameOntologyBundle) -> dict[str, int]:
         """Diff-sync a game's ontology bundle: prune orphans, upsert changed, clear stale cache."""
+        is_canonical = bundle.game_id in {"__canonical__", ""}
         with self._connection() as conn, conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT node_id, metadata->>'_content_hash'
-                FROM public.ontology_nodes
-                WHERE game_id = %s;
-                """,
-                (bundle.game_id,),
-            )
+            if is_canonical:
+                cur.execute(
+                    """
+                    SELECT node_id, metadata->>'_content_hash'
+                    FROM public.ontology_nodes
+                    WHERE game_id IS NULL;
+                    """
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT node_id, metadata->>'_content_hash'
+                    FROM public.ontology_nodes
+                    WHERE game_id = %s;
+                    """,
+                    (bundle.game_id,),
+                )
             existing_hashes = {str(row[0]): str(row[1]) if row[1] else "" for row in cur.fetchall()}
             incoming_ids = {node.node_id for node in bundle.nodes}
             orphan_ids = sorted(set(existing_hashes) - incoming_ids)
@@ -242,7 +287,7 @@ class PostgresGraphRepository(GraphRepository):
                     (orphan_ids,),
                 )
 
-            escaped_gid = _cypher_escape(bundle.game_id)
+            escaped_gid = "" if is_canonical else _cypher_escape(bundle.game_id)
             self._exec_cypher(
                 cur,
                 f"""
@@ -255,7 +300,7 @@ class PostgresGraphRepository(GraphRepository):
             upserted, skipped = self._upsert_bundle_nodes_and_edges(
                 cur, bundle, existing_hashes=existing_hashes
             )
-            if upserted > 0 or orphan_ids:
+            if (upserted > 0 or orphan_ids) and not is_canonical:
                 cur.execute(
                     "DELETE FROM public.semantic_cache WHERE game_id = %s;",
                     (bundle.game_id,),
@@ -267,6 +312,99 @@ class PostgresGraphRepository(GraphRepository):
                 "deleted_nodes": len(orphan_ids),
                 "upserted_edges": len(bundle.edges),
             }
+
+    def export_game_bundle(self, game_id: str) -> GameOntologyBundle:
+        """Export nodes and outgoing edges belonging to `game_id` from Postgres + AGE."""
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT node_id, node_type, game_id, title, description,
+                       canonical_mechanic_id, player_counts, page_number, source_url, metadata
+                FROM public.ontology_nodes
+                WHERE game_id = %s
+                ORDER BY node_id;
+                """,
+                (game_id,),
+            )
+            nodes = [self._row_to_node(row) for row in cur.fetchall()]
+            escaped_gid = _cypher_escape(game_id)
+            edge_rows = self._exec_cypher(
+                cur,
+                f"""
+                MATCH (a:OntologyNode {{game_id: '{escaped_gid}'}})-[r]->(b:OntologyNode)
+                RETURN a.node_id, b.node_id, type(r), r.similarity,
+                       r.delta_note, r.delta_note_en, r.player_counts
+                """,
+                "src agtype, dst agtype, rel agtype, sim agtype, "
+                "delta_note agtype, delta_note_en agtype, player_counts agtype",
+            )
+        edges: list[GraphEdge] = []
+        for row in edge_rows:
+            src_id = _decode_agtype_str(row[0])
+            dst_id = _decode_agtype_str(row[1])
+            rel_name = _decode_agtype_str(row[2])
+            if not src_id or not dst_id or not rel_name:
+                continue
+            try:
+                edge_type = EdgeType(rel_name)
+            except ValueError:
+                continue
+            sim_val: float | None = None
+            if row[3] is not None:
+                try:
+                    parsed_sim = float(str(row[3]))
+                    if parsed_sim > 0.0 or edge_type == EdgeType.SIMILAR_TO:
+                        sim_val = parsed_sim
+                except (ValueError, TypeError):
+                    sim_val = None
+            edges.append(
+                GraphEdge(
+                    source_id=src_id,
+                    target_id=dst_id,
+                    edge_type=edge_type,
+                    similarity=sim_val,
+                    delta_note=_decode_agtype_str(row[4]),
+                    delta_note_en=_decode_agtype_str(row[5]),
+                    player_counts=_decode_edge_player_counts(row[6]),
+                )
+            )
+        return GameOntologyBundle(game_id=game_id, nodes=nodes, edges=edges)
+
+    def prune_age_orphans(self) -> int:
+        """Delete Apache AGE vertices whose node_id does not exist in `public.ontology_nodes`."""
+        with self._connection() as conn, conn.cursor() as cur:
+            age_rows = self._exec_cypher(
+                cur,
+                "MATCH (n:OntologyNode) RETURN n.node_id",
+                "node_id agtype",
+            )
+            age_ids = {nid for r in age_rows if (nid := _decode_agtype_str(r[0]))}
+            if not age_ids:
+                return 0
+            cur.execute("SELECT node_id FROM public.ontology_nodes;")
+            sql_ids = {str(r[0]) for r in cur.fetchall()}
+            orphans = sorted(age_ids - sql_ids)
+            for oid in orphans:
+                escaped = _cypher_escape(oid)
+                self._exec_cypher(
+                    cur,
+                    f"MATCH (n:OntologyNode {{node_id: '{escaped}'}}) DETACH DELETE n",
+                    "n agtype",
+                )
+            return len(orphans)
+
+    def list_stored_game_ids(self) -> list[str]:
+        """Return distinct non-null game_ids stored in `public.ontology_nodes`."""
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT DISTINCT game_id
+                FROM public.ontology_nodes
+                WHERE game_id IS NOT NULL
+                ORDER BY game_id;
+                """
+            )
+            return [str(r[0]) for r in cur.fetchall() if r[0]]
 
     def delete_game(self, game_id: str) -> dict[str, int]:
         """Delete all ontology rows, AGE graph vertices/edges, and caches for `game_id`."""
@@ -372,13 +510,18 @@ class PostgresGraphRepository(GraphRepository):
                         rows = self._exec_cypher(
                             cur,
                             f"""
-                            MATCH (src:OntologyNode)-[:{edge_type}]->
+                            MATCH (src:OntologyNode)-[r:{edge_type}]->
                                   (t:OntologyNode {{node_id: '{esc_id}'}})
-                            RETURN src.node_id
+                            RETURN src.node_id, r.player_counts
                             """,
-                            "node_id agtype",
+                            "node_id agtype, player_counts agtype",
                         )
-                        neighbor_ids = [str(r[0]).strip('"') for r in rows]
+                        neighbor_ids = []
+                        for r in rows:
+                            src_id = _decode_agtype_str(r[0])
+                            edge_pcs = _decode_edge_player_counts(r[1])
+                            if src_id and (edge_pcs is None or player_count in edge_pcs):
+                                neighbor_ids.append(src_id)
                         if neighbor_ids:
                             cur.execute(
                                 """
@@ -402,7 +545,7 @@ class PostgresGraphRepository(GraphRepository):
                         """,
                         "node_id agtype",
                     )
-                    dep_ids = [str(r[0]).strip('"') for r in dep_rows]
+                    dep_ids = [nid_d for r in dep_rows if (nid_d := _decode_agtype_str(r[0]))]
                     if dep_ids:
                         cur.execute(
                             """
@@ -437,7 +580,13 @@ class PostgresGraphRepository(GraphRepository):
             for row in cur.fetchall():
                 node = self._row_to_node(row[:10])
                 vec_sim = float(row[10] or 0.0)
-                overlap = len(q_tokens & _tokenize(f"{node.title} {node.description}"))
+                overlap = len(
+                    q_tokens
+                    & _tokenize(
+                        f"{node.title} {node.description} "
+                        f"{node.title_en or ''} {node.description_en or ''}"
+                    )
+                )
                 if overlap > 0 or vec_sim >= 0.25:
                     scored.append((overlap * 0.4 + vec_sim, node))
             scored.sort(key=lambda x: x[0], reverse=True)
@@ -466,7 +615,7 @@ class PostgresGraphRepository(GraphRepository):
                     """,
                     "node_id agtype",
                 )
-                chunk_ids = [str(r[0]).strip('"') for r in chunk_rows]
+                chunk_ids = [cid for r in chunk_rows if (cid := _decode_agtype_str(r[0]))]
                 if chunk_ids:
                     cur.execute(
                         """
@@ -571,11 +720,11 @@ class PostgresGraphRepository(GraphRepository):
                     continue
                 if sim < similarity_threshold:
                     continue
-                target_id = str(target_raw).strip('"')
-                delta = (str(delta_raw).strip('"') if delta_raw is not None else None) or None
-                delta_en = (
-                    str(delta_en_raw).strip('"') if delta_en_raw is not None else None
-                ) or None
+                target_id = _decode_agtype_str(target_raw)
+                if not target_id:
+                    continue
+                delta = _decode_agtype_str(delta_raw)
+                delta_en = _decode_agtype_str(delta_en_raw)
                 matched_edges.append((nid, target_id, sim, delta, delta_en))
 
         if not matched_edges:
@@ -639,21 +788,33 @@ class PostgresGraphRepository(GraphRepository):
         answer: AnswerPayload,
         question_norm: str,
         numeric_tokens: list[str],
+        *,
+        slide_id: str | None = None,
+        resolved_question: str | None = None,
+        cache_source: str = "exact",
     ) -> None:
         emb_vec = format_pgvector(self.embedder.embed(question_norm))
         payload_doc = {
             **answer.model_dump(mode="json"),
             "_cached_query": query.model_dump(mode="json"),
         }
+        effective_slide = slide_id or query.slide_id
+        effective_resolved = (
+            resolved_question
+            if resolved_question is not None
+            else answer.structured.resolved_question
+        )
+        effective_source = cache_source or answer.cache_source or "exact"
         with self._connection() as conn, conn.cursor() as cur:
             cur.execute(
                 """
                 INSERT INTO public.semantic_cache (
                     cache_id, game_id, edition, expansion_ids, player_count,
                     density_mode, locale, linked_node_ids,
-                    question_norm, numeric_tokens, answer_json, embedding
+                    question_norm, numeric_tokens, answer_json, embedding,
+                    slide_id, resolved_question, cache_source
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::vector, %s, %s, %s)
                 ON CONFLICT (cache_id) DO UPDATE SET
                     edition = EXCLUDED.edition,
                     expansion_ids = EXCLUDED.expansion_ids,
@@ -662,12 +823,15 @@ class PostgresGraphRepository(GraphRepository):
                     linked_node_ids = EXCLUDED.linked_node_ids,
                     numeric_tokens = EXCLUDED.numeric_tokens,
                     answer_json = EXCLUDED.answer_json,
-                    embedding = EXCLUDED.embedding;
+                    embedding = EXCLUDED.embedding,
+                    slide_id = EXCLUDED.slide_id,
+                    resolved_question = EXCLUDED.resolved_question,
+                    cache_source = EXCLUDED.cache_source;
                 """,
                 (
                     cache_id,
                     query.game_id,
-                    query.edition,
+                    query.edition or "base",
                     sorted({exp for exp in query.expansion_ids if exp}),
                     query.player_count,
                     str(query.density_mode.value),
@@ -677,6 +841,9 @@ class PostgresGraphRepository(GraphRepository):
                     numeric_tokens,
                     json.dumps(payload_doc, ensure_ascii=False),
                     emb_vec,
+                    effective_slide,
+                    effective_resolved,
+                    effective_source,
                 ),
             )
 
@@ -689,7 +856,8 @@ class PostgresGraphRepository(GraphRepository):
                 """
                 SELECT cache_id, game_id, player_count, linked_node_ids,
                        question_norm, answer_json, edition, expansion_ids,
-                       density_mode, locale
+                       density_mode, locale, hit_count, slide_id,
+                       resolved_question, cache_source
                 FROM public.semantic_cache
                 WHERE cache_id = %s
                 LIMIT 1;
@@ -699,20 +867,30 @@ class PostgresGraphRepository(GraphRepository):
             row = cur.fetchone()
         if not row:
             return None
-        return self._decode_semantic_cache_row(row)
+        decoded = self._decode_semantic_cache_row(row)
+        return (decoded[0], decoded[1]) if decoded is not None else None
 
     @staticmethod
     def _decode_semantic_cache_row(
         row: tuple[Any, ...],
-    ) -> tuple[QueryPayload, AnswerPayload] | None:
+    ) -> tuple[QueryPayload, AnswerPayload, int, str] | None:
         raw_doc = row[5] if isinstance(row[5], dict) else json.loads(row[5])
         if not isinstance(raw_doc, dict):
             return None
         cached_query_raw = raw_doc.get("_cached_query")
         clean_ans_doc = {k: v for k, v in raw_doc.items() if k != "_cached_query"}
         answer = AnswerPayload.model_validate(clean_ans_doc)
+        slide_id_col = str(row[11]) if len(row) > 11 and row[11] else "db_cached"
+        cache_source_col = (
+            str(row[13])
+            if len(row) > 13 and row[13]
+            else (answer.cache_source or "exact")
+        )
+        hit_count_col = int(row[10] or 0) if len(row) > 10 and row[10] is not None else 0
         if isinstance(cached_query_raw, dict):
             query = QueryPayload.model_validate(cached_query_raw)
+            if len(row) > 11 and row[11] and query.slide_id == "db_cached":
+                query = query.model_copy(update={"slide_id": slide_id_col})
         else:
             query = QueryPayload(
                 query_id=answer.query_id,
@@ -721,24 +899,27 @@ class PostgresGraphRepository(GraphRepository):
                 edition=str(row[6] or "base") if len(row) > 6 else answer.edition,
                 expansion_ids=list(row[7] or []) if len(row) > 7 else answer.expansion_ids,
                 player_count=row[2],
-                slide_id="db_cached",
+                slide_id=slide_id_col,
                 linked_node_ids=list(row[3] or []),
                 density_mode=str(row[8] or "dense") if len(row) > 8 else "dense",  # type: ignore[arg-type]
                 locale=str(row[9] or "ko") if len(row) > 9 else answer.ai_disclosure.locale,  # type: ignore[arg-type]
                 question=str(row[4]),
             )
-        return query, answer
+        if answer.cache_source is None:
+            answer = answer.model_copy(update={"cache_source": cache_source_col})
+        return query, answer, hit_count_col, cache_source_col
 
-    def load_semantic_cache_records(
+    def load_semantic_cache_entries(
         self,
         limit: int = 1000,
-    ) -> list[tuple[QueryPayload, AnswerPayload]]:
+    ) -> list[tuple[QueryPayload, AnswerPayload, int, str]]:
         with self._connection() as conn, conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT cache_id, game_id, player_count, linked_node_ids,
                        question_norm, answer_json, edition, expansion_ids,
-                       density_mode, locale
+                       density_mode, locale, hit_count, slide_id,
+                       resolved_question, cache_source
                 FROM public.semantic_cache
                 ORDER BY hit_count DESC, created_at DESC
                 LIMIT %s;
@@ -747,12 +928,43 @@ class PostgresGraphRepository(GraphRepository):
             )
             rows = cur.fetchall()
 
-        records: list[tuple[QueryPayload, AnswerPayload]] = []
+        records: list[tuple[QueryPayload, AnswerPayload, int, str]] = []
         for row in rows:
             decoded = self._decode_semantic_cache_row(row)
             if decoded is not None:
                 records.append(decoded)
         return records
+
+    def load_semantic_cache_records(
+        self,
+        limit: int = 1000,
+    ) -> list[tuple[QueryPayload, AnswerPayload]]:
+        return [(q, a) for q, a, _, _ in self.load_semantic_cache_entries(limit=limit)]
+
+    def delete_semantic_cache(self, game_id: str, expansion_id: str | None = None) -> int:
+        with self._connection() as conn, conn.cursor() as cur:
+            if expansion_id is None:
+                cur.execute(
+                    "DELETE FROM public.semantic_cache WHERE game_id = %s;",
+                    (game_id,),
+                )
+            else:
+                cur.execute(
+                    """
+                    DELETE FROM public.semantic_cache
+                    WHERE game_id = %s AND %s = ANY(expansion_ids);
+                    """,
+                    (game_id, expansion_id),
+                )
+            return max(0, int(cur.rowcount or 0))
+
+    def delete_semantic_cache_by_cache_id(self, cache_id: str) -> int:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM public.semantic_cache WHERE cache_id = %s;",
+                (cache_id,),
+            )
+            return max(0, int(cur.rowcount or 0))
 
     def increment_semantic_cache_hit(self, cache_id: str) -> None:
         with self._connection() as conn, conn.cursor() as cur:

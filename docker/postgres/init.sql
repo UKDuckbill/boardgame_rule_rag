@@ -38,11 +38,16 @@ CREATE TABLE IF NOT EXISTS public.semantic_cache (
     answer_json JSONB NOT NULL,
     embedding vector(1536),
     hit_count INTEGER NOT NULL DEFAULT 1,
+    slide_id TEXT,
+    resolved_question TEXT,
+    cache_source TEXT NOT NULL DEFAULT 'exact',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_semantic_cache_lookup
+CREATE INDEX IF NOT EXISTS idx_semantic_cache_scope
     ON public.semantic_cache (game_id, edition, player_count, density_mode, locale);
+CREATE INDEX IF NOT EXISTS idx_semantic_cache_slide
+    ON public.semantic_cache (game_id, slide_id);
 CREATE INDEX IF NOT EXISTS idx_semantic_cache_embedding_hnsw
     ON public.semantic_cache USING hnsw (embedding vector_cosine_ops);
 
@@ -73,6 +78,7 @@ CREATE TABLE IF NOT EXISTS public.daily_quotas (
     kst_date DATE NOT NULL,
     qa_used INTEGER NOT NULL DEFAULT 0,
     upload_used INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, kst_date)
 );
 
@@ -89,6 +95,9 @@ CREATE TABLE IF NOT EXISTS public.quota_reservations (
 
 CREATE INDEX IF NOT EXISTS idx_quota_reservations_resource
     ON public.quota_reservations (kind, resource_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_quota_reservations_active_unique
+    ON public.quota_reservations (kind, resource_id)
+    WHERE status = 'reserved';
 CREATE INDEX IF NOT EXISTS idx_quota_reservations_user_date_status
     ON public.quota_reservations (user_id, kst_date, status);
 
@@ -97,6 +106,10 @@ CREATE TABLE IF NOT EXISTS public.user_played_games (
     game_id TEXT NOT NULL,
     skill_level TEXT NOT NULL,
     play_count INTEGER NOT NULL DEFAULT 1,
+    title TEXT,
+    bgg_id INTEGER,
+    original_name TEXT,
+    in_catalog BOOLEAN NOT NULL DEFAULT TRUE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, game_id)
 );

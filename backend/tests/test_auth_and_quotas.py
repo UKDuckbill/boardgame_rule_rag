@@ -635,3 +635,42 @@ async def test_dev_reset_qa_clears_accounts_uploads_queues_and_fails_closed_non_
     ) as client:
         denied = await client.post("/api/v1/dev/reset-qa")
         assert denied.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_p0_security_fail_closed_oauth_state_and_cross_site_csrf(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="AUTH_SESSION_SECRET"):
+        Settings(
+            app_env="staging",
+            internal_api_token="strong-staging-internal-token-12345",
+        )
+
+    staging = Settings(
+        app_env="staging",
+        data_dir=tmp_path / "staging_sec",
+        internal_api_token="strong-staging-internal-token-12345",
+        auth_session_secret="strong-staging-session-secret-12345",
+        google_oauth_client_id="client-id",
+        google_oauth_client_secret="client-secret",
+        auth_session_cookie_samesite="none",
+        cors_origins=["https://app.example.com"],
+    )
+    app = create_app(settings=staging)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://api.example.com"
+    ) as client:
+        dev_denied = await client.post(
+            "/api/v1/auth/dev-login",
+            json={"email": "admin@example.com", "display_name": "Admin", "tier": "supporter_2"},
+        )
+        assert dev_denied.status_code == 404
+
+        cb_missing = await client.get("/api/v1/auth/google/callback?code=abc")
+        assert cb_missing.status_code == 400
+
+        client.cookies.set(staging.auth_session_cookie_name, "dummy")
+        csrf_denied = await client.put(
+            "/api/v1/me/played-games",
+            json={"games": []},
+        )
+        assert csrf_denied.status_code == 403

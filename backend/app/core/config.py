@@ -103,12 +103,12 @@ class Settings(BaseSettings):
             raise ValueError(
                 "INTERNAL_API_TOKEN must be set to a non-default secret when APP_ENV != 'local'"
             )
-        if self.app_env == "production" and (
+        if self.app_env not in {"local", "test"} and (
             not self.auth_session_secret.strip()
             or self.auth_session_secret == DEFAULT_LOCAL_AUTH_SECRET
         ):
             raise ValueError(
-                "AUTH_SESSION_SECRET must be set to a non-default secret in production"
+                "AUTH_SESSION_SECRET must be set to a non-default secret outside local/test"
             )
         return self
 

@@ -162,7 +162,7 @@ class LocalQaProcessor:
                     raise RuntimeError(f"Subagent command failed (exit={returncode}): {argv[0]}")
                 return await asyncio.to_thread(self.queue.get_outbox_answer, query.query_id)
 
-            cached_answer = self.semantic_cache.lookup(query)
+            cached_answer = await asyncio.to_thread(self.semantic_cache.lookup, query)
             if cached_answer is not None:
                 logger.info("Semantic cache hit for query %s", query.query_id)
                 await asyncio.to_thread(self.queue.complete_query, cached_answer)
@@ -178,19 +178,19 @@ class LocalQaProcessor:
                     judge=self.judge,
                 )
             else:
-                draft = self.synthesizer.synthesize(query, context)
+                draft = await asyncio.to_thread(self.synthesizer.synthesize, query, context)
                 validated = self.judge.validate(draft, context)
 
             # Cache verified answers (including resolved follow-ups with concrete context)
             if self.allow_realtime_cache_put and validated.judge_passed:
                 resolved_q = (validated.structured.resolved_question or "").strip()
                 if not validated.structured.used_history:
-                    self.semantic_cache.put(query, validated)
+                    await asyncio.to_thread(self.semantic_cache.put, query, validated)
                 elif resolved_q:
                     canonical_q = query.model_copy(
                         update={"question": resolved_q, "recent_history": []}
                     )
-                    self.semantic_cache.put(canonical_q, validated)
+                    await asyncio.to_thread(self.semantic_cache.put, canonical_q, validated)
 
             client_answer = sanitize_answer_for_client(validated)
             await asyncio.to_thread(self.queue.complete_query, client_answer)
@@ -330,15 +330,18 @@ class LocalUploadProcessor:
         settings: Settings,
         base_url: str = "http://127.0.0.1:8000",
         ingest_subagent_cmd: str | None = None,
+        max_attempts: int = 2,
     ) -> None:
         self.settings = settings
         self.base_url = base_url.rstrip("/")
         self.ingest_subagent_cmd = (
             ingest_subagent_cmd if ingest_subagent_cmd is not None else settings.ingest_subagent_cmd
         )
+        self.max_attempts = max(1, max_attempts)
         self.uploads_dir = settings.queue_dir / "uploads"
         self.uploads_dir.mkdir(parents=True, exist_ok=True)
         self._in_flight: set[str] = set()
+        self._upload_sem = asyncio.Semaphore(1)
 
     def list_pending_upload_ids(self) -> list[str]:
         """Return awaiting game_ids ordered by priority DESC then FIFO created_at ASC."""
@@ -390,71 +393,98 @@ class LocalUploadProcessor:
 
         self._in_flight.add(safe_id)
         try:
-            job_data["status"] = "calibrating"
-            await asyncio.to_thread(
-                atomic_write_json,
-                job_path,
-                json.dumps(job_data, ensure_ascii=False, indent=2),
-            )
-            progress_path = folder / f"{safe_id}.progress.json"
-            if not progress_path.is_file():
-                now_ts = time.time()
-                await asyncio.to_thread(
-                    atomic_write_json,
-                    progress_path,
-                    json.dumps(
-                        {
-                            "stage": "running_subagent",
-                            "message_ko": "서브에이전트 프로세스 시작 중...",
-                            "message_en": "Starting subagent calibration process...",
-                            "started_at": now_ts,
-                            "updated_at": now_ts,
-                            "last_events": ["[watcher] Dispatched calibration worker"],
-                        },
-                        ensure_ascii=False,
-                        indent=2,
-                    ),
-                )
-            argv = [
-                part.format(
-                    game_id=safe_id,
-                    folder=str(folder),
-                    pdf_path=str(folder / f"{safe_id}.pdf"),
-                    job_path=str(job_path),
-                    ontology_path=str(folder / f"{safe_id}.stage3_ontology.json"),
-                    recipe_raw_path=str(folder / f"{safe_id}.stage4_recipe_raw.json"),
-                )
-                for part in shlex.split(self.ingest_subagent_cmd)
-            ]
-            logger.info("Invoking ingest subagent for upload %s: %s", safe_id, argv[0])
-            proc = await asyncio.create_subprocess_exec(*argv)
-            returncode = await proc.wait()
+            async with self._upload_sem:
+                attempts = int(job_data.get("attempts") or 0) + 1
+                if attempts > self.max_attempts:
+                    job_data["status"] = "failed"
+                    job_data["last_error"] = job_data.get("last_error") or "max_attempts_exceeded"
+                    await asyncio.to_thread(
+                        atomic_write_json,
+                        job_path,
+                        json.dumps(job_data, ensure_ascii=False, indent=2),
+                    )
+                    await self._notify_fail_best_effort(safe_id)
+                    return False
 
-            refreshed = json.loads(await asyncio.to_thread(job_path.read_text, "utf-8"))
-            if returncode != 0 or refreshed.get("status") != "calibrated":
-                refreshed["status"] = "awaiting_subagent"
-                refreshed["last_error"] = f"ingest_subagent_exit:{returncode}"
+                job_data["status"] = "calibrating"
+                job_data["attempts"] = attempts
                 await asyncio.to_thread(
                     atomic_write_json,
                     job_path,
-                    json.dumps(refreshed, ensure_ascii=False, indent=2),
+                    json.dumps(job_data, ensure_ascii=False, indent=2),
                 )
-                logger.warning(
-                    "Ingest subagent did not calibrate %s cleanly (exit=%d)", safe_id, returncode
-                )
-                return False
+                progress_path = folder / f"{safe_id}.progress.json"
+                if not progress_path.is_file():
+                    now_ts = time.time()
+                    await asyncio.to_thread(
+                        atomic_write_json,
+                        progress_path,
+                        json.dumps(
+                            {
+                                "stage": "running_subagent",
+                                "message_ko": "서브에이전트 프로세스 시작 중...",
+                                "message_en": "Starting subagent calibration process...",
+                                "started_at": now_ts,
+                                "updated_at": now_ts,
+                                "last_events": ["[watcher] Dispatched calibration worker"],
+                            },
+                            ensure_ascii=False,
+                            indent=2,
+                        ),
+                    )
+                argv = [
+                    part.format(
+                        game_id=safe_id,
+                        folder=str(folder),
+                        pdf_path=str(folder / f"{safe_id}.pdf"),
+                        job_path=str(job_path),
+                        ontology_path=str(folder / f"{safe_id}.stage3_ontology.json"),
+                        recipe_raw_path=str(folder / f"{safe_id}.stage4_recipe_raw.json"),
+                    )
+                    for part in shlex.split(self.ingest_subagent_cmd)
+                ]
+                logger.info("Invoking ingest subagent for upload %s: %s", safe_id, argv[0])
+                proc = await asyncio.create_subprocess_exec(*argv)
+                returncode = await proc.wait()
 
-            await self._notify_complete_best_effort(safe_id)
-            return True
+                refreshed = json.loads(await asyncio.to_thread(job_path.read_text, "utf-8"))
+                if returncode != 0 or refreshed.get("status") != "calibrated":
+                    terminal = attempts >= self.max_attempts
+                    refreshed["status"] = "failed" if terminal else "awaiting_subagent"
+                    refreshed["attempts"] = attempts
+                    refreshed["last_error"] = f"ingest_subagent_exit:{returncode}"
+                    await asyncio.to_thread(
+                        atomic_write_json,
+                        job_path,
+                        json.dumps(refreshed, ensure_ascii=False, indent=2),
+                    )
+                    logger.warning(
+                        "Ingest subagent did not calibrate %s cleanly (exit=%d, attempt=%d/%d)",
+                        safe_id,
+                        returncode,
+                        attempts,
+                        self.max_attempts,
+                    )
+                    if terminal:
+                        await self._notify_fail_best_effort(safe_id)
+                    return False
+
+                await self._notify_complete_best_effort(safe_id)
+                return True
         except Exception as exc:
             logger.exception("Upload calibration failed for %s", safe_id)
-            job_data["status"] = "awaiting_subagent"
+            attempts = int(job_data.get("attempts") or 0)
+            terminal = attempts >= self.max_attempts
+            job_data["status"] = "failed" if terminal else "awaiting_subagent"
+            job_data["attempts"] = attempts
             job_data["last_error"] = f"{type(exc).__name__}: {exc}"
             await asyncio.to_thread(
                 atomic_write_json,
                 job_path,
                 json.dumps(job_data, ensure_ascii=False, indent=2),
             )
+            if terminal:
+                await self._notify_fail_best_effort(safe_id)
             return False
         finally:
             self._in_flight.discard(safe_id)
@@ -468,6 +498,16 @@ class LocalUploadProcessor:
                 resp.raise_for_status()
         except httpx.HTTPError as exc:
             logger.warning("Internal upload completion notify failed for %s: %s", game_id, exc)
+
+    async def _notify_fail_best_effort(self, game_id: str) -> None:
+        url = f"{self.base_url}/api/v1/internal/rulebooks/{game_id}/fail"
+        headers = {"X-Internal-Token": self.settings.internal_api_token}
+        try:
+            async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
+                resp = await client.post(url, headers=headers)
+                resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            logger.warning("Internal upload fail notify failed for %s: %s", game_id, exc)
 
     async def drain_existing_uploads(self) -> int:
         completed = 0

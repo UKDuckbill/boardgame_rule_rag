@@ -42,8 +42,8 @@ def reset_qa_filesystem(
     clear_promoted_cache: bool = False,
 ) -> dict[str, Any]:
     """Remove local QA/test artifacts without altering curated recipes, ontology, or raw PDFs."""
-    if settings.app_env == "production":
-        raise RuntimeError("QA reset is forbidden when APP_ENV=production")
+    if settings.app_env not in {"local", "test"}:
+        raise RuntimeError("QA reset is forbidden outside APP_ENV=local|test")
 
     queue_dir = settings.queue_dir
     removed_upload_ids: list[str] = []
@@ -106,13 +106,18 @@ def reset_qa_container_state(
     clear_cache: bool = False,
 ) -> dict[str, Any]:
     """Reset both on-disk QA traces and live AppContainer runtime state in local/test mode."""
-    if container.settings.app_env == "production":
-        raise RuntimeError("QA reset is forbidden when APP_ENV=production")
+    if container.settings.app_env not in {"local", "test"}:
+        raise RuntimeError("QA reset is forbidden outside APP_ENV=local|test")
 
     non_curated_ids = [
         recipe.game_id
         for recipe in container.recipes.list_recipes()
         if not container.recipes.is_curated_file(recipe.game_id)
+    ]
+    stored_non_curated = [
+        gid
+        for gid in container.graph_repo.list_stored_game_ids()
+        if not container.recipes.is_curated_file(gid)
     ]
     fs_report = reset_qa_filesystem(
         container.settings,
@@ -121,11 +126,14 @@ def reset_qa_container_state(
         clear_expansions=clear_expansions,
         clear_promoted_cache=clear_cache,
     )
-    purge_ids = sorted(set(non_curated_ids) | set(fs_report["removed_upload_ids"]))
+    purge_ids = sorted(
+        set(non_curated_ids) | set(stored_non_curated) | set(fs_report["removed_upload_ids"])
+    )
     deleted_graph_nodes = 0
     for gid in purge_ids:
         stats = container.graph_repo.delete_game(gid)
         deleted_graph_nodes += int(stats.get("deleted_nodes", 0))
+    pruned_orphans = container.graph_repo.prune_age_orphans()
 
     curated_count = container.recipes.reload()
     account_counts = (
@@ -135,12 +143,15 @@ def reset_qa_container_state(
 
     if clear_cache and container.semantic_cache is not None:
         container.semantic_cache._entries.clear()  # noqa: SLF001
+        for gid in container.graph_repo.list_stored_game_ids():
+            container.graph_repo.delete_semantic_cache(gid)
 
     return {
         "reset": True,
         "curated_recipes_loaded": curated_count,
         "purged_upload_games": purge_ids,
         "deleted_graph_nodes": deleted_graph_nodes,
+        "pruned_age_orphans": pruned_orphans,
         "cleared_stream_entries": cleared_stream,
         "filesystem": fs_report,
         "accounts": account_counts,

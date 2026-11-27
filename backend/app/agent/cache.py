@@ -101,7 +101,7 @@ def make_cache_id(query: QueryPayload, question_norm: str) -> str:
     """Build deterministic user-agnostic key across edition, expansions, and locale."""
     linked = ",".join(sorted(query.linked_node_ids))
     expansions = ",".join(sorted({exp for exp in query.expansion_ids if exp}))
-    edition = (query.edition or "default").strip() or "default"
+    edition = (query.edition or "base").strip() or "base"
     raw = (
         f"{query.game_id}|{edition}|{expansions}|{query.player_count}|"
         f"{DensityMode(query.density_mode).value}|{query.locale}|{linked}|{question_norm}"
@@ -213,19 +213,34 @@ class TwoStageSemanticCache:
         if self.graph_repo is None:
             return 0
         try:
-            records = self.graph_repo.load_semantic_cache_records(limit=self.max_entries)
+            records = self.graph_repo.load_semantic_cache_entries(limit=self.max_entries)
         except Exception as exc:
             self.lookup_errors += 1
             self.last_error = f"load_semantic_cache_records: {type(exc).__name__}: {exc}"
             logger.error("Failed to load semantic cache records from repository: %s", exc)
             return 0
         loaded = 0
-        for query, answer in records:
-            if self._put_memory(query, answer) is not None:
+        for query, answer, hit_count, cache_source in records:
+            if (
+                self._put_memory(
+                    query,
+                    answer,
+                    initial_hit_count=hit_count,
+                    cache_source_override=cache_source,
+                )
+                is not None
+            ):
                 loaded += 1
         return loaded
 
-    def _put_memory(self, query: QueryPayload, answer: AnswerPayload) -> CacheEntry | None:
+    def _put_memory(
+        self,
+        query: QueryPayload,
+        answer: AnswerPayload,
+        *,
+        initial_hit_count: int = 0,
+        cache_source_override: str | None = None,
+    ) -> CacheEntry | None:
         if not answer.judge_passed:
             return None
         resolved_q = (answer.structured.resolved_question or "").strip()
@@ -233,7 +248,9 @@ class TwoStageSemanticCache:
             return None
         is_resolved_followup = bool(answer.structured.used_history and resolved_q)
         target_question = resolved_q if is_resolved_followup else query.question
-        source_tag = "resolved_followup" if is_resolved_followup else "exact"
+        source_tag = cache_source_override or (
+            "resolved_followup" if is_resolved_followup else "exact"
+        )
         canonical_answer = strip_anchor_for_cache(answer)
         canonical_query = query.model_copy(
             update={"question": target_question, "player_profile": [], "recent_history": []}
@@ -257,10 +274,10 @@ class TwoStageSemanticCache:
             answer=canonical_answer,
             density_mode=canonical_query.density_mode,
             locale=canonical_query.locale,
-            edition=canonical_query.edition,
+            edition=(canonical_query.edition or "base").strip() or "base",
             expansion_ids=normalized_expansions,
             slide_id=canonical_query.slide_id,
-            hit_count=0,
+            hit_count=max(0, int(initial_hit_count)),
             cache_source=source_tag,
         )
         self._entries[cache_id] = entry
@@ -271,7 +288,9 @@ class TwoStageSemanticCache:
     def put(self, query: QueryPayload, answer: AnswerPayload) -> None:
         entry = self._put_memory(query, answer)
         if entry is not None and self.graph_repo is not None:
-            canonical_query = query.model_copy(update={"player_profile": [], "recent_history": []})
+            canonical_query = query.model_copy(
+                update={"question": entry.question, "player_profile": [], "recent_history": []}
+            )
             try:
                 self.graph_repo.upsert_semantic_cache(
                     cache_id=entry.cache_id,
@@ -279,6 +298,9 @@ class TwoStageSemanticCache:
                     answer=entry.answer,
                     question_norm=entry.question_norm,
                     numeric_tokens=sorted(entry.numbers),
+                    slide_id=entry.slide_id,
+                    resolved_question=answer.structured.resolved_question,
+                    cache_source=entry.cache_source,
                 )
             except Exception:
                 logger.warning("Failed to persist semantic cache entry %s", entry.cache_id)
@@ -447,7 +469,7 @@ class TwoStageSemanticCache:
         return personalized
 
     def invalidate_game(self, game_id: str, expansion_id: str | None = None) -> int:
-        """Remove cached entries matching game_id (and optional expansion_id) on status changes."""
+        """Remove cached entries matching game_id (and optional expansion_id) in memory & DB."""
         removed = 0
         for cid in list(self._entries):
             entry = self._entries[cid]
@@ -457,6 +479,29 @@ class TwoStageSemanticCache:
                 continue
             del self._entries[cid]
             removed += 1
+        if self.graph_repo is not None:
+            try:
+                db_removed = self.graph_repo.delete_semantic_cache(
+                    game_id, expansion_id=expansion_id
+                )
+                removed = max(removed, db_removed)
+            except Exception:
+                logger.warning("Failed to delete semantic cache in repo for game_id=%s", game_id)
+        return removed
+
+    def invalidate_by_answer(self, answer: AnswerPayload) -> int:
+        """Remove cached entry matching a negatively-reviewed AnswerPayload."""
+        removed = 0
+        for cid in list(self._entries):
+            entry = self._entries[cid]
+            if entry.game_id == answer.game_id and entry.answer.query_id == answer.query_id:
+                del self._entries[cid]
+                removed += 1
+                if self.graph_repo is not None:
+                    try:
+                        self.graph_repo.delete_semantic_cache_by_cache_id(cid)
+                    except Exception:
+                        logger.warning("Failed to delete semantic cache entry %s", cid)
         return removed
 
     def list_matching(
@@ -471,6 +516,21 @@ class TwoStageSemanticCache:
         limit: int = 5,
     ) -> list[dict[str, object]]:
         """List verified cached Q&As matching condition, prioritizing current scene & top hits."""
+        if self.graph_repo is not None:
+            try:
+                for q, a, hit_count, cache_source in self.graph_repo.load_semantic_cache_entries(
+                    limit=self.max_entries
+                ):
+                    if q.game_id != game_id:
+                        continue
+                    self._put_memory(
+                        q,
+                        a,
+                        initial_hit_count=hit_count,
+                        cache_source_override=cache_source,
+                    )
+            except Exception:
+                logger.warning("Failed to refresh semantic cache recommendations from repository")
         clean_exps = tuple(
             sorted({exp.strip() for exp in (expansion_ids or []) if exp and exp.strip()})
         )

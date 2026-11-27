@@ -564,3 +564,29 @@ async def test_x2b_followup_cache_and_y5_dev_expansion_controls(tmp_path: Path) 
         )
         assert regen.status_code == 200
         assert regen.json()["status"] == "ready"
+
+        # Pending expansion must be blocked on both recipe & Q&A endpoints
+        demote2 = await client.post(
+            "/api/v1/dev/expansions/quacks_of_quedlinburg/herb_witches/status",
+            json={"status": "pending"},
+        )
+        assert demote2.status_code == 200
+        rec_blocked = await client.get(
+            "/api/v1/recipes/quacks_of_quedlinburg?expansions=herb_witches"
+        )
+        assert rec_blocked.status_code == 409
+        assert rec_blocked.json()["detail"]["code"] == "expansion_pending"
+
+        qa_blocked = await client.post(
+            "/api/v1/qa/ask",
+            json={
+                "game_id": "quacks_of_quedlinburg",
+                "player_count": 3,
+                "expansion_ids": ["herb_witches"],
+                "slide_id": "qck_setup_1",
+                "linked_node_ids": [],
+                "question": "마녀 확장 규칙이 뭐예요?",
+            },
+        )
+        assert qa_blocked.status_code == 409
+        assert qa_blocked.json()["detail"]["code"] == "expansion_pending"

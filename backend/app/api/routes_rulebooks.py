@@ -1195,6 +1195,8 @@ async def delete_uploaded_rulebook_game(
 
     removed_recipe = container.recipes.remove_runtime_recipe(safe_id)
     deleted_stats = await asyncio.to_thread(container.graph_repo.delete_game, safe_id)
+    if container.semantic_cache is not None:
+        await asyncio.to_thread(container.semantic_cache.invalidate_game, safe_id)
     await asyncio.to_thread(
         container.accounts.refund_reservation,
         kind="upload",

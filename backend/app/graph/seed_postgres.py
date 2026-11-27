@@ -7,14 +7,15 @@ from app.schemas.graph import GameOntologyBundle
 
 
 def seed_all_ontology_bundles(dsn: str, ontology_dir: Path) -> int:
-    """Load all JSON ontology bundles into PostgreSQL + Apache AGE."""
+    """Sync all JSON ontology bundles into PostgreSQL + Apache AGE and prune orphan vertices."""
     repo = PostgresGraphRepository(dsn=dsn)
     count = 0
     for path in sorted(ontology_dir.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
         bundle = GameOntologyBundle.model_validate(raw)
-        repo.load_bundle(bundle)
+        repo.sync_bundle(bundle)
         count += 1
+    repo.prune_age_orphans()
     return count
 
 

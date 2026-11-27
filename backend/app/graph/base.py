@@ -103,6 +103,10 @@ class GraphRepository(ABC):
         answer: AnswerPayload,
         question_norm: str,
         numeric_tokens: list[str],
+        *,
+        slide_id: str | None = None,
+        resolved_question: str | None = None,
+        cache_source: str = "exact",
     ) -> None:
         """Optional backend hook to persist validated semantic cache entry."""
         return None
@@ -114,6 +118,16 @@ class GraphRepository(ABC):
         """Optional backend hook to reload persisted semantic cache entries."""
         return []
 
+    def load_semantic_cache_entries(
+        self,
+        limit: int = 1000,
+    ) -> list[tuple[QueryPayload, AnswerPayload, int, str]]:
+        """Optional hook returning (query, answer, hit_count, cache_source) records."""
+        return [
+            (q, a, 0, getattr(a, "cache_source", None) or "exact")
+            for q, a in self.load_semantic_cache_records(limit=limit)
+        ]
+
     def get_semantic_cache_record(
         self,
         cache_id: str,
@@ -124,6 +138,22 @@ class GraphRepository(ABC):
     def increment_semantic_cache_hit(self, cache_id: str) -> None:
         """Optional backend hook to increment hit counter on cache hit."""
         return None
+
+    def delete_semantic_cache(self, game_id: str, expansion_id: str | None = None) -> int:
+        """Optional hook to remove persisted semantic cache entries for a game/expansion."""
+        return 0
+
+    def delete_semantic_cache_by_cache_id(self, cache_id: str) -> int:
+        """Optional hook to remove one persisted semantic cache entry by cache_id."""
+        return 0
+
+    def prune_age_orphans(self) -> int:
+        """Remove any graph-only vertices missing from the primary relational node table."""
+        return 0
+
+    def list_stored_game_ids(self) -> list[str]:
+        """Return distinct non-null game_ids currently persisted in the ontology store."""
+        return []
 
     def ping(self) -> bool:
         """Return True if the backing repository store is healthy."""

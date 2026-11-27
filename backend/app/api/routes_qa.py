@@ -95,6 +95,15 @@ async def ask_question(
         for exp_id in clean_expansions:
             patch = patches.get(exp_id)
             if patch is not None:
+                if patch.status == "pending":
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail={
+                            "code": "expansion_pending",
+                            "game_id": body.game_id,
+                            "expansion_id": exp_id,
+                        },
+                    )
                 supported_counts.update(patch.player_counts_added)
     if body.player_count not in supported_counts:
         raise HTTPException(
@@ -328,6 +337,8 @@ async def submit_feedback(
             body,
             "feedback",
         )
+        if answer is not None and container.semantic_cache is not None:
+            await asyncio.to_thread(container.semantic_cache.invalidate_by_answer, answer)
         routed_to = "review_queue"
     else:
         await asyncio.to_thread(container.queue.record_cache_candidate, query_id, body)

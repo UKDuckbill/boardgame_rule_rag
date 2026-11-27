@@ -219,3 +219,138 @@ def test_postgres_pgvector_embeddings_and_persistent_semantic_cache() -> None:
         with psycopg.connect(dsn) as conn, conn.cursor() as cur:
             cur.execute("DELETE FROM public.semantic_cache WHERE cache_id = %s;", (cache_id,))
             conn.commit()
+
+
+def test_postgres_account_store_y4_played_games_and_reupload_quota_retry() -> None:
+    from app.core.accounts import PostgresAccountStore
+    from app.graph.migrations import ensure_postgres_schema
+
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    ensure_postgres_schema(dsn)
+    store = PostgresAccountStore(dsn, settings=Settings(app_env="local", database_url=dsn))
+    uid = "pg_int_test_user_y4"
+    res_key = "pg_reupload_game_retry"
+    try:
+        store.upsert_user(user_id=uid, display_name="Y4 Tester", email="y4@pg.test", tier="member")
+        saved = store.save_played_games(
+            uid,
+            [
+                PlayedGameEntry(
+                    game_id="bgg_355586",
+                    title="아크 노바 (Ark Nova)",
+                    skill_level=SkillLevel.MASTERED,
+                    play_count=7,
+                    bgg_id=355586,
+                    original_name="Ark Nova",
+                    in_catalog=False,
+                )
+            ],
+        )
+        assert len(saved) == 1
+        loaded = store.get_played_games(uid)
+        assert len(loaded) == 1
+        assert loaded[0].title == "아크 노바 (Ark Nova)"
+        assert loaded[0].bgg_id == 355586
+        assert loaded[0].original_name == "Ark Nova"
+        assert loaded[0].in_catalog is False
+
+        # Re-upload retry on the same resource_id after refund must succeed (no UniqueViolation)
+        r1 = store.reserve_quota(user_id=uid, kind="upload", resource_id=res_key)
+        assert r1.status == "reserved"
+        assert store.refund_reservation(kind="upload", resource_id=res_key) is True
+        r2 = store.reserve_quota(user_id=uid, kind="upload", resource_id=res_key)
+        assert r2.status == "reserved"
+        assert r2.reservation_id != r1.reservation_id
+    finally:
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM public.users WHERE user_id = %s;", (uid,))
+            conn.commit()
+
+
+def test_postgres_graph_sync_export_orphan_prune_and_cache_invalidation() -> None:
+    from datetime import UTC, datetime
+
+    from app.agent.cache import TwoStageSemanticCache, make_cache_id, normalize_question
+    from app.core.compliance import build_ai_disclosure
+    from app.schemas.graph import EdgeType, GameOntologyBundle, GraphEdge, GraphNode, NodeType
+    from app.schemas.qa import AnswerPayload, Citation, QueryPayload, StructuredAnswer
+
+    dsn = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/boardgame")
+    if not _postgres_available(dsn):
+        pytest.skip("PostgreSQL container is not reachable")
+
+    repo = PostgresGraphRepository(dsn)
+    gid = "pg_test_bundle_p0"
+    bundle = GameOntologyBundle(
+        game_id=gid,
+        nodes=[
+            GraphNode(
+                node_id=f"{gid}:mech:a",
+                node_type=NodeType.GAME_MECHANIC,
+                game_id=gid,
+                title="테스트 메커니즘",
+                description="테스트 설명",
+            )
+        ],
+        edges=[
+            # Dangling target must NOT materialize an SQL-less AGE vertex
+            GraphEdge(
+                source_id=f"{gid}:mech:a",
+                target_id=f"{gid}:nonexistent_target",
+                edge_type=EdgeType.DEPENDS_ON,
+            )
+        ],
+    )
+    q = QueryPayload(
+        query_id="pg-inv-q1",
+        created_at=datetime.now(UTC),
+        game_id=gid,
+        player_count=2,
+        slide_id="s_test",
+        linked_node_ids=[f"{gid}:mech:a"],
+        question="테스트 캐시 무효화 질문?",
+    )
+    ans = AnswerPayload(
+        query_id="pg-inv-q1",
+        game_id=gid,
+        player_count=2,
+        structured=StructuredAnswer(
+            conclusion="결론입니다.",
+            mechanics="결론입니다.",
+        ),
+        rendered_markdown="**결론입니다.**",
+        citations=[Citation(source_type="rulebook", label="p.1", page_number=1)],
+        used_node_ids=[f"{gid}:mech:a"],
+        judge_passed=True,
+        ai_disclosure=build_ai_disclosure(locale="ko"),
+    )
+    cid = make_cache_id(q, normalize_question(q.question))
+    try:
+        repo.sync_bundle(bundle)
+        assert repo.prune_age_orphans() == 0
+        exported = repo.export_game_bundle(gid)
+        assert len(exported.nodes) == 1
+        assert exported.nodes[0].node_id == f"{gid}:mech:a"
+
+        cache = TwoStageSemanticCache(graph_repo=repo)
+        cache.put(q, ans)
+        assert cache.invalidate_game(gid) >= 1
+        # Must NOT resurrect from Postgres after invalidation
+        assert cache.lookup(q.model_copy(update={"query_id": "pg-inv-q2"})) is None
+
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT indexname FROM pg_indexes "
+                "WHERE schemaname = 'public' AND indexname LIKE '%_hnsw';"
+            )
+            hnsw = {str(r[0]) for r in cur.fetchall()}
+            assert "idx_ontology_nodes_embedding_hnsw" in hnsw
+            assert "idx_semantic_cache_embedding_hnsw" in hnsw
+    finally:
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM public.semantic_cache WHERE cache_id = %s;", (cid,))
+            conn.commit()
+        repo.delete_game(gid)
