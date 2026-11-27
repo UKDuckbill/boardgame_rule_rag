@@ -7,6 +7,7 @@
 | [specs/canvas_notes.md](specs/canvas_notes.md) | 디자인 캔버스 메모(홈 · 가이드 · 가로 · 광고 · 아이콘 · 트랙 · 등급 · 개발자 화면 원칙) | 캔버스 결정 사항 |
 | [reviews/fix_request_20261126_ui_redesign.md](reviews/fix_request_20261126_ui_redesign.md) · [qa_feedback_20261126_web.md](reviews/qa_feedback_20261126_web.md) · [design_gap_20261126.md](reviews/design_gap_20261126.md) | 1차 구현 리뷰 · 웹 QA · 캔버스 대비 차이 | 처리 대기 |
 | [reviews/work_order_3rd_20261127.md](reviews/work_order_3rd_20261127.md) · [ingest_prompt_update_20261127.md](reviews/ingest_prompt_update_20261127.md) | **3차 작업 지시서**(2차 QA 반영, Claude/구현 에이전트 역할 분리) · 룰북 생성 프롬프트 개선 | **현재 기준** |
+| [reviews/work_order_external_review_20261127.md](reviews/work_order_external_review_20261127.md) | 외부 리뷰(AI Studio) 반영 지시서: 업로드 상한 · 횟수 제한 · 재시도 · Windows 잠금 · 임시 파일 삭제 · 운영 작업자 API 전환 | **현재 기준** |
 | [plans/ui_redesign_plan.md](plans/ui_redesign_plan.md) | UI/아키텍처 개편 7단계 통합 작업 계획 (`feat/ui-redesign`) | 진행 중 |
 | [worklog/2026-11-26_ui_redesign.md](worklog/2026-11-26_ui_redesign.md) | Phase별 작업 로그, 검증 결과, 설계/구현 선택 기록 (Decision Log) | 지속 업데이트 |
 | [architecture.md](architecture.md) | 백엔드 · 프론트 구조, API, 배포 개요 | 현행 |

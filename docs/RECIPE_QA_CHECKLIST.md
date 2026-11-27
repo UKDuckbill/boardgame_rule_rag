@@ -32,7 +32,7 @@
 
 ## 2. 한/영(`ko`/`en`) 이중언어 동기화 체크리스트
 
-`recipe_version >= 2.0.0` 레시피는 [test_recipes_and_ontology.py](file:///Users/hyunho.jeong/개인/boardgame_rule/backend/tests/test_recipes_and_ontology.py) 의 자동 게이트(`test_v2_detailed_recipes_bilingual_and_overlay_completeness`)로 검사됩니다.
+`recipe_version >= 2.0.0` 레시피는 [test_recipes_and_ontology.py](file://backend/tests/test_recipes_and_ontology.py) 의 자동 게이트(`test_v2_detailed_recipes_bilingual_and_overlay_completeness`)로 검사됩니다.
 
 - [ ] **레시피 메타**: `tagline_en`, `official_pdf.notes_en` 작성
 - [ ] **챕터·스텝**: 모든 챕터의 `title_en`, `summary_en` + 모든 스텝의 `title_en`, `subtitle_dense_en`, `subtitle_concise_en` 작성
