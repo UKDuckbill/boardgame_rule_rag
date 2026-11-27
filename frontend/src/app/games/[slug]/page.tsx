@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { BoardgameWorkspace } from "@/components/BoardgameWorkspace";
 import { loadAllGamesServer, loadRecipeBySlugServer } from "@/lib/server-recipes";
@@ -16,8 +16,12 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
   if (!recipe) {
     return { title: "게임을 찾을 수 없습니다" };
   }
+  const titleLabel =
+    recipe.title_ko === recipe.title_en
+      ? recipe.title_ko
+      : `${recipe.title_ko} (${recipe.title_en})`;
   return {
-    title: `${recipe.title_ko} (${recipe.title_en}) 세팅·룰 가이드`,
+    title: `${titleLabel} 세팅·룰 가이드`,
     description: `${recipe.tagline_ko} — ${recipe.supported_player_counts.join(", ")}인 세팅 및 6대 챕터 자막 가이드`,
     keywords: [
       recipe.title_ko,
@@ -37,7 +41,7 @@ export default async function GameGuidePage({ params }: GamePageProps) {
   ]);
 
   if (!recipe) {
-    notFound();
+    redirect("/mypage?deleted=1");
   }
 
   return <BoardgameWorkspace initialRecipe={recipe} allGames={allGames} />;

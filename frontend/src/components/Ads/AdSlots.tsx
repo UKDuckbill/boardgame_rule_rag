@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Play } from "lucide-react";
 
@@ -41,10 +41,24 @@ export function AdPreroll({ onComplete }: AdPrerollProps) {
   const enabled = Boolean(me?.ads.preroll_enabled);
   const [secondsLeft, setSecondsLeft] = useState(15);
   const [dismissed, setDismissed] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  const finishPreroll = useCallback((recordCooldown: boolean) => {
+    if (recordCooldown) {
+      try {
+        window.localStorage.setItem(AD_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // Proceed cleanly when storage unavailable
+      }
+    }
+    setDismissed(true);
+    onCompleteRef.current();
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
-      onComplete();
+      onCompleteRef.current();
       return;
     }
     try {
@@ -52,25 +66,22 @@ export function AdPreroll({ onComplete }: AdPrerollProps) {
       const lastTs = lastRaw ? Number(lastRaw) : 0;
       if (lastTs && Date.now() - lastTs < TWO_HOURS_MS) {
         setDismissed(true);
-        onComplete();
-        return;
+        onCompleteRef.current();
       }
-      window.localStorage.setItem(AD_COOLDOWN_KEY, String(Date.now()));
     } catch {
       // Proceed cleanly when storage unavailable
     }
-  }, [enabled, onComplete]);
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled || dismissed) return;
     if (secondsLeft <= 0) {
-      setDismissed(true);
-      onComplete();
+      finishPreroll(true);
       return;
     }
     const timer = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [enabled, dismissed, secondsLeft, onComplete]);
+  }, [enabled, dismissed, secondsLeft, finishPreroll]);
 
   if (!enabled || dismissed) return null;
 
@@ -95,10 +106,7 @@ export function AdPreroll({ onComplete }: AdPrerollProps) {
       {canSkip ? (
         <button
           type="button"
-          onClick={() => {
-            setDismissed(true);
-            onComplete();
-          }}
+          onClick={() => finishPreroll(true)}
           className="absolute bottom-3 right-2 min-h-[36px] rounded-full border border-[#55585E] bg-black/80 px-3.5 text-[13px] font-bold text-[#F4F2EE]"
         >
           {t(locale, "preStart.skipAd")}

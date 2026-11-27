@@ -16,10 +16,12 @@ interface PreStartSheetProps {
   selectedExpansionIds: string[];
   expansionMode: ExpansionExplainMode;
   guideMode: GuideMode;
+  selectedFactionId?: string | null;
   onChangePlayerCount: (count: number) => void;
   onChangeExpansions: (expIds: string[]) => void;
   onChangeExpansionMode: (mode: ExpansionExplainMode) => void;
   onChangeGuideMode: (mode: GuideMode) => void;
+  onChangeFaction?: (factionId: string | null) => void;
   onStart: () => void;
   onOpenUploadExpansion?: () => void;
 }
@@ -30,31 +32,38 @@ export function PreStartSheet({
   selectedExpansionIds,
   expansionMode,
   guideMode,
+  selectedFactionId = null,
   onChangePlayerCount,
   onChangeExpansions,
   onChangeExpansionMode,
   onChangeGuideMode,
+  onChangeFaction,
   onStart,
   onOpenUploadExpansion,
 }: PreStartSheetProps) {
-  const { locale, me } = useAssistant();
+  const { locale, me, player_profile } = useAssistant();
   const [expOpen, setExpOpen] = useState(false);
-  const [prerollBlocking, setPrerollBlocking] = useState(
-    () => Boolean(me?.ads.preroll_enabled),
-  );
+  const [prerollCompleted, setPrerollCompleted] = useState(false);
+  const prerollBlocking = !prerollCompleted && Boolean(me?.ads.preroll_enabled);
 
   const expansions: ExpansionSummary[] = useMemo(() => recipe.expansions ?? [], [recipe.expansions]);
   const readySelected = expansions.filter(
     (e) => e.status === "ready" && selectedExpansionIds.includes(e.expansion_id),
   );
-  const hasHerbWitches = selectedExpansionIds.includes("herb_witches");
+  const baseMaxP = Math.max(...recipe.supported_player_counts);
   const playerOptions = useMemo(() => {
-    const base = [...recipe.supported_player_counts];
-    if (hasHerbWitches && !base.includes(5)) {
-      base.push(5);
+    const counts = new Set(recipe.supported_player_counts);
+    for (const exp of readySelected) {
+      for (const pc of exp.player_counts_added ?? []) {
+        counts.add(pc);
+      }
     }
-    return base.sort((a, b) => a - b);
-  }, [recipe.supported_player_counts, hasHerbWitches]);
+    return Array.from(counts).sort((a, b) => a - b);
+  }, [recipe.supported_player_counts, readySelected]);
+  const hasKnownBaseGame = useMemo(
+    () => player_profile.some((entry) => entry.game_id === recipe.game_id),
+    [player_profile, recipe.game_id],
+  );
 
   const expSummary =
     readySelected.length > 0
@@ -65,19 +74,31 @@ export function PreStartSheet({
 
   const minP = Math.min(...playerOptions);
   const maxP = Math.max(...playerOptions);
+  const matchingModes = useMemo(
+    () =>
+      (recipe.modes ?? []).filter(
+        (m) => m.min_players <= selectedPlayerCount && selectedPlayerCount <= m.max_players,
+      ),
+    [recipe.modes, selectedPlayerCount],
+  );
   const mainTitle = locale === "en" ? recipe.title_en : recipe.title_ko;
   const startLabel =
     readySelected.length > 0 && expansionMode === "delta"
       ? t(locale, "preStart.startDeltaButton")
       : t(locale, "preStart.startButton");
 
+  // Y-2: Render preroll gate completely BEFORE showing PreStartSheet setup options (never overlap)
+  if (prerollBlocking) {
+    return (
+      <div className="mx-auto flex min-h-[80vh] w-full max-w-lg flex-col justify-center bg-[#0F1012] p-4 text-[#F4F2EE]">
+        <AdPreroll onComplete={() => setPrerollCompleted(true)} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex min-h-[80vh] w-full max-w-lg flex-col bg-[#0F1012] text-[#F4F2EE]">
-      {prerollBlocking ? (
-        <AdPreroll onComplete={() => setPrerollBlocking(false)} />
-      ) : (
-        <AdBanner />
-      )}
+      <AdBanner />
 
       <header className="flex items-center gap-2 px-2 pt-3">
         <Link
@@ -90,8 +111,15 @@ export function PreStartSheet({
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-black">{mainTitle}</h1>
           <div className="text-xs text-[#A3A6AD]">
-            {t(locale, "home.playerRange", { min: minP, max: maxP })} ·{" "}
-            {t(locale, "home.weightLabel", { weight: recipe.weight.toFixed(2) })}
+            {t(locale, "home.playerRange", { min: minP, max: maxP })}
+            {recipe.playing_time_minutes
+              ? locale === "en"
+                ? ` · ~${recipe.playing_time_minutes} min`
+                : ` · 약 ${recipe.playing_time_minutes}분`
+              : ""}
+            {recipe.weight != null
+              ? ` · ${t(locale, "home.weightLabel", { weight: recipe.weight.toFixed(2) })}`
+              : ""}
           </div>
         </div>
       </header>
@@ -122,9 +150,16 @@ export function PreStartSheet({
               <div className="flex flex-col gap-2 border-t border-[#2A2C31] px-4 pb-4 pt-1">
                 {expansions.map((exp) => {
                   const isReady = exp.status === "ready";
+                  const needsRebase = exp.status === "needs_rebase";
                   const checked = selectedExpansionIds.includes(exp.expansion_id);
                   const expName =
                     locale === "en" && exp.title_en ? exp.title_en : exp.title_ko;
+                  const kindBadge =
+                    exp.kind === "promo"
+                      ? t(locale, "preStart.promoBadge")
+                      : exp.kind === "edition"
+                        ? t(locale, "preStart.editionBadge")
+                        : null;
                   return (
                     <div
                       key={exp.expansion_id}
@@ -136,10 +171,11 @@ export function PreStartSheet({
                           role="checkbox"
                           aria-checked={checked}
                           onClick={() => {
-                            const next = checked
-                              ? selectedExpansionIds.filter((id) => id !== exp.expansion_id)
-                              : [...selectedExpansionIds, exp.expansion_id];
+                            const next = checked ? [] : [exp.expansion_id];
                             onChangeExpansions(next);
+                            if (next.length > 0) {
+                              onChangeExpansionMode(hasKnownBaseGame ? "delta" : "merged");
+                            }
                           }}
                           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm font-black ${
                             checked
@@ -153,16 +189,23 @@ export function PreStartSheet({
                         <span className="h-6 w-6 shrink-0 rounded-md border-[1.5px] border-dashed border-[#3A3D44]" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className={`text-sm font-bold ${isReady ? "text-[#F4F2EE]" : "text-[#A3A6AD]"}`}>
-                          {expName}
+                        <div className={`flex flex-wrap items-center gap-1.5 text-sm font-bold ${isReady ? "text-[#F4F2EE]" : "text-[#A3A6AD]"}`}>
+                          <span>{expName}</span>
+                          {kindBadge ? (
+                            <span className="rounded-full border border-[#3A3D44] bg-[#22242A] px-2 py-0.5 text-[10px] font-semibold text-[#D6D8DC]">
+                              {kindBadge}
+                            </span>
+                          ) : null}
                         </div>
                         <div className="text-xs text-[#8B8F97]">
                           {isReady
                             ? t(locale, "preStart.readyExpNote")
-                            : t(locale, "preStart.missingExpNote")}
+                            : needsRebase
+                              ? t(locale, "preStart.needsRebaseNote")
+                              : t(locale, "preStart.missingExpNote")}
                         </div>
                       </div>
-                      {!isReady && onOpenUploadExpansion ? (
+                      {!isReady && !needsRebase && onOpenUploadExpansion ? (
                         <button
                           type="button"
                           onClick={onOpenUploadExpansion}
@@ -239,12 +282,52 @@ export function PreStartSheet({
               );
             })}
           </div>
-          <span className="text-xs text-[#8B8F97]">
-            {hasHerbWitches
-              ? t(locale, "preStart.withExp5pHint")
-              : t(locale, "preStart.basePlayersHint", { min: minP, max: maxP })}
-          </span>
+          {matchingModes.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {matchingModes.map((mode) => (
+                <span
+                  key={mode.mode_id}
+                  className="rounded-full border border-[#2D4566] bg-[#18263A] px-2.5 py-0.5 text-[11px] font-medium text-[#B8D3F7]"
+                >
+                  {locale === "en" && mode.title_en ? mode.title_en : mode.title}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {maxP > baseMaxP ? (
+            <span className="text-xs text-[#8B8F97]">
+              {t(locale, "preStart.withExpMaxHint", { max: maxP })}
+            </span>
+          ) : null}
         </section>
+
+        {recipe.asymmetry_level === "asymmetric" && (recipe.factions?.length ?? 0) > 0 ? (
+          <section className="flex flex-col gap-2">
+            <span className="text-sm font-bold">{t(locale, "preStart.factionTitle")}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {(recipe.factions ?? []).map((fac) => {
+                const active = selectedFactionId === fac.faction_id;
+                const facName =
+                  locale === "en" && fac.name_en ? fac.name_en : fac.name;
+                return (
+                  <button
+                    key={fac.faction_id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChangeFaction?.(fac.faction_id)}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
+                      active
+                        ? "border-[#F2B33D] bg-[#2A2418] text-[#F2B33D]"
+                        : "border-[#2A2C31] bg-transparent text-[#C9CBD0] hover:border-[#55585E]"
+                    }`}
+                  >
+                    {facName}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {/* Guide Purpose Selector (using strict ID 'summary') */}
         <section className="flex flex-col gap-2">

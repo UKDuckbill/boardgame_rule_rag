@@ -1,4 +1,4 @@
-.PHONY: sync lint format test audit local-api local-watcher local-web db-up db-down
+.PHONY: sync lint format test audit local-api local-watcher local-web db-up db-down reset-qa
 
 sync:
 	uv sync
@@ -31,3 +31,6 @@ db-up:
 
 db-down:
 	docker compose down
+
+reset-qa:
+	APP_ENV=local PYTHONPATH=backend uv run python backend/scripts/reset_qa_state.py

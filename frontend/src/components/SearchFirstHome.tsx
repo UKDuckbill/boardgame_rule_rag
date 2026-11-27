@@ -6,20 +6,18 @@ import {
   ArrowLeft,
   ChevronRight,
   Dices,
-  ExternalLink,
   FileUp,
   Search,
   User,
   X,
 } from "lucide-react";
 
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { RulebookUploadEntry } from "@/components/RulebookUploadEntry";
 import { useAssistant } from "@/context/AssistantContext";
 import { logSearchMiss } from "@/lib/api";
 import { t } from "@/lib/messages";
 import { searchGames } from "@/lib/search";
-import type { GameSummary, RulebookSourceLink } from "@/types/recipe";
+import type { GameSummary } from "@/types/recipe";
 
 interface SearchFirstHomeProps {
   games: GameSummary[];
@@ -53,22 +51,6 @@ export function SearchFirstHome({ games }: SearchFirstHomeProps) {
     [games, query, locale],
   );
 
-  // Deduplicated publisher / BGG rulebook links shown on zero-match screen ("룰북 찾는 곳")
-  const rulebookSources = useMemo(() => {
-    const out: Array<RulebookSourceLink & { gameTitle: string }> = [];
-    const seenUrls = new Set<string>();
-    for (const g of games) {
-      const gameTitle = locale === "en" ? g.title_en : g.title_ko;
-      for (const link of g.rulebook_sources ?? []) {
-        if (seenUrls.has(link.url)) continue;
-        seenUrls.add(link.url);
-        out.push({ ...link, gameTitle });
-        if (out.length >= 4) return out;
-      }
-    }
-    return out;
-  }, [games, locale]);
-
   useEffect(() => {
     if (trimmedQuery.length < 2 || matches.length > 0) return;
     if (lastLoggedMissRef.current === trimmedQuery) return;
@@ -90,7 +72,6 @@ export function SearchFirstHome({ games }: SearchFirstHomeProps) {
               <span>{t(locale, "home.brand")}</span>
             </div>
             <div className="flex items-center gap-2">
-              <LanguageToggle />
               <Link
                 href="/mypage"
                 aria-label={t(locale, "home.myPageAria")}
@@ -210,8 +191,10 @@ export function SearchFirstHome({ games }: SearchFirstHomeProps) {
                           {renderHighlightedTitle(title, highlightRange)}
                         </div>
                         <div className="mt-0.5 text-[13px] text-[#A3A6AD]">
-                          {t(locale, "home.playerRange", { min: minP, max: maxP })} ·{" "}
-                          {t(locale, "home.weightLabel", { weight: game.weight.toFixed(2) })}
+                          {t(locale, "home.playerRange", { min: minP, max: maxP })}
+                          {game.weight != null
+                            ? ` · ${t(locale, "home.weightLabel", { weight: game.weight.toFixed(2) })}`
+                            : null}
                         </div>
                       </div>
                       <ChevronRight className="h-5 w-5 shrink-0 text-[#8B8F97]" />
@@ -222,7 +205,7 @@ export function SearchFirstHome({ games }: SearchFirstHomeProps) {
             </ul>
           )}
 
-          {/* Fallback Upload + Official Rulebook Sources ("룰북 찾는 곳") */}
+          {/* Fallback Upload Card when search misses */}
           <div className="mx-3 mt-3 flex flex-col gap-3 rounded-2xl border border-dashed border-[#3A3D44] p-[18px]">
             <span className="text-sm leading-relaxed text-[#C9CBD0]">
               {matches.length === 0 && trimmedQuery
@@ -239,31 +222,6 @@ export function SearchFirstHome({ games }: SearchFirstHomeProps) {
               <FileUp className="h-4 w-4" />
               {t(locale, "home.uploadLink")}
             </button>
-
-            {matches.length === 0 && rulebookSources.length > 0 && (
-              <div className="mt-1 border-t border-[#2A2C31] pt-3">
-                <div className="mb-2 text-xs font-semibold text-[#8B8F97]">
-                  {t(locale, "home.whereToFindRulebook")}
-                </div>
-                <ul className="flex flex-col gap-1.5">
-                  {rulebookSources.map((src) => (
-                    <li key={src.url}>
-                      <a
-                        href={src.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-[#17181B] px-3 text-xs text-[#C9CBD0] hover:text-[#F2B33D]"
-                      >
-                        <span className="truncate">
-                          {src.gameTitle} · {src.label}
-                        </span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         </div>
       )}

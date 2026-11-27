@@ -1,7 +1,34 @@
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
+
+from app.schemas.graph import GraphEdge, GraphNode, ReviewNote
+
+# Canonical A2UI vocabulary injected into prompts via {icon_shape_vocab} (a2ui_spec.md §7-3)
+ICON_SHAPE_VOCAB: tuple[str, ...] = (
+    "card_square",
+    "card_std",
+    "card_large",
+    "card_small",
+    "card_diamond",
+    "tile_square",
+    "tile_hex",
+    "tile_rect",
+    "tile_round",
+    "chip",
+    "coin",
+    "cube",
+    "meeple",
+    "pawn",
+    "disc",
+    "first_player",
+    "die",
+    "bag",
+    "board",
+    "player_board",
+    "track_board",
+)
 
 IconShape = Literal[
     "card",
@@ -35,7 +62,23 @@ IconShape = Literal[
     "bag",
     "first_player",
 ]
-ZoneRole = Literal["info", "cost", "reward", "effect", "track", "slot", "supply", "decor"]
+ZoneRole = Literal[
+    "info",
+    "cost",
+    "reward",
+    "effect",
+    "track",
+    "slot",
+    "supply",
+    "action_space",
+    "region",
+    "display",
+    "decor",
+]
+ZoneValueType = Literal["number", "icons", "icon_number", "text", "color", "slots", "none"]
+AnatomyClass = Literal["card", "player_board", "board", "track_board"]
+SceneType = Literal["component_focus", "table", "action_flow", "track", "anatomy", "concept"]
+IconLegendKind = Literal["resource", "action", "condition", "timing", "score", "other"]
 TrackTopology = Literal["line", "loop", "spiral", "rondel", "parallel", "branch"]
 CellSpecial = Literal["start", "end", "bonus", "threshold", "none"]
 
@@ -59,6 +102,13 @@ class AsymmetryLevel(StrEnum):
     ASYMMETRIC = "asymmetric"
 
 
+class FactionNote(BaseModel):
+    """Bilingual bullet note describing a faction's scoring source or setup difference."""
+
+    text: str = Field(min_length=1, max_length=240)
+    text_en: str | None = Field(default=None, max_length=240)
+
+
 class FactionSpec(BaseModel):
     """Distinct playable faction used by asymmetric games for setup/action filtering."""
 
@@ -67,6 +117,10 @@ class FactionSpec(BaseModel):
     name_en: str | None = Field(default=None, max_length=80)
     summary: str | None = Field(default=None, max_length=240)
     summary_en: str | None = Field(default=None, max_length=240)
+    ability: str | None = Field(default=None, max_length=240)
+    ability_en: str | None = Field(default=None, max_length=240)
+    score_sources: list[FactionNote] = Field(default_factory=list)
+    starting_differences: list[FactionNote] = Field(default_factory=list)
 
 
 class GlossaryTerm(BaseModel):
@@ -77,7 +131,9 @@ class GlossaryTerm(BaseModel):
     source_language: str = Field(default="en", min_length=2, max_length=16)
     term_ko: str = Field(min_length=1, max_length=120)
     term_en: str = Field(min_length=1, max_length=120)
-    category: Literal["component", "action", "track", "phase", "resource", "rule"] = "component"
+    category: Literal[
+        "component", "action", "track", "phase", "resource", "rule", "faction"
+    ] = "component"
     search_aliases: list[str] = Field(default_factory=list)
     forbidden_terms: list[str] = Field(default_factory=list)
 
@@ -93,6 +149,17 @@ class ResourceFlowItem(BaseModel):
     sinks_en: list[str] = Field(default_factory=list)
 
 
+class FactionAid(BaseModel):
+    """Per-faction reference card override or supplement displayed in Chapter 6."""
+
+    faction_id: str = Field(min_length=1, max_length=64)
+    turn_checklist: list[str] = Field(default_factory=list)
+    turn_checklist_en: list[str] = Field(default_factory=list)
+    scoring: str | None = None
+    scoring_en: str | None = None
+    resource_economy: list[ResourceFlowItem] = Field(default_factory=list)
+
+
 class PlayerAidCard(BaseModel):
     """End-of-guide cheat sheet summarizing turn actions, scoring goal, and resource flow."""
 
@@ -101,6 +168,7 @@ class PlayerAidCard(BaseModel):
     goal_and_scoring: str = Field(min_length=1)
     goal_and_scoring_en: str | None = None
     resource_economy: list[ResourceFlowItem] = Field(default_factory=list)
+    faction_aids: list[FactionAid] = Field(default_factory=list)
 
 
 class BlendMode(StrEnum):
@@ -159,6 +227,7 @@ class NormalizedBBox(BaseModel):
     w: float = Field(gt=0.0, le=1.0)
     h: float = Field(gt=0.0, le=1.0)
     blend_mode: BlendMode = BlendMode.MULTIPLY
+    pdf: Literal["base", "expansion"] = "base"
 
 
 class CanvasPlacement(BaseModel):
@@ -200,21 +269,46 @@ IconSpec = FallbackIconSpec
 
 
 class ComponentZone(BaseModel):
-    """One explainable region inside a component, normalized to the component crop."""
+    """One explainable region inside a component, normalized to the component crop/schematic."""
 
     zone_id: str = Field(min_length=1, max_length=64)
+    parent_zone_id: str | None = Field(default=None, max_length=64)
     label: str = Field(min_length=1, max_length=48)
     label_en: str | None = Field(default=None, max_length=64)
+    short: str | None = Field(default=None, max_length=24)
+    short_en: str | None = Field(default=None, max_length=32)
     role: ZoneRole
-    rect: tuple[float, float, float, float] = Field(description="x, y, w, h in 0..1 of crop")
+    rect: tuple[float, float, float, float] = Field(description="x, y, w, h in 0..1")
     rotate: Literal[0, 90, 180, 270] = 0
     order: int = 0
     explain: bool = True
     path: list[tuple[float, float]] | None = Field(
         default=None, description="Ordered sample points for curved/spiral tracks"
     )
-    note: str | None = Field(default=None, max_length=240)
-    note_en: str | None = Field(default=None, max_length=240)
+    note: str | None = Field(default=None, max_length=320)
+    note_en: str | None = Field(default=None, max_length=320)
+    value_type: ZoneValueType = "none"
+    example: Any | None = None
+    example_en: Any | None = None
+    icon_ids: list[str] = Field(default_factory=list)
+    slot_count: int | None = Field(default=None, ge=1)
+    slot_shape: str | None = Field(default=None, max_length=32)
+    accepts: list[str] = Field(default_factory=list)
+    capacity_note: str | None = Field(default=None, max_length=80)
+    capacity: int | None = Field(default=None, ge=1)
+    cost: Any | None = None
+    reward: Any | None = None
+    track_id: str | None = Field(default=None, max_length=64)
+    track_label: str | None = Field(default=None, max_length=80)
+    track_label_en: str | None = Field(default=None, max_length=80)
+    track_group_id: str | None = Field(default=None, max_length=64)
+    branches: list[dict[str, Any]] = Field(default_factory=list)
+    topology: TrackTopology | None = None
+    repeat_count: int | None = Field(default=None, ge=1)
+    player_counts: list[int] | None = None
+    linked_node_id: str | None = Field(default=None, max_length=128)
+    rule_page: int | None = Field(default=None, ge=1)
+    needs_review: bool = False
 
 
 class TrackHint(BaseModel):
@@ -226,17 +320,74 @@ class TrackHint(BaseModel):
     path: list[tuple[float, float]] = Field(default_factory=list)
 
 
-class ComponentLayout(BaseModel):
-    """VLM-produced structure of one component type (card, board, tile, token)."""
+class FaceDiff(BaseModel):
+    """Per-face zone difference for double-sided boards or tiles."""
 
-    ref_id: str = Field(min_length=1, max_length=96)
+    face_id: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=80)
+    label_en: str | None = Field(default=None, max_length=80)
+    player_counts: list[int] | None = None
+    zones_changed: list[str] = Field(default_factory=list)
+    note: str | None = Field(default=None, max_length=240)
+    note_en: str | None = Field(default=None, max_length=240)
+
+
+class FactionZoneValue(BaseModel):
+    """Faction-specific zone note override when sharing a common board layout."""
+
+    zone_id: str = Field(min_length=1, max_length=64)
+    note: str | None = Field(default=None, max_length=240)
+    note_en: str | None = Field(default=None, max_length=240)
+
+
+class FactionDiff(BaseModel):
+    """Faction differences referenced inside ComponentLayout.variants."""
+
+    faction_id: str = Field(min_length=1, max_length=64)
+    zone_values: list[FactionZoneValue] = Field(default_factory=list)
+
+
+class ComponentLayout(BaseModel):
+    """Structured schematic anatomy of one component type (card, tile, board, track)."""
+
+    component_id: str | None = Field(default=None, max_length=128)
+    ref_id: str | None = Field(default=None, max_length=96)
+    anatomy_class: AnatomyClass = "card"
     shape: IconShape
+    aspect: float | None = Field(default=None, gt=0)
     dominant_colors: list[str] = Field(default_factory=list)
+    appearance: str | None = Field(default=None, max_length=240)
+    appearance_en: str | None = Field(default=None, max_length=240)
     component_rect: tuple[float, float, float, float] = (0.0, 0.0, 1.0, 1.0)
     crop_issue: str | None = Field(default=None, max_length=64)
     zones: list[ComponentZone] = Field(default_factory=list)
     tracks: list[TrackHint] = Field(default_factory=list)
+    faces: list[FaceDiff] = Field(default_factory=list)
+    variants: list[FactionDiff] = Field(default_factory=list)
     confidence: float = 0.0
+
+
+class IconLegendEntry(BaseModel):
+    """Game-wide icon symbol definition shared across anatomy diagrams and Q&A."""
+
+    icon_id: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=64)
+    label_en: str | None = Field(default=None, max_length=64)
+    kind: IconLegendKind = "other"
+    meaning: str | None = Field(default=None, max_length=240)
+    meaning_en: str | None = Field(default=None, max_length=240)
+    appearance: str | None = Field(default=None, max_length=160)
+    rule_page: int | None = Field(default=None, ge=1)
+    needs_review: bool = False
+
+
+class TrackEdge(BaseModel):
+    """Branch transition connecting one track cell to another track."""
+
+    from_cell: int = Field(ge=0)
+    to_track_id: str = Field(min_length=1, max_length=64)
+    to_cell: int = Field(default=0, ge=0)
+    label: str | None = Field(default=None, max_length=64)
 
 
 class TrackCell(BaseModel):
@@ -263,12 +414,17 @@ class TrackSpec(BaseModel):
     """Ordered cells of one track; unrolled into a strip for explanation."""
 
     track_id: str = Field(min_length=1, max_length=64)
+    label: str | None = Field(default=None, max_length=80)
+    label_en: str | None = Field(default=None, max_length=80)
+    component_id: str | None = Field(default=None, max_length=128)
+    group_id: str | None = Field(default=None, max_length=64)
     topology: TrackTopology
     wraps: bool = False
     cell_count_stated: int | None = Field(
         default=None, description="Cell count stated in rulebook text, used for cross-checks"
     )
     cells: list[TrackCell] = Field(default_factory=list)
+    edges: list[TrackEdge] = Field(default_factory=list)
 
 
 class GameNameEntry(BaseModel):
@@ -288,13 +444,20 @@ class RulebookSourceLink(BaseModel):
     label: str = Field(min_length=1, max_length=120)
 
 
+ExpansionKind = Literal["expansion", "promo", "edition"]
+
+
 class ExpansionSummary(BaseModel):
     """Available or pending expansion descriptor attached to a base game."""
 
     expansion_id: str = Field(min_length=1, max_length=96)
+    kind: ExpansionKind = "expansion"
     title_ko: str = Field(min_length=1, max_length=120)
     title_en: str | None = Field(default=None, max_length=120)
-    status: Literal["ready", "pending", "unprocessed"] = "ready"
+    status: Literal["ready", "pending", "unprocessed", "needs_rebase"] = "ready"
+    player_counts_added: list[int] = Field(default_factory=list)
+    description_ko: str | None = None
+    description_en: str | None = None
 
 
 class OverlayRef(BaseModel):
@@ -311,6 +474,175 @@ class OverlayRef(BaseModel):
     fallback_icon: FallbackIconSpec
 
 
+class GameModeSpec(BaseModel):
+    """Supported player-count mode extracted from the rulebook (Solo, Head-to-Head, Classic)."""
+
+    mode_id: str = Field(min_length=1, max_length=64)
+    title: str = Field(min_length=1, max_length=80)
+    title_en: str | None = Field(default=None, max_length=80)
+    min_players: int = Field(ge=1, le=12)
+    max_players: int = Field(ge=1, le=12)
+    description: str | None = Field(default=None, max_length=240)
+    description_en: str | None = Field(default=None, max_length=240)
+
+
+ComponentKind = Literal[
+    "board",
+    "player_board",
+    "tile",
+    "card",
+    "deck",
+    "token",
+    "cube",
+    "meeple",
+    "marker",
+    "die",
+]
+ComponentRole = Literal[
+    "main_board",
+    "player_board",
+    "supply",
+    "deck",
+    "market",
+    "track_marker",
+    "scoring",
+]
+
+
+class IconVariant(BaseModel):
+    """Color, level, or sub-type variant within a single component's icon set."""
+
+    variant_id: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=24)
+    label_en: str | None = Field(default=None, max_length=32)
+    color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    count: int | None = Field(default=None, ge=0)
+    count_formula: str | None = Field(default=None, max_length=64)
+    count_by_players: dict[str, int] | None = None
+
+
+class GridLayout(BaseModel):
+    """Market display grid (rows correspond 1:1 to icon.variants when defined)."""
+
+    rows: int = Field(ge=1, le=12)
+    cols: int = Field(ge=1, le=12)
+    with_deck: bool = False
+
+
+class Faces(BaseModel):
+    """Front/back appearance definition for double-sided tiles or tokens."""
+
+    front_label: str = Field(min_length=1, max_length=24)
+    front_label_en: str | None = Field(default=None, max_length=32)
+    back_label: str = Field(min_length=1, max_length=24)
+    back_label_en: str | None = Field(default=None, max_length=32)
+    front_color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    back_color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+class ComponentIcon(BaseModel):
+    """Single source of truth for how a component renders across all A2UI scenes."""
+
+    shape: IconShape
+    color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    player_color: bool = False
+    label: str = Field(min_length=1, max_length=24)
+    label_en: str | None = Field(default=None, max_length=32)
+    variants: list[IconVariant] = Field(default_factory=list)
+    layout: GridLayout | None = None
+    stack: bool = False
+    faces: Faces | None = None
+
+
+class GameComponentSpec(BaseModel):
+    """Canonical physical game component registered per game for A2UI scenes."""
+
+    component_id: str = Field(min_length=1, max_length=128)
+    label: str = Field(min_length=1, max_length=80)
+    label_en: str | None = Field(default=None, max_length=80)
+    kind: ComponentKind = "token"
+    role: ComponentRole = "supply"
+    default_zone: TableZone = TableZone.CENTER
+    per_player: bool = False
+    quantity: int | None = Field(default=None, ge=0)
+    quantity_formula: str | None = Field(default=None, max_length=64)
+    ref_id: str | None = Field(default=None, max_length=96)
+    summary: str | None = Field(default=None, max_length=240)
+    summary_en: str | None = Field(default=None, max_length=240)
+    appearance: str | None = Field(default=None, max_length=240)
+    appearance_en: str | None = Field(default=None, max_length=240)
+    source_page: int | None = Field(default=None, ge=1)
+    icon: ComponentIcon | None = None
+    has_anatomy: bool = False
+
+
+MutationVerb = Literal["consume", "gain", "move", "place", "flip", "reserve", "draw"]
+
+
+class ComponentMutation(BaseModel):
+    """Concrete state-changing manipulation on a component during an action or setup step."""
+
+    verb: MutationVerb
+    target_component_id: str | None = Field(default=None, max_length=128)
+    target_label: str = Field(default="", max_length=80)
+    target_label_en: str | None = Field(default=None, max_length=80)
+    variant_id: str | None = Field(default=None, max_length=64)
+    amount: int | None = Field(default=None, ge=0)
+    amount_formula: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Formula over player_count, e.g. 'player_count' or 'player_count + 3'",
+    )
+    amount_note: str | None = Field(default=None, max_length=120)
+    amount_note_en: str | None = Field(default=None, max_length=120)
+    from_zone: TableZone | None = None
+    to_zone: TableZone | None = None
+    from_component_id: str | None = Field(default=None, max_length=128)
+    from_zone_id: str | None = Field(default=None, max_length=64)
+    to_component_id: str | None = Field(default=None, max_length=128)
+    to_zone_id: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _require_target_identity(self) -> "ComponentMutation":
+        if not (self.target_component_id and self.target_component_id.strip()) and not (
+            self.target_label and self.target_label.strip()
+        ):
+            raise ValueError("ComponentMutation requires target_component_id or target_label")
+        return self
+
+
+class PieceAt(BaseModel):
+    """Starting state item rendered before an action/concept step executes."""
+
+    component_id: str = Field(min_length=1, max_length=128)
+    variant_id: str | None = Field(default=None, max_length=64)
+    at: str = Field(default="center", min_length=1, max_length=160)
+    amount: int = Field(default=1, ge=0)
+
+
+class StepScene(BaseModel):
+    """Declarative A2UI stage descriptor selecting scene renderer & visual focus."""
+
+    type: SceneType
+    focus_component_ids: list[str] = Field(default_factory=list)
+    zone_ids: list[str] = Field(default_factory=list)
+    focus_zone_ids: list[str] = Field(default_factory=list)
+    track_id: str | None = Field(default=None, max_length=64)
+    from_cell: int | None = Field(default=None, ge=0)
+    to_cell: int | None = Field(default=None, ge=0)
+    before: list[PieceAt] = Field(default_factory=list)
+
+
+class ActionVariant(BaseModel):
+    """Selectable action branch rendered as top tabs in ActionFlow (08) scenes."""
+
+    label: str = Field(min_length=1, max_length=64)
+    label_en: str | None = Field(default=None, max_length=64)
+    mutation_indexes: list[int] = Field(default_factory=list)
+    rule_note: str | None = Field(default=None, max_length=120)
+    rule_note_en: str | None = Field(default=None, max_length=120)
+
+
 class SlideStep(BaseModel):
     """Single subtitle-driven step inside a chapter slide."""
 
@@ -318,6 +650,7 @@ class SlideStep(BaseModel):
     title: str
     title_en: str | None = None
     player_counts: list[int] | None = None
+    mode_ids: list[str] = Field(default_factory=list)
     factions: list[str] | None = None
     subtitle_dense: str = Field(min_length=1)
     subtitle_dense_en: str | None = Field(default=None, min_length=1)
@@ -326,8 +659,13 @@ class SlideStep(BaseModel):
     linked_node_ids: list[str] = Field(default_factory=list)
     overlay_refs: list[OverlayRef] = Field(default_factory=list)
     action_arrows: list[ActionArrow] = Field(default_factory=list)
+    mutations: list[ComponentMutation] = Field(default_factory=list)
+    action_variants: list[ActionVariant] = Field(default_factory=list)
+    scene: StepScene | None = None
     camera_focus: CameraFocus | None = None
     rulebook_page: int | None = Field(default=None, ge=1)
+    diagram_scope: Literal["cumulative", "standalone"] = "cumulative"
+    origin: str = Field(default="base", min_length=1, max_length=96)
 
 
 class ChapterSlide(BaseModel):
@@ -366,7 +704,9 @@ class GameSummary(BaseModel):
     wikidata_qid: str | None = None
     edition: str = "base"
     supported_player_counts: list[int] = Field(min_length=1)
-    weight: float = Field(ge=1.0, le=5.0)
+    modes: list[GameModeSpec] = Field(default_factory=list)
+    playing_time_minutes: int | None = Field(default=None, ge=1, le=1440)
+    weight: float | None = Field(default=None, ge=1.0, le=5.0)
     asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
     factions: list[FactionSpec] = Field(default_factory=list)
     canonical_mechanics: list[str]
@@ -389,7 +729,9 @@ class GameRecipe(BaseModel):
     wikidata_qid: str | None = None
     edition: str = "base"
     supported_player_counts: list[int] = Field(min_length=1)
-    weight: float = Field(ge=1.0, le=5.0)
+    modes: list[GameModeSpec] = Field(default_factory=list)
+    playing_time_minutes: int | None = Field(default=None, ge=1, le=1440)
+    weight: float | None = Field(default=None, ge=1.0, le=5.0)
     asymmetry_level: AsymmetryLevel = AsymmetryLevel.SYMMETRIC
     factions: list[FactionSpec] = Field(default_factory=list)
     canonical_mechanics: list[str]
@@ -400,18 +742,25 @@ class GameRecipe(BaseModel):
     expansions: list[ExpansionSummary] = Field(default_factory=list)
     official_pdf: OfficialPdfInfo
     glossary: list[GlossaryTerm] = Field(default_factory=list)
+    components: list[GameComponentSpec] = Field(default_factory=list)
     chapters: list[ChapterSlide]
     player_aid: PlayerAidCard | None = None
     component_layouts: dict[str, ComponentLayout] = Field(default_factory=dict)
+    icon_legend: list[IconLegendEntry] = Field(default_factory=list)
     tracks: list[TrackSpec] = Field(default_factory=list)
+    review_notes: list[ReviewNote | str] = Field(default_factory=list)
+    coverage: list[str | dict[str, str]] = Field(default_factory=list)
+    active_expansions: list[str] = Field(default_factory=list)
+    expansion_changes: list["ExpansionChangeSummaryItem"] = Field(default_factory=list)
     recipe_version: str = "1.0.0"
 
     def filter_for_player_count(
         self,
         player_count: int,
         faction_id: str | None = None,
+        mode_id: str | None = None,
     ) -> "GameRecipe":
-        """Return a copy filtered by player_count and optional asymmetric faction_id."""
+        """Return a copy filtered by player_count, optional faction_id, and optional mode_id."""
         if player_count not in self.supported_player_counts:
             raise ValueError(
                 f"Player count {player_count} is not supported for {self.game_id}. "
@@ -424,6 +773,13 @@ class GameRecipe(BaseModel):
                     f"Unknown faction_id='{faction_id}' for {self.game_id}. "
                     f"Supported: {sorted(valid_factions)}"
                 )
+        if mode_id is not None and self.modes:
+            valid_modes = {m.mode_id for m in self.modes}
+            if mode_id not in valid_modes:
+                raise ValueError(
+                    f"Unknown mode_id='{mode_id}' for {self.game_id}. "
+                    f"Supported: {sorted(valid_modes)}"
+                )
         filtered_chapters: list[ChapterSlide] = []
         for chapter in self.chapters:
             matching_steps = [
@@ -431,6 +787,7 @@ class GameRecipe(BaseModel):
                 for step in chapter.steps
                 if (step.player_counts is None or player_count in step.player_counts)
                 and (faction_id is None or step.factions is None or faction_id in step.factions)
+                and (mode_id is None or not step.mode_ids or mode_id in step.mode_ids)
             ]
             filtered_chapters.append(chapter.model_copy(update={"steps": matching_steps}))
         return self.model_copy(update={"chapters": filtered_chapters})
@@ -446,6 +803,8 @@ class GameRecipe(BaseModel):
             wikidata_qid=self.wikidata_qid,
             edition=self.edition,
             supported_player_counts=self.supported_player_counts,
+            modes=self.modes,
+            playing_time_minutes=self.playing_time_minutes,
             weight=self.weight,
             asymmetry_level=self.asymmetry_level,
             factions=self.factions,
@@ -512,6 +871,9 @@ class RulebookUploadResponse(BaseModel):
     verification_passed: bool = True
     pdf_sha256: str | None = None
     duplicate_candidates: list[DuplicateCandidate] = Field(default_factory=list)
+    mode: Literal["base", "expansion"] = "base"
+    base_game_id: str | None = None
+    expansion_kind: ExpansionKind | None = None
 
 
 class RulebookJobProgress(BaseModel):
@@ -548,6 +910,9 @@ class RulebookJobStatusResponse(BaseModel):
     queue_position: int | None = Field(default=None, ge=1)
     estimated_wait_minutes: int | None = Field(default=None, ge=1)
     progress: RulebookJobProgress | None = None
+    mode: Literal["base", "expansion"] = "base"
+    base_game_id: str | None = None
+    expansion_kind: ExpansionKind | None = None
 
 
 class RulebookDeleteResponse(BaseModel):
@@ -559,3 +924,103 @@ class RulebookDeleteResponse(BaseModel):
     deleted_edges: int = 0
     deleted_cache: int = 0
     removed_upload_dir: bool = False
+
+
+class PatchInsertOp(BaseModel):
+    """Insert a new SlideStep into a target chapter (after/before optional anchor step)."""
+
+    op: Literal["insert"] = "insert"
+    chapter_id: ChapterId
+    after_step_id: str | None = None
+    before_step_id: str | None = None
+    step: SlideStep
+
+
+class PatchReplaceOp(BaseModel):
+    """Replace an existing SlideStep by step_id."""
+
+    op: Literal["replace"] = "replace"
+    step_id: str = Field(min_length=1, max_length=128)
+    step: SlideStep
+
+
+class PatchRemoveOp(BaseModel):
+    """Remove an existing SlideStep by step_id."""
+
+    op: Literal["remove"] = "remove"
+    step_id: str = Field(min_length=1, max_length=128)
+    reason: str | None = None
+
+
+PatchOp = Annotated[
+    PatchInsertOp | PatchReplaceOp | PatchRemoveOp,
+    Field(discriminator="op"),
+]
+
+
+class ExpansionChangeSummaryItem(BaseModel):
+    """Human-facing delta entry enabling '바뀐 점만' guide filtering and summary badges."""
+
+    step_id: str = Field(min_length=1, max_length=128)
+    chapter_id: ChapterId | None = None
+    kind: Literal["added", "modified", "removed", "player_count", "mode"] = "modified"
+    summary_ko: str = Field(min_length=1, max_length=320)
+    summary_en: str | None = Field(default=None, max_length=320)
+
+
+class ExpansionOntologyDelta(BaseModel):
+    """Incremental ontology nodes and edges introduced or retired by an expansion."""
+
+    nodes_added: list[GraphNode] = Field(default_factory=list)
+    edges_added: list[GraphEdge] = Field(default_factory=list)
+    nodes_removed: list[str] = Field(default_factory=list)
+
+
+class ExpansionReviewNote(BaseModel):
+    """Structured caution note recorded during expansion ingestion."""
+
+    item: str = Field(min_length=1, max_length=160)
+    note: str = Field(min_length=1, max_length=400)
+    page: int | None = Field(default=None, ge=1)
+
+
+class ExpansionPatch(BaseModel):
+    """Declarative patch recipe applied deterministically on top of a base GameRecipe."""
+
+    expansion_id: str = Field(min_length=1, max_length=96)
+    base_game_id: str = Field(min_length=1, max_length=96)
+    kind: ExpansionKind = "expansion"
+    title_ko: str = Field(min_length=1, max_length=120)
+    title_en: str | None = Field(default=None, max_length=120)
+    based_on_recipe_version: str = Field(default="1.0.0", min_length=1, max_length=32)
+    patch_version: str = Field(default="1.0.0", min_length=1, max_length=32)
+    status: Literal["ready", "pending", "needs_rebase"] | None = None
+    requires: list[str] = Field(default_factory=list)
+    conflicts_with: list[str] = Field(default_factory=list)
+    merge_priority: int = 100
+    player_counts_added: list[int] = Field(default_factory=list)
+    modes_added: list[GameModeSpec] = Field(default_factory=list)
+    glossary_added: list[GlossaryTerm] = Field(default_factory=list)
+    components_added: list[GameComponentSpec] = Field(default_factory=list)
+    components_removed: list[str] = Field(default_factory=list)
+    ops: list[PatchOp] = Field(default_factory=list)
+    change_summary: list[ExpansionChangeSummaryItem] = Field(default_factory=list)
+    ontology: ExpansionOntologyDelta = Field(default_factory=ExpansionOntologyDelta)
+    review_notes: list[ExpansionReviewNote | str] = Field(default_factory=list)
+    official_pdf: OfficialPdfInfo | None = None
+
+    def to_summary(
+        self,
+        status: Literal["ready", "pending", "unprocessed", "needs_rebase"] = "ready",
+    ) -> ExpansionSummary:
+        return ExpansionSummary(
+            expansion_id=self.expansion_id,
+            kind=self.kind,
+            title_ko=self.title_ko,
+            title_en=self.title_en,
+            status=status,
+            player_counts_added=list(self.player_counts_added),
+        )
+
+
+GameRecipe.model_rebuild()

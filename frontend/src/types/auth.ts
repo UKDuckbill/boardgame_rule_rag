@@ -39,6 +39,18 @@ export interface MeResponse {
   is_admin?: boolean;
 }
 
+export interface TierSpecItem {
+  tier: AccountTier;
+  qa_limit: number;
+  upload_limit: number;
+  upload_priority: number;
+  ad_free: boolean;
+}
+
+export interface TiersPolicyResponse {
+  tiers: TierSpecItem[];
+}
+
 export interface PlayedGamesSyncRequest {
   games: PlayedGameEntry[];
 }

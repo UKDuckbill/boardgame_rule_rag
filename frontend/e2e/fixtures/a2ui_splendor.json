@@ -1,0 +1,369 @@
+{
+  "game_id": "splendor_a2ui_fixture",
+  "slug": "splendor-a2ui-fixture",
+  "title_ko": "스플렌더",
+  "title_en": "Splendor",
+  "bgg_id": 148228,
+  "edition": "base",
+  "supported_player_counts": [2, 3, 4],
+  "modes": [],
+  "playing_time_minutes": 30,
+  "weight": 1.78,
+  "asymmetry_level": "symmetric",
+  "factions": [],
+  "canonical_mechanics": ["cm:engine_building", "cm:set_collection"],
+  "tagline_ko": "보석 토큰을 모아 개발 카드를 구매하고 할인 엔진을 구축해 15점을 달성하는 게임",
+  "tagline_en": "Collect gem tokens to buy development cards and reach 15 prestige points.",
+  "official_pdf": {
+    "publisher": "Space Cowboys",
+    "language": "ko",
+    "reference_filename": "splendor_en.pdf",
+    "total_pages": 4
+  },
+  "components": [
+    {
+      "component_id": "spl:comp:dev_cards",
+      "label": "1·2·3레벨 개발 카드",
+      "label_en": "Lv.1-3 Development Cards",
+      "kind": "deck",
+      "role": "market",
+      "default_zone": "center",
+      "summary": "구매하면 점수와 영구 보석 할인을 주는 카드 3묶음입니다.",
+      "appearance": "레벨별 색 띠가 있는 카드",
+      "source_page": 3,
+      "has_anatomy": true,
+      "icon": {
+        "shape": "card_std",
+        "color_hex": "#3C9A5A",
+        "label": "개발",
+        "label_en": "Dev",
+        "layout": { "rows": 3, "cols": 4, "with_deck": true },
+        "variants": [
+          { "variant_id": "lv3", "label": "Lv.3", "color_hex": "#3B5BA9" },
+          { "variant_id": "lv2", "label": "Lv.2", "color_hex": "#C9A43A" },
+          { "variant_id": "lv1", "label": "Lv.1", "color_hex": "#3F8A5C" }
+        ]
+      }
+    },
+    {
+      "component_id": "spl:comp:gem_tokens",
+      "label": "보석 토큰 5색",
+      "label_en": "5 Basic Gem Tokens",
+      "kind": "token",
+      "role": "supply",
+      "default_zone": "supply",
+      "summary": "카드를 살 때 내는 5가지 색깔 칩입니다.",
+      "appearance": "무게감 있는 플라스틱 원형 칩",
+      "source_page": 2,
+      "icon": {
+        "shape": "token_chip",
+        "color_hex": "#C8463D",
+        "label": "보석",
+        "label_en": "Gems",
+        "variants": [
+          { "variant_id": "ruby", "label": "루비", "color_hex": "#C8463D", "count_by_players": { "2": 4, "3": 5, "4": 7 } },
+          { "variant_id": "sapphire", "label": "사파이어", "color_hex": "#3767C4", "count_by_players": { "2": 4, "3": 5, "4": 7 } },
+          { "variant_id": "emerald", "label": "에메랄드", "color_hex": "#3E9A5E", "count_by_players": { "2": 4, "3": 5, "4": 7 } },
+          { "variant_id": "diamond", "label": "다이아", "color_hex": "#EDEAE3", "count_by_players": { "2": 4, "3": 5, "4": 7 } },
+          { "variant_id": "onyx", "label": "오닉스", "color_hex": "#2B2B2E", "count_by_players": { "2": 4, "3": 5, "4": 7 } }
+        ]
+      }
+    },
+    {
+      "component_id": "spl:comp:gold",
+      "label": "황금 조커 토큰",
+      "label_en": "Gold Joker Tokens",
+      "kind": "token",
+      "role": "supply",
+      "default_zone": "supply",
+      "quantity": 5,
+      "summary": "카드를 예약할 때 받는 만능 토큰입니다.",
+      "appearance": "황금색 원형 칩",
+      "source_page": 2,
+      "icon": {
+        "shape": "token_chip",
+        "color_hex": "#E3B23C",
+        "label": "황금",
+        "label_en": "Gold"
+      }
+    },
+    {
+      "component_id": "spl:comp:noble_tiles",
+      "label": "귀족 타일",
+      "label_en": "Noble Tiles",
+      "kind": "tile",
+      "role": "scoring",
+      "default_zone": "center",
+      "quantity_formula": "player_count + 1",
+      "summary": "보너스 조건을 채우면 3점을 주는 정사각 타일입니다.",
+      "appearance": "보라 띠가 있는 두꺼운 정사각 타일",
+      "source_page": 3,
+      "icon": {
+        "shape": "card_square",
+        "color_hex": "#7B4FC4",
+        "label": "귀족",
+        "label_en": "Noble"
+      }
+    }
+  ],
+  "icon_legend": [
+    {
+      "icon_id": "gem_ruby",
+      "label": "보너스 보석",
+      "label_en": "Bonus Gem",
+      "kind": "resource",
+      "meaning": "산 뒤부터 계속 쓰는 영구 할인 1개입니다.",
+      "rule_page": 3
+    }
+  ],
+  "component_layouts": {
+    "spl:comp:dev_cards": {
+      "component_id": "spl:comp:dev_cards",
+      "anatomy_class": "card",
+      "shape": "card_std",
+      "aspect": 0.71,
+      "dominant_colors": ["#3C9A5A", "#FBF8F1"],
+      "zones": [
+        {
+          "zone_id": "prestige",
+          "label": "왼쪽 위 · 점수",
+          "label_en": "Top Left · Prestige Points",
+          "short": "점수",
+          "role": "info",
+          "rect": [0.0, 0.0, 0.42, 0.21],
+          "order": 1,
+          "example": 1,
+          "note": "이 카드를 사면 얻는 점수예요. 숫자가 없으면 0점이에요.",
+          "rule_page": 3
+        },
+        {
+          "zone_id": "bonus",
+          "label": "오른쪽 위 · 보너스 보석",
+          "label_en": "Top Right · Bonus Gem",
+          "short": "보너스",
+          "role": "reward",
+          "rect": [0.7, 0.0, 0.3, 0.21],
+          "order": 2,
+          "icon_ids": ["gem_ruby"],
+          "note": "산 뒤부터 계속 쓰는 할인이에요. 이 색 보석이 하나 덜 들어요.",
+          "rule_page": 3
+        },
+        {
+          "zone_id": "cost",
+          "label": "왼쪽 아래 · 구매 비용",
+          "label_en": "Bottom Left · Cost",
+          "short": "비용",
+          "role": "cost",
+          "rect": [0.0, 0.52, 0.28, 0.48],
+          "order": 3,
+          "example": "파2 흰2 검1",
+          "note": "이만큼의 보석(할인 포함)을 내야 살 수 있어요.",
+          "rule_page": 3
+        },
+        {
+          "zone_id": "art",
+          "label": "가운데 · 그림",
+          "label_en": "Center · Artwork",
+          "short": "그림",
+          "role": "decor",
+          "rect": [0.3, 0.24, 0.7, 0.76],
+          "order": 4,
+          "note": "분위기용 그림이라 규칙과는 관계없어요. 신경 쓰지 않아도 돼요.",
+          "rule_page": 3
+        }
+      ]
+    }
+  },
+  "tracks": [],
+  "chapters": [
+    {
+      "chapter_id": "overview",
+      "title": "게임 개요",
+      "summary": "보석을 모아 개발 카드를 사고 15점을 먼저 모으는 게임입니다.",
+      "steps": [
+        {
+          "step_id": "spl_overview_1",
+          "title": "게임 목표",
+          "subtitle_dense": "보석 토큰을 모아 개발 카드를 구매하고 할인 보너스를 쌓아 15점을 먼저 달성하면 승리합니다.",
+          "subtitle_concise": "보석 모아 카드 구매 → 15점 달성.",
+          "scene": {
+            "type": "concept",
+            "focus_component_ids": ["spl:comp:gem_tokens", "spl:comp:dev_cards", "spl:comp:noble_tiles"]
+          },
+          "mutations": []
+        }
+      ]
+    },
+    {
+      "chapter_id": "setup",
+      "title": "게임 세팅",
+      "summary": "중앙에 카드와 귀족, 공급처에 보석을 놓습니다.",
+      "steps": [
+        {
+          "step_id": "spl_setup_cards",
+          "title": "개발 카드 펼치기",
+          "subtitle_dense": "개발 카드를 레벨별로 섞어 더미를 만들고, 레벨마다 4장씩 앞면으로 펼쳐 3줄로 놓습니다.",
+          "subtitle_concise": "개발 카드 3줄 × 4장 공개 배치.",
+          "rulebook_page": 3,
+          "scene": {
+            "type": "component_focus",
+            "focus_component_ids": ["spl:comp:dev_cards"]
+          },
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:dev_cards",
+              "to_zone": "center"
+            }
+          ]
+        },
+        {
+          "step_id": "spl_setup_table",
+          "title": "보석과 귀족 배치",
+          "subtitle_dense": "공급처에 5색 보석 각 {qty:spl:comp:gem_tokens}개와 황금 5개, 중앙에 귀족 {qty:spl:comp:noble_tiles}장을 놓습니다.",
+          "subtitle_concise": "보석 공급처 · 귀족 타일 배치 완료.",
+          "scene": {
+            "type": "table",
+            "focus_component_ids": ["spl:comp:gem_tokens", "spl:comp:noble_tiles"]
+          },
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gem_tokens",
+              "amount_formula": "player_count == 2 ? 4 : (player_count == 3 ? 5 : 7)",
+              "to_zone": "supply"
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gold",
+              "amount": 5,
+              "to_zone": "supply"
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:noble_tiles",
+              "amount_formula": "player_count + 1",
+              "to_zone": "center"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_concepts",
+      "title": "기본 개념",
+      "summary": "개발 카드 읽는 법",
+      "steps": [
+        {
+          "step_id": "spl_anatomy_dev",
+          "title": "개발 카드 읽는 법",
+          "subtitle_dense": "왼쪽 위는 점수, 오른쪽 위는 영구 할인 보석, 왼쪽 아래는 구매 비용입니다.",
+          "subtitle_concise": "점수 · 보너스 · 비용 3곳만 읽으면 됩니다.",
+          "rulebook_page": 3,
+          "scene": {
+            "type": "anatomy",
+            "focus_component_ids": ["spl:comp:dev_cards"],
+            "focus_zone_ids": ["prestige", "bonus", "cost", "art"]
+          },
+          "mutations": []
+        }
+      ]
+    },
+    {
+      "chapter_id": "round_flow",
+      "title": "라운드 진행",
+      "summary": "차례대로 행동 1개 선택",
+      "steps": [
+        {
+          "step_id": "spl_round_1",
+          "title": "자기 차례 진행",
+          "subtitle_dense": "자기 차례에 4가지 행동 중 정확히 하나를 고른 뒤, 귀족 조건을 확인합니다.",
+          "subtitle_concise": "행동 1개 수행 후 귀족 방문 확인.",
+          "scene": {
+            "type": "table",
+            "focus_component_ids": ["spl:comp:dev_cards"]
+          },
+          "mutations": []
+        }
+      ]
+    },
+    {
+      "chapter_id": "core_actions",
+      "title": "세부 행동",
+      "summary": "보석 가져오기 / 카드 구매 / 예약",
+      "steps": [
+        {
+          "step_id": "spl_action_gems",
+          "title": "보석 가져오기",
+          "subtitle_dense": "자기 차례에 서로 다른 색 보석 3개를 가져옵니다. 턴이 끝날 때 10개를 넘으면 초과분은 반납해요.",
+          "subtitle_concise": "다른 색 3개 또는 4개 이상일 때 같은 색 2개 (상한 10개).",
+          "scene": {
+            "type": "action_flow",
+            "focus_component_ids": ["spl:comp:gem_tokens"],
+            "before": [
+              { "component_id": "spl:comp:gem_tokens", "variant_id": "sapphire", "at": "player_1", "amount": 2 }
+            ]
+          },
+          "action_variants": [
+            {
+              "label": "A. 다른 색 3개",
+              "mutation_indexes": [0],
+              "rule_note": "보유 한도 10개"
+            },
+            {
+              "label": "B. 같은 색 2개",
+              "mutation_indexes": [1],
+              "rule_note": "공급처 4개 이상일 때"
+            }
+          ],
+          "mutations": [
+            {
+              "verb": "gain",
+              "target_component_id": "spl:comp:gem_tokens",
+              "amount": 3,
+              "from_zone": "supply",
+              "to_zone": "player_1",
+              "amount_note": "보유 한도 10개"
+            },
+            {
+              "verb": "gain",
+              "target_component_id": "spl:comp:gem_tokens",
+              "variant_id": "ruby",
+              "amount": 2,
+              "from_zone": "supply",
+              "to_zone": "player_1",
+              "amount_note": "해당 색 4개 이상일 때"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter_id": "end_game",
+      "title": "종료 및 점수",
+      "summary": "15점 달성 라운드 끝 종료",
+      "steps": [
+        {
+          "step_id": "spl_end_1",
+          "title": "승리 조건",
+          "subtitle_dense": "누군가 15점 이상이 되면 마지막 플레이어까지 차례를 마치고 가장 높은 점수가 승리합니다.",
+          "subtitle_concise": "15점 이상 라운드 완료 후 최다 득점 승리.",
+          "scene": {
+            "type": "concept",
+            "focus_component_ids": ["spl:comp:dev_cards", "spl:comp:noble_tiles"]
+          },
+          "mutations": []
+        }
+      ]
+    }
+  ],
+  "player_aid": {
+    "turn_checklist": [
+      "다른 색 보석 3개 또는 같은 색 2개 가져오기",
+      "개발 카드 1장 구매하기",
+      "개발 카드 1장 예약하고 황금 1개 받기"
+    ],
+    "goal_and_scoring": "15점 이상 달성 시 해당 라운드 종료 후 최고 점수 승리"
+  },
+  "recipe_version": "2.0.0"
+}

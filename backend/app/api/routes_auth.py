@@ -15,7 +15,7 @@ from app.api.dependencies import (
     ContainerDep,
     OptionalUserDep,
 )
-from app.core.accounts import create_session_token
+from app.core.accounts import build_tiers_response, create_session_token
 from app.schemas.auth import (
     DevLoginRequest,
     GoogleTokenRequest,
@@ -23,6 +23,7 @@ from app.schemas.auth import (
     PlayedGamesSyncRequest,
     SearchMissAck,
     SearchMissRequest,
+    TiersPolicyResponse,
     UserProfile,
 )
 from app.schemas.qa import PlayedGameEntry
@@ -42,15 +43,32 @@ def _set_session_cookie(
         secret=container.settings.auth_session_secret,
         ttl_seconds=container.settings.auth_session_ttl_seconds,
     )
+    samesite_mode = container.settings.auth_session_cookie_samesite
+    cookie_domain = (container.settings.auth_session_cookie_domain or "").strip() or None
+    secure_flag = True if samesite_mode == "none" else request_secure
     response.set_cookie(
         key=container.settings.auth_session_cookie_name,
         value=token,
         max_age=container.settings.auth_session_ttl_seconds,
         httponly=True,
-        samesite="lax",
-        secure=request_secure,
+        samesite=samesite_mode,
+        secure=secure_flag,
+        domain=cookie_domain,
         path="/",
     )
+
+
+def _verify_cross_site_origin(request: Request, container: ContainerDep) -> None:
+    """Enforce Origin allowlist on state-changing requests when SameSite=None is enabled."""
+    if container.settings.auth_session_cookie_samesite != "none":
+        return
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    allowed = {o.rstrip("/") for o in container.settings.cors_origins if o.strip()}
+    if not origin or origin not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cross-site request origin is not in CORS_ORIGINS",
+        )
 
 
 async def _verify_google_id_token(
@@ -114,6 +132,12 @@ async def _exchange_google_code(
             detail="Google token response missing id_token",
         )
     return await _verify_google_id_token(id_token=raw_id_token, expected_client_id=client_id)
+
+
+@router.get("/tiers", response_model=TiersPolicyResponse)
+async def get_tier_policies(container: ContainerDep) -> TiersPolicyResponse:
+    """Return server-authoritative tier quota policies configured via env/Settings."""
+    return build_tiers_response(container.settings)
 
 
 @router.get("/me", response_model=MeResponse)
@@ -282,8 +306,16 @@ async def google_oauth_verify(
 
 
 @router.post("/auth/logout")
-async def logout(response: Response, container: ContainerDep) -> dict[str, bool]:
-    response.delete_cookie(key=container.settings.auth_session_cookie_name, path="/")
+async def logout(
+    request: Request, response: Response, container: ContainerDep
+) -> dict[str, bool]:
+    _verify_cross_site_origin(request, container)
+    cookie_domain = (container.settings.auth_session_cookie_domain or "").strip() or None
+    response.delete_cookie(
+        key=container.settings.auth_session_cookie_name,
+        domain=cookie_domain,
+        path="/",
+    )
     return {"ok": True}
 
 

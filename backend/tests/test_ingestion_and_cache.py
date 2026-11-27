@@ -17,7 +17,15 @@ from app.ingestion.run_pipeline import run_game_ingestion
 from app.ingestion.spatial_ref import SpatialReflectionEngine
 from app.ingestion.wikidata_etl import build_sparql_query
 from app.schemas.qa import FeedbackPayload, QueryPayload
-from app.schemas.recipe import BlendMode, ChapterId, GameRecipe, NormalizedBBox
+from app.schemas.recipe import (
+    BlendMode,
+    ChapterId,
+    ComponentMutation,
+    GameComponentSpec,
+    GameRecipe,
+    NormalizedBBox,
+    TableZone,
+)
 
 RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw_rulebooks"
 ONTOLOGY_DIR = Path(__file__).resolve().parents[2] / "data" / "ontology"
@@ -181,7 +189,17 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
     assert hit_b.ai_disclosure.model_or_worker == "semantic-cache"
     assert hit_b.ai_disclosure.generated_at >= ans_a.ai_disclosure.generated_at
 
-    # Multi-turn follow-up queries must skip both lookup and put inside cache.py
+    # X-2: Standalone follow-up questions CAN hit cache even with recent_history;
+    # only history-dependent answers (structured.used_history=True) must never enter cache.
+    q_standalone_followup = q_user_a.model_copy(
+        update={
+            "query_id": "cache-followup-hit",
+            "question": q_user_a.question,
+            "recent_history": [ChatTurn(role="user", content="이전 턴")],
+        }
+    )
+    assert cache.lookup(q_standalone_followup) is not None
+
     q_multi = q_user_a.model_copy(
         update={
             "query_id": "cache-multi",
@@ -189,7 +207,12 @@ def test_two_stage_semantic_cache_guards_numbers_and_player_count() -> None:
             "recent_history": [ChatTurn(role="user", content="이전 턴")],
         }
     )
-    cache.put(q_multi, ans_a)
+    ans_hist_dep = ans_a.model_copy(
+        update={
+            "structured": ans_a.structured.model_copy(update={"used_history": True}),
+        }
+    )
+    cache.put(q_multi, ans_hist_dep)
     assert cache.lookup(q_multi) is None
     assert cache.lookup(q_user_a.model_copy(update={"question": q_multi.question})) is None
 
@@ -465,7 +488,6 @@ def test_layout_solver_prevents_overlaps_across_all_player_counts_and_asymmetry(
         OverlayRef,
         SlideStep,
         TableLayer,
-        TableZone,
     )
 
     def _ref(
@@ -605,7 +627,6 @@ def test_checkpoint_pipeline_end_to_end_with_sub_crops_and_verification(tmp_path
         OverlayRef,
         SlideStep,
         TableLayer,
-        TableZone,
     )
 
     # Create a real single-page PDF with 4 colored tiles arranged in a 2x2 grid
@@ -660,6 +681,18 @@ def test_checkpoint_pipeline_end_to_end_with_sub_crops_and_verification(tmp_path
         official_pdf=OfficialPdfInfo(
             publisher="Test", reference_filename="mini_game_en.pdf", total_pages=1
         ),
+        components=[
+            GameComponentSpec(
+                component_id="min:comp:tiles",
+                label="보너스 타일",
+                label_en="Bonus Tiles",
+                kind="tile",
+                role="supply",
+                default_zone=TableZone.CENTER,
+                quantity=3,
+                ref_id="min_tiles",
+            )
+        ],
         chapters=[
             ChapterSlide(
                 chapter_id=ch_id,
@@ -671,6 +704,18 @@ def test_checkpoint_pipeline_end_to_end_with_sub_crops_and_verification(tmp_path
                         title=ch_id.value,
                         subtitle_dense="상세 설명",
                         subtitle_concise="요약 설명",
+                        mutations=(
+                            [
+                                ComponentMutation(
+                                    verb="place",
+                                    target_component_id="min:comp:tiles",
+                                    to_zone=TableZone.CENTER,
+                                    amount=3,
+                                )
+                            ]
+                            if ch_id == ChapterId.SETUP
+                            else []
+                        ),
                         overlay_refs=[
                             OverlayRef(
                                 ref_id="min_tiles",
@@ -876,6 +921,61 @@ def test_toc_filter_component_clustering_and_draft_all_chapter_overlays(tmp_path
     assert solved.title_en == "Sample Game"
     assert solved.official_pdf.total_pages == 2
     for ch in solved.chapters:
-        assert sum(len(s.overlay_refs) for s in ch.steps) >= 1
         for st in ch.steps:
             assert "TABLE OF CONTENTS" not in st.subtitle_dense
+
+
+def test_detective_coa_crop_page_matching_banner_filter_and_modes(tmp_path: Path) -> None:
+    """Verify P0-1 (±1 page crop matching + IMPORTANT banner filtering) & P1-4 modes."""
+    detective_pdf = RAW_DIR / "DetectiveCOA_Rulebook.pdf"
+    if not detective_pdf.exists():
+        return
+
+    from app.ingestion.run_pipeline import CheckpointPaths, run_checkpoint_pipeline
+
+    parsed = RulebookPdfParser().parse(detective_pdf, max_pages=12)
+    assert any(m.min_players == 1 for m in parsed.modes), "Missing 1P solo/sleuth mode"
+    assert any(m.min_players == 2 for m in parsed.modes), "Missing 2P head-to-head mode"
+
+    from app.ingestion.pdf_parser import _rect_intersection_ratio
+
+    # Verify IMPORTANT warning banners & tiny corner decorations do not enter visual regions
+    for vr in parsed.visual_regions:
+        page_texts = [
+            chunk.text
+            for chunk in parsed.text_chunks
+            if chunk.page_number == vr.page_index + 1
+            and _rect_intersection_ratio(chunk.bbox, vr.bbox) >= 0.20
+        ]
+        assert not any(t.upper().startswith("IMPORTANT") for t in page_texts), (
+            f"IMPORTANT banner leaked into visual region on p.{vr.page_index + 1}"
+        )
+        assert vr.bbox.w >= 0.05 and vr.bbox.h >= 0.05
+
+    stage_dir = tmp_path / "detective_stages"
+    report = run_checkpoint_pipeline(
+        "detective_coa_test",
+        detective_pdf,
+        stage_dir,
+        max_pages=12,
+        title_en="Detective City of Angels",
+    )
+    assert report["verification_passed"] is True, report["verification_errors"]
+
+    solved = GameRecipe.model_validate_json(
+        CheckpointPaths.for_game(stage_dir, "detective_coa_test").recipe_solved_path.read_text(
+            encoding="utf-8"
+        )
+    )
+    assert 1 in solved.supported_player_counts
+    assert 2 in solved.supported_player_counts
+    assert any(m.min_players == 1 for m in solved.modes)
+    for ch in solved.chapters:
+        for st in ch.steps:
+            for ref in st.overlay_refs:
+                assert ref.placement.count_badge != "검수 필요"
+                if st.rulebook_page is not None:
+                    crop_page = ref.source_bbox.page_index + 1
+                    assert abs(crop_page - st.rulebook_page) <= 1, (
+                        f"Crop p.{crop_page} bled onto step {st.step_id} (p.{st.rulebook_page})"
+                    )

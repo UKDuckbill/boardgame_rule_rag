@@ -7,6 +7,9 @@ export type SkillLevel = "played" | "mastered";
 export interface PlayedGameEntry {
   game_id: string;
   title: string;
+  bgg_id?: number | null;
+  original_name?: string | null;
+  in_catalog?: boolean;
   skill_level: SkillLevel;
   play_count: number;
 }
@@ -45,11 +48,15 @@ export interface Citation {
 }
 
 export interface StructuredAnswer {
+  conclusion?: string | null;
+  other_count_notes?: string[];
   anchor?: string | null;
   anchor_game_id?: string | null;
   anchor_similarity?: number | null;
   mechanics: string;
   delta?: string | null;
+  used_history?: boolean;
+  resolved_question?: string | null;
 }
 
 export interface AiDisclosureMeta {
@@ -70,6 +77,7 @@ export interface AnswerPayload {
   condition_label_ko?: string | null;
   condition_label_en?: string | null;
   cache_hit?: boolean;
+  cache_source?: string | null;
   structured: StructuredAnswer;
   rendered_markdown: string;
   citations: Citation[];

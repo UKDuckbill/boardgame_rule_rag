@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>업로드 세부 상태</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#08090A}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+input::placeholder{color:#8B8F97}
+</style>
+</helmet>
+<div style="width: 1250px; height: 844px; background: #08090A; display: flex; gap: 40px; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #F4F2EE">
+
+  <div style="position: relative; width: 390px; height: 844px; background: #0F1012; overflow: hidden">
+    <div aria-hidden="true" style="padding: 160px 20px 0; display: flex; flex-direction: column; gap: 16px; opacity: 0.35">
+      <span style="font-size: 30px; font-weight: 900; line-height: 1.3">어떤 게임을<br>배워볼까요?</span>
+      <span style="height: 56px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31"></span>
+      <span style="height: 56px; border-radius: 16px; background: #F2B33D"></span>
+    </div>
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.55)"></div>
+    <section role="dialog" aria-label="룰북 올리기" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 20px 28px; border-radius: 22px 22px 0 0; background: #141518; border-top: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: center"><span style="width: 40px; height: 5px; border-radius: 3px; background: #3A3D44"></span></div>
+      <span style="font-size: 18px; font-weight: 700">이 룰북으로 설명을 만들까요?</span>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #1E2024">
+        <div style="width: 40px; height: 40px; border-radius: 10px; background: #2A2418; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2B33D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+        </div>
+        <div style="flex: 1; min-width: 0">
+          <div style="font-size: 15px; font-weight: 700">my_rulebook.pdf</div>
+          <div style="font-size: 12px; color: #A3A6AD">24쪽 · 8.2MB</div>
+        </div>
+        <button type="button" style="height: 40px; padding: 0 10px; border: 0; background: transparent; color: #A3A6AD; font: inherit; font-size: 13px">바꾸기</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="hint" style="font-size: 13px; color: #C9CBD0">게임 이름 <span style="color: #8B8F97">(선택)</span></label>
+        <input id="hint" type="text" placeholder="알면 적어 주세요. 더 정확해져요" style="height: 50px; padding: 0 14px; border-radius: 14px; border: 1px solid #2A2C31; background: #1E2024; color: #F4F2EE; font: inherit; font-size: 15px; outline: none">
+      </div>
+      <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #8B8F97">이미 있는 게임 같으면 먼저 확인을 물어봐요. 룰북 파일은 이 기기에만 저장돼요. 오늘 업로드 0 / 1회</p>
+      <a href="Processing.dc.html" style="height: 54px; border-radius: 16px; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">설명 만들기 · 보통 5분 안팎</a>
+    </section>
+  </div>
+
+  <div style="width: 390px; height: 844px; background: #0F1012; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 0 28px; box-sizing: border-box; text-align: center">
+    <div style="width: 72px; height: 72px; border-radius: 36px; background: #2E1D1B; display: flex; align-items: center; justify-content: center">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F08A80" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6"></path><circle cx="12" cy="17" r="0.6" fill="#F08A80"></circle><circle cx="12" cy="12" r="9.5"></circle></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 22px; font-weight: 900">설명을 만들지 못했어요</span>
+      <span style="font-size: 15px; line-height: 1.55; color: #A3A6AD">룰북 글자를 읽을 수 없었어요.<br>스캔본이라면 글자가 선명한 파일로 다시 올려 주세요.</span>
+    </div>
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 10px">
+      <button type="button" style="height: 54px; border-radius: 16px; border: 0; background: #F2B33D; color: #1A1406; font: inherit; font-size: 16px; font-weight: 700">다른 파일 올리기</button>
+      <button type="button" style="height: 54px; border-radius: 16px; border: 1px solid #2A2C31; background: transparent; color: #F4F2EE; font: inherit; font-size: 15px">다시 시도</button>
+    </div>
+    <div style="width: 100%; padding: 12px 14px; border-radius: 12px; background: #17181B; text-align: left; font-size: 12px; line-height: 1.6; color: #A3A6AD; box-sizing: border-box">
+      다른 오류 문구<br>· PDF만 올릴 수 있어요<br>· 파일이 너무 커요 (최대 [N]MB)<br>· 지금 사람이 많아요. 끝나면 알림으로 알려드릴게요
+    </div>
+    <span style="font-size: 13px; color: #7FD1A8">실패한 요청은 오늘 업로드 횟수에서 빼지 않아요</span>
+  </div>
+
+  <div style="position: relative; width: 390px; height: 844px; background: #0F1012; overflow: hidden">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.55)"></div>
+    <section role="dialog" aria-label="같은 게임 확인" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 20px 28px; border-radius: 22px 22px 0 0; background: #141518; border-top: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: center"><span style="width: 40px; height: 5px; border-radius: 3px; background: #3A3D44"></span></div>
+      <span style="font-size: 18px; font-weight: 700">이미 있는 게임 같아요</span>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #1E2024">
+        <span style="width: 44px; height: 44px; border-radius: 10px; background: #2A2418; color: #F2B33D; display: flex; align-items: center; justify-content: center; font-weight: 900">S</span>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 700">스플렌더 · 기본판</span>
+          <span style="font-size: 12px; color: #A3A6AD">올린 파일: Splendor 2nd Edition (영문) · 4쪽</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #A3A6AD">같은 게임이면 기다리지 않고 바로 열어요. 업로드 횟수에서도 빼지 않아요.</p>
+      <a href="AdGate.dc.html" style="height: 54px; border-radius: 16px; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none">네, 같은 게임이에요 · 바로 열기</a>
+      <a href="Processing.dc.html" style="min-height: 48px; border-radius: 16px; border: 1px solid #2A2C31; color: #F4F2EE; display: flex; align-items: center; justify-content: center; font-size: 14px; text-decoration: none; text-align: center; padding: 0 12px">다른 판본 · 확장이에요 · 새로 만들기</a>
+      <span style="font-size: 12px; color: #8B8F97; text-align: center">새로 만들면 기존 설명과 달라진 점만 만들어요</span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1250,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

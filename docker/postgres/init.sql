@@ -89,6 +89,8 @@ CREATE TABLE IF NOT EXISTS public.quota_reservations (
 
 CREATE INDEX IF NOT EXISTS idx_quota_reservations_resource
     ON public.quota_reservations (kind, resource_id);
+CREATE INDEX IF NOT EXISTS idx_quota_reservations_user_date_status
+    ON public.quota_reservations (user_id, kst_date, status);
 
 CREATE TABLE IF NOT EXISTS public.user_played_games (
     user_id TEXT NOT NULL REFERENCES public.users (user_id) ON DELETE CASCADE,

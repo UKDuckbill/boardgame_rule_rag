@@ -9,7 +9,7 @@ from app.schemas.qa import Locale, PlayedGameEntry
 
 AccountTier = Literal["guest", "member", "supporter_1", "supporter_2"]
 QuotaKind = Literal["qa", "upload"]
-ReservationStatus = Literal["reserved", "committed", "refunded"]
+ReservationStatus = Literal["reserved", "committed", "refunded", "refunded_judge"]
 
 
 class UserProfile(BaseModel):
@@ -54,6 +54,22 @@ class MeResponse(BaseModel):
     ads: AdPolicy
     quota: QuotaSnapshot
     is_admin: bool = False
+
+
+class TierSpecItem(BaseModel):
+    """Server-authoritative tier quota and privilege entry."""
+
+    tier: AccountTier
+    qa_limit: int = Field(ge=0)
+    upload_limit: int = Field(ge=0)
+    upload_priority: int = Field(ge=0)
+    ad_free: bool = False
+
+
+class TiersPolicyResponse(BaseModel):
+    """Dynamic tier policy table served by `GET /api/v1/tiers`."""
+
+    tiers: list[TierSpecItem]
 
 
 class QuotaReservation(BaseModel):

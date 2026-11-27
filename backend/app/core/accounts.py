@@ -19,19 +19,52 @@ from app.schemas.auth import (
     QuotaKind,
     QuotaReservation,
     QuotaSnapshot,
+    TierSpecItem,
+    TiersPolicyResponse,
     UserProfile,
 )
 from app.schemas.qa import Locale, PlayedGameEntry, SkillLevel
 
 KST = ZoneInfo("Asia/Seoul")
 
-# Tier policy table: tier -> (daily_qa_limit, daily_upload_limit, upload_priority)
+# Default tier policy table matching entry_flow_search_first.md §7.1 & §7.5:
+# tier -> (daily_qa_limit, daily_upload_limit, upload_priority)
 TIER_POLICY: dict[AccountTier, tuple[int, int, int]] = {
     "guest": (0, 0, 0),
-    "member": (5, 3, 0),
-    "supporter_1": (25, 5, 1),
-    "supporter_2": (40, 10, 10),
+    "member": (10, 1, 0),
+    "supporter_1": (25, 1, 1),
+    "supporter_2": (40, 3, 10),
 }
+
+
+def build_tier_policy_table(
+    settings: Settings | None = None,
+) -> dict[AccountTier, tuple[int, int, int]]:
+    """Build tier policy mapping dynamically from server Settings (env-overridable)."""
+    if settings is None:
+        return dict(TIER_POLICY)
+    return {
+        "guest": (0, 0, 0),
+        "member": (settings.quota_member_qa, settings.quota_member_upload, 0),
+        "supporter_1": (settings.quota_supporter_1_qa, settings.quota_supporter_1_upload, 1),
+        "supporter_2": (settings.quota_supporter_2_qa, settings.quota_supporter_2_upload, 10),
+    }
+
+
+def build_tiers_response(settings: Settings | None = None) -> TiersPolicyResponse:
+    """Serialize server tier quotas & privileges for `GET /api/v1/tiers`."""
+    policy = build_tier_policy_table(settings)
+    items = [
+        TierSpecItem(
+            tier=tier_id,
+            qa_limit=qa_limit,
+            upload_limit=upload_limit,
+            upload_priority=priority,
+            ad_free=tier_id in ("supporter_1", "supporter_2"),
+        )
+        for tier_id, (qa_limit, upload_limit, priority) in policy.items()
+    ]
+    return TiersPolicyResponse(tiers=items)
 
 
 class QuotaExceededError(Exception):
@@ -62,10 +95,12 @@ def resolve_limits_and_ads(
     user: UserProfile | None,
     *,
     ads_enabled_flag: bool = False,
+    settings: Settings | None = None,
 ) -> tuple[AccountTier, int, int, int, AdPolicy]:
     """Compute tier limits, upload priority, and server-authoritative ad switches."""
     tier: AccountTier = user.tier if user is not None else "guest"
-    qa_limit, upload_limit, priority = TIER_POLICY[tier]
+    policy = build_tier_policy_table(settings)
+    qa_limit, upload_limit, priority = policy[tier]
     tier_has_ads = tier in ("guest", "member") and not (
         user is not None and user.ads_removed_forever
     )
@@ -178,7 +213,13 @@ class AccountStore(ABC):
         """Mark reserved quota unit committed after successful generation."""
 
     @abstractmethod
-    def refund_reservation(self, *, kind: QuotaKind, resource_id: str) -> bool:
+    def refund_reservation(
+        self,
+        *,
+        kind: QuotaKind,
+        resource_id: str,
+        judge_fail: bool = False,
+    ) -> bool:
         """Idempotently refund reserved quota on exact original kst_date upon failure."""
 
     @abstractmethod
@@ -228,11 +269,16 @@ class AccountStore(ABC):
     def list_search_misses(self, limit: int = 50) -> list[dict[str, Any]]:
         """List recent 0-result search logs."""
 
+    @abstractmethod
+    def reset_all(self) -> dict[str, int]:
+        """Clear all user accounts, sessions/quotas, played games, and telemetry logs."""
+
 
 class InMemoryAccountStore(AccountStore):
     """Thread-safe in-memory account and atomic KST quota ledger for tests/local mode."""
 
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings | None = None) -> None:
+        self.settings = settings
         self._lock = threading.Lock()
         self._users: dict[str, UserProfile] = {}
         self._google_sub_index: dict[str, str] = {}
@@ -298,6 +344,7 @@ class InMemoryAccountStore(AccountStore):
             tier, qa_limit, upload_limit, _, ads = resolve_limits_and_ads(
                 user,
                 ads_enabled_flag=ads_enabled_flag,
+                settings=self.settings,
             )
             counts = (
                 self._daily_used.get((user.user_id, today_kst), {"qa": 0, "upload": 0})
@@ -340,7 +387,9 @@ class InMemoryAccountStore(AccountStore):
             user = self._users.get(user_id)
             if user is None:
                 raise QuotaExceededError(kind=kind, limit=0, kst_date=today_kst, tier="guest")
-            tier, qa_limit, upload_limit, _, _ = resolve_limits_and_ads(user)
+            tier, qa_limit, upload_limit, _, _ = resolve_limits_and_ads(
+                user, settings=self.settings
+            )
             limit = qa_limit if kind == "qa" else upload_limit
             key = (user_id, today_kst)
             counts = self._daily_used.setdefault(key, {"qa": 0, "upload": 0})
@@ -368,16 +417,40 @@ class InMemoryAccountStore(AccountStore):
             )
             return True
 
-    def refund_reservation(self, *, kind: QuotaKind, resource_id: str) -> bool:
+    def refund_reservation(
+        self,
+        *,
+        kind: QuotaKind,
+        resource_id: str,
+        judge_fail: bool = False,
+    ) -> bool:
         with self._lock:
             res = self._reservations_by_resource.get((kind, resource_id))
             if res is None or res.status != "reserved":
                 return False
+            if judge_fail:
+                cap = (
+                    self.settings.qa_judge_fail_refund_daily_cap
+                    if self.settings is not None
+                    else 5
+                )
+                prior_judge_refunds = sum(
+                    1
+                    for item in self._reservations_by_resource.values()
+                    if item.user_id == res.user_id
+                    and item.kst_date == res.kst_date
+                    and item.status == "refunded_judge"
+                )
+                if prior_judge_refunds >= cap:
+                    self._reservations_by_resource[(kind, resource_id)] = res.model_copy(
+                        update={"status": "committed"}
+                    )
+                    return False
             counts = self._daily_used.get((res.user_id, res.kst_date))
             if counts is not None and counts[kind] > 0:
                 counts[kind] -= 1
             self._reservations_by_resource[(kind, resource_id)] = res.model_copy(
-                update={"status": "refunded"}
+                update={"status": "refunded_judge" if judge_fail else "refunded"}
             )
             return True
 
@@ -450,12 +523,32 @@ class InMemoryAccountStore(AccountStore):
         with self._lock:
             return list(reversed(self._search_misses[-limit:]))
 
+    def reset_all(self) -> dict[str, int]:
+        with self._lock:
+            counts = {
+                "users": len(self._users),
+                "daily_quotas": len(self._daily_used),
+                "quota_reservations": len(self._reservations_by_resource),
+                "played_games": sum(len(v) for v in self._played_games.values()),
+                "llm_usage": len(self._llm_usage),
+                "search_misses": len(self._search_misses),
+            }
+            self._users.clear()
+            self._google_sub_index.clear()
+            self._daily_used.clear()
+            self._reservations_by_resource.clear()
+            self._played_games.clear()
+            self._llm_usage.clear()
+            self._search_misses.clear()
+            return counts
+
 
 class PostgresAccountStore(AccountStore):
     """PostgreSQL-backed account & atomic KST quota ledger."""
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, settings: Settings | None = None) -> None:
         self.dsn = dsn
+        self.settings = settings
 
     def _connection(self) -> Any:
         import psycopg
@@ -583,6 +676,7 @@ class PostgresAccountStore(AccountStore):
         tier, qa_limit, upload_limit, _, ads = resolve_limits_and_ads(
             user,
             ads_enabled_flag=ads_enabled_flag,
+            settings=self.settings,
         )
         qa_used = 0
         upload_used = 0
@@ -633,7 +727,9 @@ class PostgresAccountStore(AccountStore):
         user = self.get_user(user_id)
         if user is None:
             raise QuotaExceededError(kind=kind, limit=0, kst_date=today_kst, tier="guest")
-        tier, qa_limit, upload_limit, _, _ = resolve_limits_and_ads(user)
+        tier, qa_limit, upload_limit, _, _ = resolve_limits_and_ads(
+            user, settings=self.settings
+        )
         limit = qa_limit if kind == "qa" else upload_limit
         res_id = uuid.uuid4().hex
 
@@ -705,16 +801,66 @@ class PostgresAccountStore(AccountStore):
             conn.commit()
         return row is not None
 
-    def refund_reservation(self, *, kind: QuotaKind, resource_id: str) -> bool:
+    def refund_reservation(
+        self,
+        *,
+        kind: QuotaKind,
+        resource_id: str,
+        judge_fail: bool = False,
+    ) -> bool:
         with self._connection() as conn, conn.cursor() as cur:
             cur.execute(
                 """
+                SELECT user_id, kst_date, status
+                FROM public.quota_reservations
+                WHERE kind = %s AND resource_id = %s
+                FOR UPDATE
+                """,
+                (kind, resource_id),
+            )
+            res_row = cur.fetchone()
+            if res_row is None or str(res_row[2]) != "reserved":
+                conn.rollback()
+                return False
+            res_user_id, res_kst_date = str(res_row[0]), res_row[1]
+
+            if judge_fail:
+                cap = (
+                    self.settings.qa_judge_fail_refund_daily_cap
+                    if self.settings is not None
+                    else 5
+                )
+                cur.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM public.quota_reservations
+                    WHERE user_id = %s AND kst_date = %s AND status = 'refunded_judge'
+                    """,
+                    (res_user_id, res_kst_date),
+                )
+                prior_row = cur.fetchone()
+                prior_count = int(prior_row[0]) if prior_row else 0
+                if prior_count >= cap:
+                    cur.execute(
+                        """
+                        UPDATE public.quota_reservations
+                        SET status = 'committed', updated_at = NOW()
+                        WHERE kind = %s AND resource_id = %s AND status = 'reserved'
+                        """,
+                        (kind, resource_id),
+                    )
+                    conn.commit()
+                    return False
+
+            next_status = "refunded_judge" if judge_fail else "refunded"
+            cur.execute(
+                """
                 UPDATE public.quota_reservations
-                SET status = 'refunded', updated_at = NOW()
+                SET status = %s, updated_at = NOW()
                 WHERE kind = %s AND resource_id = %s AND status = 'reserved'
                 RETURNING user_id, kst_date
                 """,
-                (kind, resource_id),
+                (next_status, kind, resource_id),
             )
             row = cur.fetchone()
             if row is None:
@@ -894,9 +1040,27 @@ class PostgresAccountStore(AccountStore):
             for row in rows
         ]
 
+    def reset_all(self) -> dict[str, int]:
+        tables = (
+            ("quota_reservations", "public.quota_reservations"),
+            ("daily_quotas", "public.daily_quotas"),
+            ("played_games", "public.user_played_games"),
+            ("users", "public.users"),
+            ("llm_usage", "public.llm_usage_logs"),
+            ("search_misses", "public.search_miss_logs"),
+            ("qa_feedback", "public.qa_feedback_logs"),
+        )
+        counts: dict[str, int] = {}
+        with self._connection() as conn, conn.cursor() as cur:
+            for key, qualified in tables:
+                cur.execute(f"DELETE FROM {qualified}")  # noqa: S608
+                counts[key] = max(0, int(cur.rowcount or 0))
+            conn.commit()
+        return counts
+
 
 def build_account_store(settings: Settings) -> AccountStore:
     """Instantiate PostgreSQL or in-memory account & KST quota store."""
     if settings.graph_backend == "postgres":
-        return PostgresAccountStore(settings.database_url)
-    return InMemoryAccountStore()
+        return PostgresAccountStore(settings.database_url, settings=settings)
+    return InMemoryAccountStore(settings=settings)

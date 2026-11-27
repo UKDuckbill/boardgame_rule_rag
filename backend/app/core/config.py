@@ -45,14 +45,23 @@ class Settings(BaseSettings):
     # API-key LLM execution & hard token caps (spec §7.1, §8.2, §8.3)
     anthropic_api_key: str | None = None
     anthropic_base_url: str = "https://api.anthropic.com"
-    llm_qa_model: str = "claude-haiku-4-5-20251001"
-    llm_ingest_model: str = "claude-haiku-4-5-20251001"
-    llm_escalation_model: str = "claude-sonnet-4-5-20250929"
+    llm_qa_model: str = "claude-haiku-5-5"
+    llm_ingest_model: str = "claude-haiku-5-5"
+    llm_ingest_escalation_model: str = "claude-sonnet-5-5"
     llm_qa_max_input_tokens: int = Field(default=5000, ge=500, le=5000)
     llm_qa_max_output_tokens: int = Field(default=1500, ge=200, le=1500)
     llm_ingest_max_input_tokens: int = Field(default=120000, ge=1000)
     llm_ingest_max_output_tokens: int = Field(default=8192, ge=500)
     llm_usd_to_krw: float = 1400.0
+
+    # Server-configurable daily KST tier quotas (spec §7.1, §7.5)
+    quota_member_qa: int = Field(default=10, ge=0)
+    quota_member_upload: int = Field(default=1, ge=0)
+    quota_supporter_1_qa: int = Field(default=25, ge=0)
+    quota_supporter_1_upload: int = Field(default=1, ge=0)
+    quota_supporter_2_qa: int = Field(default=40, ge=0)
+    quota_supporter_2_upload: int = Field(default=3, ge=0)
+    qa_judge_fail_refund_daily_cap: int = Field(default=5, ge=0)
 
     # Auth, Tier Quotas (KST daily reset), Ads & Admin controls
     ads_enabled: bool = False
@@ -62,6 +71,8 @@ class Settings(BaseSettings):
     frontend_base_url: str = "http://localhost:3000"
     auth_session_secret: str = DEFAULT_LOCAL_AUTH_SECRET
     auth_session_cookie_name: str = "bg_session"
+    auth_session_cookie_domain: str | None = None
+    auth_session_cookie_samesite: Literal["lax", "none"] = "lax"
     auth_session_ttl_seconds: int = Field(default=60 * 60 * 24 * 30, ge=300)
     admin_emails: list[str] = Field(default_factory=list)
 
@@ -76,6 +87,10 @@ class Settings(BaseSettings):
     @property
     def queue_dir(self) -> Path:
         return self.data_dir / "queue"
+
+    @property
+    def expansions_dir(self) -> Path:
+        return self.data_dir / "expansions"
 
     @model_validator(mode="after")
     def _reject_default_internal_token_in_non_local(self) -> "Settings":

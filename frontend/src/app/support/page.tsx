@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 
 import { useAssistant } from "@/context/AssistantContext";
+import { t } from "@/lib/messages";
 
 const PLANS = [
   {
@@ -15,18 +16,6 @@ const PLANS = [
     priceEn: "$1.99 / mo",
     descKo: "배너 없이, 질문을 넉넉하게",
     descEn: "Ad-free with generous daily Q&A",
-    perksKo: [
-      "배너 · 룰북 열 때 광고가 사라져요",
-      "새 질문 하루 25회",
-      "룰북 올리기 하루 5회",
-      "마이페이지에 후원자 표시",
-    ],
-    perksEn: [
-      "Removes banner & pre-roll ads",
-      "25 new Q&As per day",
-      "5 rulebook uploads per day",
-      "Supporter badge in My Page",
-    ],
   },
   {
     id: "supporter_2" as const,
@@ -36,23 +25,11 @@ const PLANS = [
     priceEn: "$3.99 / mo",
     descKo: "자주 하는 모임이라면",
     descEn: "Built for frequent game nights",
-    perksKo: [
-      "배너 · 룰북 열 때 광고가 사라져요",
-      "새 질문 하루 40회",
-      "룰북 올리기 하루 10회 · 우선 처리",
-      "마이페이지에 후원자 표시",
-    ],
-    perksEn: [
-      "Removes banner & pre-roll ads",
-      "40 new Q&As per day",
-      "10 rulebook uploads per day · Priority queue",
-      "Supporter badge in My Page",
-    ],
   },
 ];
 
 export default function SupportPage() {
-  const { locale, devLoginAs } = useAssistant();
+  const { locale, tiers, devLoginAs } = useAssistant();
   const isEn = locale === "en";
   const [selectedPlan, setSelectedPlan] = useState<"supporter_1" | "supporter_2">("supporter_1");
   const [notice, setNotice] = useState<string | null>(null);
@@ -65,6 +42,20 @@ export default function SupportPage() {
   }, []);
 
   const cur = PLANS.find((p) => p.id === selectedPlan) ?? PLANS[0];
+  const tierSpec = tiers.find((item) => item.tier === cur.id);
+  const qaCount = tierSpec ? tierSpec.qa_limit : "—";
+  const uploadCount = tierSpec ? tierSpec.upload_limit : "—";
+  const hasPriority = (tierSpec?.upload_priority ?? 0) >= 10 || cur.id === "supporter_2";
+  const perks = [
+    isEn ? "Removes banner & pre-roll ads" : "배너 · 룰북 열 때 광고가 사라져요",
+    t(locale, "account.supporterQaPerk", { count: qaCount }),
+    t(
+      locale,
+      hasPriority ? "account.supporterUploadPriorityPerk" : "account.supporterUploadPerk",
+      { count: uploadCount },
+    ),
+    isEn ? "Supporter badge in My Page" : "마이페이지에 후원자 표시",
+  ];
 
   const handleSubscribe = async () => {
     if (isLocalHost) {
@@ -141,7 +132,7 @@ export default function SupportPage() {
             {isEn ? `${cur.titleEn} Benefits` : `${cur.titleKo} 혜택`}
           </span>
           <ul className="flex flex-col gap-2 text-sm text-[#DADCE0]">
-            {(isEn ? cur.perksEn : cur.perksKo).map((perk) => (
+            {perks.map((perk) => (
               <li key={perk} className="flex items-center gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#7FD1A8]" />
                 <span>{perk}</span>
@@ -151,7 +142,7 @@ export default function SupportPage() {
           <span className="text-xs text-[#8B8F97]">
             {isEn
               ? "Only cache-miss questions count toward daily limits. Existing PDFs never deduct uploads."
-              : "질문 횟수는 새로 답을 만드는 질문만 세요. 이미 있는 게임을 올리면 업로드 횟수에서 빼지 않아요."}
+              : "새로 생성하는 질문만 1일 한도에서 차감되며, 이미 등록된 게임 업로드는 차감되지 않습니다."}
           </span>
         </section>
 

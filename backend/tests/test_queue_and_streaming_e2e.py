@@ -354,7 +354,7 @@ def test_file_queue_and_broker_hardening(tmp_path: Path) -> None:
             query_id=f"q_{idx}",
             game_id="splendor",
             player_count=2,
-            structured=StructuredAnswer(mechanics="동작 설명"),
+            structured=StructuredAnswer(conclusion="동작 설명", mechanics="동작 설명"),
             rendered_markdown="동작 설명",
             judge_passed=True,
             ai_disclosure=build_ai_disclosure(worker_name="test"),
@@ -613,8 +613,46 @@ async def test_corrupt_inbox_quarantined_and_watcher_cache_poisoning_guard(
     stream_mock = AsyncMock(return_value=None)
     monkeypatch.setattr(proc_default, "_stream_to_internal_api", stream_mock)
 
-    q1 = QueryPayload(
-        query_id="q-poison-1",
+    # Pre-seed standalone follow-up test: used_history=False caches with recent_history present,
+    # whereas used_history=True must never pollute semantic cache (X-2).
+    q_hist_dep = QueryPayload(
+        query_id="q-hist-dep-1",
+        created_at=datetime.now(UTC),
+        game_id="splendor",
+        player_count=2,
+        slide_id="spl_act_1",
+        linked_node_ids=["spl:mech:take_gems"],
+        question="그럼 그 토큰 2개 말고 다른 색 3개는요?",
+        recent_history=[ChatTurn(role="user", content="이전 질문")],
+    )
+    ctx_hist = repo.retrieve_context(
+        game_id="splendor",
+        linked_node_ids=["spl:mech:take_gems"],
+        player_count=2,
+        question=q_hist_dep.question,
+        player_profile=[],
+        similarity_threshold=settings.similarity_analogy_threshold,
+    )
+    hist_answer = proc_default.synthesizer.synthesize(q_hist_dep, ctx_hist)
+    hist_answer = proc_default.judge.validate(
+        hist_answer.model_copy(
+            update={
+                "structured": hist_answer.structured.model_copy(update={"used_history": True}),
+            }
+        ),
+        ctx_hist,
+    )
+    proc_default.semantic_cache.put(q_hist_dep, hist_answer)
+    assert proc_default.semantic_cache.lookup(q_hist_dep) is None
+
+    # Standalone question with recent_history (used_history=False) caches in realtime mode
+    proc_rt = LocalQaProcessor(
+        settings=settings, queue=q_repo, graph_repo=repo, allow_realtime_cache_put=True
+    )
+    rt_mock = AsyncMock(return_value=None)
+    monkeypatch.setattr(proc_rt, "_stream_to_internal_api", rt_mock)
+    q2 = QueryPayload(
+        query_id="q-poison-2",
         created_at=datetime.now(UTC),
         game_id="splendor",
         player_count=2,
@@ -623,22 +661,9 @@ async def test_corrupt_inbox_quarantined_and_watcher_cache_poisoning_guard(
         question="같은 색 보석 2개 가져가는 조건이 뭔가요?",
         recent_history=[ChatTurn(role="user", content="이전 질문")],
     )
-    q_repo.enqueue_query(q1)
-    ans1 = await proc_default.process_query_id("q-poison-1")
-    assert ans1 is not None and ans1.judge_passed is True
-    assert stream_mock.await_count == 1
-    assert proc_default.semantic_cache.lookup(q1) is None
-
-    # Even with allow_realtime_cache_put=True, multi-turn queries must NOT be cached
-    proc_rt = LocalQaProcessor(
-        settings=settings, queue=q_repo, graph_repo=repo, allow_realtime_cache_put=True
-    )
-    rt_mock = AsyncMock(return_value=None)
-    monkeypatch.setattr(proc_rt, "_stream_to_internal_api", rt_mock)
-    q2 = q1.model_copy(update={"query_id": "q-poison-2"})
     q_repo.enqueue_query(q2)
     await proc_rt.process_query_id("q-poison-2")
-    assert proc_rt.semantic_cache.lookup(q2) is None
+    assert proc_rt.semantic_cache.lookup(q2) is not None
 
 
 @pytest.mark.asyncio
@@ -920,3 +945,179 @@ async def test_upload_watcher_triggers_subagent_cmd_and_notifies_completion(tmp_
     assert done_count == 1
     assert json.loads(job_path.read_text(encoding="utf-8"))["status"] == "calibrated"
     assert processor.list_pending_upload_ids() == []
+
+
+def test_p0_6_subagent_qa_review_hold_retry_and_timeout_refund(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.agent.queue import FileQueueAdapter
+    from app.core.config import get_settings
+    from app.schemas.qa import QueryPayload
+    from scripts import subagent_qa_helper
+
+    mp = monkeypatch  # type: ignore[assignment]
+    data_dir = tmp_path / "p06_data"
+    (data_dir / "recipes").mkdir(parents=True)
+    (data_dir / "ontology").mkdir(parents=True)
+    for src in (Path(__file__).resolve().parents[2] / "data" / "recipes").glob("*.json"):
+        (data_dir / "recipes" / src.name).write_text(
+            src.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+    for src in (Path(__file__).resolve().parents[2] / "data" / "ontology").glob("*.json"):
+        (data_dir / "ontology" / src.name).write_text(
+            src.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+
+    mp.setenv("APP_ENV", "local")
+    mp.setenv("DATA_DIR", str(data_dir))
+    get_settings.cache_clear()
+    try:
+        queue = FileQueueAdapter(data_dir / "queue")
+        now = datetime.now(UTC)
+
+        # Case 1: 1st fail enters 'review' hold (no stream final), 2nd attempt succeeds within 60s
+        q1 = QueryPayload(
+            query_id="p06_retry_ok",
+            created_at=now,
+            game_id="quacks_of_quedlinburg",
+            player_count=3,
+            slide_id="qck_act_1",
+            linked_node_ids=["qck:mech:pot_draw"],
+            question="흰 칩 8이면 폭발하나요?",
+        )
+        queue.enqueue_query(q1)
+
+        posted: list[dict[str, object]] = []
+
+        def fake_stream(**kwargs: object) -> None:
+            posted.append(dict(kwargs))
+
+        mp.setattr(subagent_qa_helper, "_stream_answer_to_internal", fake_stream)
+        first = subagent_qa_helper.submit_subagent_answer(
+            query_id="p06_retry_ok",
+            conclusion="",
+            mechanics="",
+            now=now,
+        )
+        assert first.judge_passed is False
+        assert posted == []
+        assert (queue.processing_dir / "p06_retry_ok.review.json").is_file()
+        assert queue.get_outbox_answer("p06_retry_ok") is None
+
+        second = subagent_qa_helper.submit_subagent_answer(
+            query_id="p06_retry_ok",
+            conclusion="하얀 칩 합계가 7을 넘으면 솥이 폭발하며 플라스크를 쓸 수 없습니다.",
+            now=now + timedelta(seconds=15),
+        )
+        assert second.judge_passed is True
+        assert len(posted) == 1
+        assert not (queue.processing_dir / "p06_retry_ok.review.json").exists()
+        assert queue.get_outbox_answer("p06_retry_ok") is not None
+
+        # Case 2: Held query expires past 60s -> finalize_expired_reviews streams terminal fail
+        q2 = QueryPayload(
+            query_id="p06_expire",
+            created_at=now,
+            game_id="quacks_of_quedlinburg",
+            player_count=3,
+            slide_id="qck_act_1",
+            linked_node_ids=["qck:mech:pot_draw"],
+            question="만료 테스트",
+        )
+        queue.enqueue_query(q2)
+        subagent_qa_helper.submit_subagent_answer(
+            query_id="p06_expire",
+            conclusion="",
+            mechanics="",
+            now=now,
+        )
+        assert subagent_qa_helper.finalize_expired_reviews(now=now + timedelta(seconds=30)) == []
+        expired = subagent_qa_helper.finalize_expired_reviews(now=now + timedelta(seconds=61))
+        assert expired == ["p06_expire"]
+        assert len(posted) == 2
+        assert posted[1]["validated"].judge_passed is False  # type: ignore[attr-defined]
+    finally:
+        get_settings.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_p0_4_upload_error_codes_and_no_quota_deduction(tmp_path: Path) -> None:
+    import pymupdf
+
+    settings = _make_isolated_settings(tmp_path / "p04_uploads")
+    app = create_app(settings=settings)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        await client.post(
+            "/api/v1/auth/dev-login",
+            json={"email": "u1@example.com", "display_name": "테스터", "tier": "member"},
+        )
+        # 1. Invalid / empty-text PDF -> INVALID_FILE + 0 quota deducted
+        doc = pymupdf.open()
+        doc.new_page(width=200, height=200)
+        no_text_pdf = doc.tobytes()
+        doc.close()
+
+        bad_resp = await client.post(
+            "/api/v1/rulebooks/upload",
+            content=no_text_pdf,
+            headers={"X-Rulebook-Filename": "scan_only.pdf"},
+        )
+        assert bad_resp.status_code == 400
+        assert bad_resp.json()["detail"]["code"] == "INVALID_FILE"
+        assert bad_resp.json()["detail"]["reason"] == "no_text"
+        me_after_invalid = (await client.get("/api/v1/me")).json()
+        assert me_after_invalid["quota"]["upload_used"] == 0
+
+        # 2. Valid PDF uses 1 quota, 2nd distinct PDF returns QUOTA_EXCEEDED
+        doc_ok = pymupdf.open()
+        p = doc_ok.new_page(width=300, height=300)
+        p.insert_text((30, 50), "GAME SETUP: Place cards and tokens in the center of the table.")
+        ok_pdf1 = doc_ok.tobytes()
+        doc_ok.close()
+
+        doc_ok2 = pymupdf.open()
+        p2 = doc_ok2.new_page(width=300, height=300)
+        p2.insert_text((30, 50), "ANOTHER BOARDGAME: Setup each player board and 4 resources.")
+        ok_pdf2 = doc_ok2.tobytes()
+        doc_ok2.close()
+
+        r1 = await client.post(
+            "/api/v1/rulebooks/upload",
+            content=ok_pdf1,
+            headers={"X-Rulebook-Filename": "game_alpha.pdf"},
+        )
+        assert r1.status_code == 200
+        r2 = await client.post(
+            "/api/v1/rulebooks/upload",
+            content=ok_pdf2,
+            headers={"X-Rulebook-Filename": "game_beta.pdf"},
+        )
+        assert r2.status_code == 429
+        assert r2.json()["detail"]["code"] == "QUOTA_EXCEEDED"
+
+        # 3. S-1 & S-2: UTF-8 encoded filename/title works; delete requires owner/admin
+        from urllib.parse import quote
+
+        alpha_gid = r1.json()["game_id"]
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as anon:
+            assert (await anon.get("/api/v1/rulebooks/jobs")).json() == []
+            assert (await anon.delete(f"/api/v1/rulebooks/{alpha_gid}")).status_code == 401
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as other:
+            await other.post(
+                "/api/v1/auth/dev-login",
+                json={"email": "other@example.com", "display_name": "다른사람", "tier": "member"},
+            )
+            assert (await other.delete(f"/api/v1/rulebooks/{alpha_gid}")).status_code == 403
+            r_ko = await other.post(
+                "/api/v1/rulebooks/upload",
+                content=ok_pdf2,
+                headers={
+                    "X-Rulebook-Filename": quote("한글_룰북_테스트.pdf"),
+                    "X-Title-Hint": quote("월드 오더 한글판"),
+                },
+            )
+            assert r_ko.status_code == 200
+            assert r_ko.json()["title_en"] == "월드 오더 한글판"

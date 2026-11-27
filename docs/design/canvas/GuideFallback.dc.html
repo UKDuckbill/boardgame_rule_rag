@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전체 테이블과 기물 확대</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0B0C0D; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0">
+    <a href="Main.dc.html" aria-label="나가기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 15px; font-weight: 700">스플렌더</span>
+    <button type="button" aria-label="인원수 바꾸기, 지금 3인" style="height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">3인</button>
+  </header>
+  <nav aria-label="챕터" style="padding: 6px 16px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44; overflow: hidden; display: flex"><span style="width: 100%; background: #F2B33D"></span></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span>
+  </nav>
+  <div style="padding: 8px 16px 10px; font-size: 13px; color: #F2B33D; font-weight: 700">1. 게임 개요 <span style="color: #8B8F97; font-weight: 500">· 전체 테이블</span></div>
+
+  <div style="margin: 0 16px 10px; padding: 10px 14px; border-radius: 12px; background: #1E2024; border: 1px solid #2A2C31; font-size: 12px; line-height: 1.45; color: #C9CBD0">테이블 전체를 아이콘으로 그려요. 기물을 누르면 이름 · 수량 · 생김새 · 룰북 쪽수를 보여 줘요.</div>
+
+  <section aria-label="설명 화면" style="position: relative; height: 420px; margin: 0 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, #22342B 0%, #16231D 60%, #101914 100%); overflow: hidden">
+    <div style="position: absolute; left: 20px; top: 22px; display: flex; gap: 6px; opacity: 0.35">
+      <span style="width: 40px; height: 40px; border-radius: 5px; background: linear-gradient(to bottom, #7B4FC4 0 28%, #FBF8F1 28%); border: 1.5px solid #563790; box-sizing: border-box"></span>
+      <span style="width: 40px; height: 40px; border-radius: 5px; background: linear-gradient(to bottom, #7B4FC4 0 28%, #FBF8F1 28%); border: 1.5px solid #563790; box-sizing: border-box"></span>
+      <span style="width: 40px; height: 40px; border-radius: 5px; background: linear-gradient(to bottom, #7B4FC4 0 28%, #FBF8F1 28%); border: 1.5px solid #563790; box-sizing: border-box"></span>
+      <span style="width: 40px; height: 40px; border-radius: 5px; background: linear-gradient(to bottom, #7B4FC4 0 28%, #FBF8F1 28%); border: 1.5px solid #563790; box-sizing: border-box"></span>
+    </div>
+    <div style="position: absolute; left: 20px; top: 82px; display: grid; grid-template-columns: repeat(5, 34px); grid-auto-rows: 46px; gap: 5px; opacity: 0.35">
+      <span style="border-radius: 4px; background: #2F6FD0"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #2F6FD0 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #2F6FD0 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #2F6FD0 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #2F6FD0 0 26%, #FBF8F1 26%)"></span>
+      <span style="border-radius: 4px; background: #F0C232"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #F0C232 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #F0C232 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #F0C232 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #F0C232 0 26%, #FBF8F1 26%)"></span>
+      <span style="border-radius: 4px; background: #3C9A5A"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #3C9A5A 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #3C9A5A 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #3C9A5A 0 26%, #FBF8F1 26%)"></span><span style="border-radius: 4px; background: linear-gradient(to bottom, #3C9A5A 0 26%, #FBF8F1 26%)"></span>
+    </div>
+    <div style="position: absolute; right: 18px; top: 22px; display: flex; flex-direction: column; gap: 6px; opacity: 0.35">
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #D2463C; border: 3px dashed #F0B3AC; box-sizing: border-box"></span>
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #2F6FD0; border: 3px dashed #A9C0EE; box-sizing: border-box"></span>
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #3C9A5A; border: 3px dashed #A6DDB8; box-sizing: border-box"></span>
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #EEEBE4; border: 3px dashed #FFFFFF; box-sizing: border-box"></span>
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #2A2A2E; border: 3px dashed #77777C; box-sizing: border-box"></span>
+    </div>
+    <button type="button" aria-label="황금 조커 토큰 자세히" aria-pressed="true" style="position: absolute; right: 12px; top: 214px; width: 48px; height: 48px; border-radius: 50%; background: #E3B23C; border: 4px dashed #FFE29A; box-sizing: border-box; box-shadow: 0 0 0 4px rgba(242,179,61,0.5), 0 6px 14px rgba(0,0,0,0.5); color: #1A1406; font: inherit; font-size: 11px; font-weight: 900; padding: 0">황금</button>
+
+    <div role="dialog" aria-label="황금 조커 토큰" style="position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 14px; border-radius: 16px; background: #17181B; border: 1px solid #3A3D44; box-shadow: 0 16px 40px rgba(0,0,0,0.6); display: flex; gap: 14px">
+      <div style="width: 76px; height: 76px; border-radius: 50%; background: #E3B23C; border: 6px dashed #FFE29A; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #1A1406; font-size: 15px; font-weight: 900; box-shadow: 0 4px 0 #8A6A1E">황금</div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-size: 16px; font-weight: 700">황금 조커 토큰</span>
+          <button type="button" aria-label="닫기" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: transparent; color: #A3A6AD; display: flex; align-items: center; justify-content: center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <span style="font-size: 13px; color: #A3A6AD">5개 · 공급처</span>
+        <span style="font-size: 13px; color: #F2B33D">생김새: 노란 금색의 두꺼운 원형 칩, 보석 칩과 같은 크기</span>
+        <span style="font-size: 13px; line-height: 1.5; color: #DADCE0">카드를 예약할 때 1개 받고, 원하는 색 보석 1개 대신 낼 수 있어요.</span>
+        <span style="font-size: 12px; color: #8B8F97; padding-top: 4px">룰북 p.2</span>
+      </div>
+    </div>
+  </section>
+
+  <p style="margin: 0; padding: 14px 20px 0; font-size: 17px; line-height: 1.55; font-weight: 700">15점에 먼저 닿으면 그 라운드를 끝까지 마치고, 점수가 가장 높은 사람이 이겨요.</p>
+  <div style="flex: 1"></div>
+  <footer style="display: flex; align-items: center; gap: 8px; padding: 10px 16px 22px">
+    <span style="font-size: 12px; color: #8B8F97">기물을 누르면 자세히</span>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="이전" style="width: 52px; height: 52px; border-radius: 26px; border: 1px solid #2A2C31; background: transparent; color: #F4F2EE; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+    <button type="button" aria-label="다음" style="width: 60px; height: 60px; border-radius: 30px; border: 0; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

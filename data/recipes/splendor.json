@@ -5,59 +5,311 @@
   "title_en": "Splendor",
   "bgg_id": 148228,
   "wikidata_qid": "Q17492306",
+  "edition": "base",
   "supported_player_counts": [
     2,
     3,
     4
   ],
+  "modes": [],
+  "playing_time_minutes": 30,
   "weight": 1.78,
+  "asymmetry_level": "symmetric",
+  "factions": [],
   "canonical_mechanics": [
     "cm:engine_building",
     "cm:set_collection"
   ],
   "tagline_ko": "보석 토큰을 모아 개발 카드를 구매하고 할인 엔진을 구축해 15점을 달성하는 입문 전략 게임",
+  "tagline_en": "Collect gem tokens to buy development cards with permanent gem discounts and attract 15 Prestige points.",
+  "names": [
+    {
+      "text": "스플렌더",
+      "lang": "ko",
+      "kind": "primary"
+    },
+    {
+      "text": "Splendor",
+      "lang": "en",
+      "kind": "official"
+    },
+    {
+      "text": "스플랜더",
+      "lang": "ko",
+      "kind": "misspelling"
+    },
+    {
+      "text": "세플렌더",
+      "lang": "ko",
+      "kind": "misspelling"
+    },
+    {
+      "text": "宝石の煌き",
+      "lang": "ja",
+      "kind": "official"
+    }
+  ],
+  "rulebook_sources": [
+    {
+      "url": "https://www.spacecowboys.fr/splendor",
+      "lang": "en",
+      "source_type": "publisher",
+      "label": "Space Cowboys 공식 사이트"
+    },
+    {
+      "url": "https://boardgamegeek.com/boardgame/148228/splendor/files",
+      "lang": "en",
+      "source_type": "bgg",
+      "label": "BoardGameGeek 룰북 자료"
+    }
+  ],
+  "expansions": [
+    {
+      "expansion_id": "cities_of_splendor",
+      "kind": "expansion",
+      "title_ko": "스플렌더의 도시들",
+      "title_en": "Cities of Splendor",
+      "status": "pending",
+      "player_counts_added": [],
+      "description_ko": null,
+      "description_en": null
+    }
+  ],
   "official_pdf": {
     "publisher": "Space Cowboys / 코리아보드게임즈",
     "language": "ko",
     "official_url": "https://www.spacecowboys.fr/splendor",
     "cors_friendly": false,
     "reference_filename": "splendor_en.pdf",
+    "pdf_sha256": "42626f3cd76d41abfd25eac1b765cccf5650a98e6b23ba37e5a29690c941396c",
     "total_pages": 4,
     "notes": "출판사 공식 페이지 또는 보유 룰북 PDF를 로컬로 선택해 주세요.",
-    "pdf_sha256": "42626f3cd76d41abfd25eac1b765cccf5650a98e6b23ba37e5a29690c941396c",
     "notes_en": "Select your local Splendor PDF rulebook to overlay component crops."
   },
+  "glossary": [],
+  "components": [
+    {
+      "component_id": "spl:comp:gem_tokens",
+      "label": "일반 보석 토큰",
+      "label_en": "Basic Gem Tokens",
+      "kind": "token",
+      "role": "supply",
+      "default_zone": "supply",
+      "per_player": false,
+      "quantity": null,
+      "quantity_formula": null,
+      "ref_id": "spl_ref_gems_4p",
+      "summary": null,
+      "summary_en": null,
+      "appearance": null,
+      "appearance_en": null,
+      "source_page": null,
+      "icon": {
+        "shape": "token_chip",
+        "color_hex": "#C8463D",
+        "player_color": false,
+        "label": "보석",
+        "label_en": "Gems",
+        "variants": [
+          {
+            "variant_id": "ruby",
+            "label": "루비",
+            "label_en": null,
+            "color_hex": "#C8463D",
+            "count": null,
+            "count_formula": null,
+            "count_by_players": {
+              "2": 4,
+              "3": 5,
+              "4": 7
+            }
+          },
+          {
+            "variant_id": "sapphire",
+            "label": "사파이어",
+            "label_en": null,
+            "color_hex": "#3767C4",
+            "count": null,
+            "count_formula": null,
+            "count_by_players": {
+              "2": 4,
+              "3": 5,
+              "4": 7
+            }
+          },
+          {
+            "variant_id": "emerald",
+            "label": "에메랄드",
+            "label_en": null,
+            "color_hex": "#3E9A5E",
+            "count": null,
+            "count_formula": null,
+            "count_by_players": {
+              "2": 4,
+              "3": 5,
+              "4": 7
+            }
+          },
+          {
+            "variant_id": "diamond",
+            "label": "다이아",
+            "label_en": null,
+            "color_hex": "#EDEAE3",
+            "count": null,
+            "count_formula": null,
+            "count_by_players": {
+              "2": 4,
+              "3": 5,
+              "4": 7
+            }
+          },
+          {
+            "variant_id": "onyx",
+            "label": "오닉스",
+            "label_en": null,
+            "color_hex": "#2B2B2E",
+            "count": null,
+            "count_formula": null,
+            "count_by_players": {
+              "2": 4,
+              "3": 5,
+              "4": 7
+            }
+          }
+        ],
+        "layout": null,
+        "stack": false,
+        "faces": null
+      },
+      "has_anatomy": false
+    },
+    {
+      "component_id": "spl:comp:gold",
+      "label": "황금 조커 토큰",
+      "label_en": "Gold Joker Tokens",
+      "kind": "token",
+      "role": "supply",
+      "default_zone": "supply",
+      "per_player": false,
+      "quantity": 5,
+      "quantity_formula": null,
+      "ref_id": "spl_ref_gold",
+      "summary": null,
+      "summary_en": null,
+      "appearance": null,
+      "appearance_en": null,
+      "source_page": null,
+      "icon": {
+        "shape": "token_chip",
+        "color_hex": "#D97706",
+        "player_color": false,
+        "label": "황금 조",
+        "label_en": "Gold Jok",
+        "variants": [],
+        "layout": null,
+        "stack": false,
+        "faces": null
+      },
+      "has_anatomy": false
+    },
+    {
+      "component_id": "spl:comp:cards",
+      "label": "1·2·3레벨 개발카드",
+      "label_en": "Tier 1-3 Development Cards",
+      "kind": "deck",
+      "role": "market",
+      "default_zone": "center",
+      "per_player": false,
+      "quantity": 12,
+      "quantity_formula": null,
+      "ref_id": "spl_ref_cards",
+      "summary": null,
+      "summary_en": null,
+      "appearance": null,
+      "appearance_en": null,
+      "source_page": null,
+      "icon": {
+        "shape": "card_std",
+        "color_hex": "#3C9A5A",
+        "player_color": false,
+        "label": "1·2·",
+        "label_en": "Tier 1-3",
+        "variants": [],
+        "layout": null,
+        "stack": true,
+        "faces": null
+      },
+      "has_anatomy": false
+    },
+    {
+      "component_id": "spl:comp:nobles",
+      "label": "공개 귀족 타일",
+      "label_en": "Open Noble Tiles",
+      "kind": "tile",
+      "role": "market",
+      "default_zone": "center",
+      "per_player": false,
+      "quantity": null,
+      "quantity_formula": "player_count + 1",
+      "ref_id": "spl_ref_nobles",
+      "summary": null,
+      "summary_en": null,
+      "appearance": null,
+      "appearance_en": null,
+      "source_page": null,
+      "icon": {
+        "shape": "tile_square",
+        "color_hex": "#3C9A5A",
+        "player_color": false,
+        "label": "공개 귀",
+        "label_en": "Open Nob",
+        "variants": [],
+        "layout": null,
+        "stack": false,
+        "faces": null
+      },
+      "has_anatomy": false
+    }
+  ],
   "chapters": [
     {
       "chapter_id": "overview",
       "title": "1. 게임 개요",
+      "title_en": "1. Game Overview",
       "summary": "보석 칩으로 개발 카드를 사고, 카드의 영구 보석 보너스로 더 비싼 카드를 할인받아 귀족 타일을 초청합니다.",
+      "summary_en": "Use gem tokens to buy development cards whose permanent gem icons discount future purchases and attract Nobles.",
       "steps": [
         {
           "step_id": "spl_ov_1",
           "title": "승리 목표",
+          "title_en": "Victory Goal",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "내 차례에 카드와 귀족 타일의 명성 점수 합계가 15점 이상이 되면 해당 라운드를 끝까지 진행하고 최다 득점자가 승리합니다.",
+          "subtitle_dense_en": "When a player reaches 15 or more Prestige points from cards and Nobles on their turn, finish the current round so all players take equal turns; highest score wins.",
           "subtitle_concise": "15점 도달 시 라운드 끝까지 진행 후 최다 점수 승리.",
+          "subtitle_concise_en": "Finish the round at 15+ Prestige; highest total score wins.",
           "linked_node_ids": [
             "spl:mech:endgame_trigger"
           ],
-          "rulebook_page": 4,
-          "title_en": "Victory Goal",
-          "subtitle_dense_en": "When a player reaches 15 or more Prestige points from cards and Nobles on their turn, finish the current round so all players take equal turns; highest score wins.",
-          "subtitle_concise_en": "Finish the round at 15+ Prestige; highest total score wins.",
           "overlay_refs": [
             {
               "ref_id": "spl_ref_cards",
               "component_id": "spl:comp:dev_cards",
               "label": "1·2·3레벨 개발카드",
+              "label_en": "Tier 1-3 Development Cards",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.522,
                 "y": 0.268,
                 "w": 0.232,
                 "h": 0.116,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.51,
                 "y": 0.48,
@@ -75,30 +327,44 @@
                 "shape": "card",
                 "color_hex": "#10B981",
                 "short_label": "개발카드 4x3",
-                "quantity_label": "4장 x 3줄",
                 "short_label_en": "Dev Cards 4x3",
-                "quantity_label_en": "4x3 grid"
-              },
-              "label_en": "Tier 1-3 Development Cards"
+                "quantity_label": "4장 x 3줄",
+                "quantity_label_en": "4x3 grid",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_nobles",
               "component_id": "spl:comp:nobles",
               "label": "공개 귀족 타일",
+              "label_en": "Open Noble Tiles",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.753,
                 "y": 0.292,
                 "w": 0.135,
                 "h": 0.195,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.71,
                 "y": 0.51,
+                "w": null,
+                "h": null,
                 "scale": 1.0,
                 "highlight": true,
                 "zone": "center",
+                "layer": "piece",
                 "persist": false,
                 "count_badge": "인원 + 1장",
                 "count_badge_en": "Players + 1"
@@ -107,31 +373,62 @@
                 "shape": "tile",
                 "color_hex": "#A855F7",
                 "short_label": "귀족 타일",
-                "quantity_label": "인원 + 1장",
                 "short_label_en": "Noble Tiles",
-                "quantity_label_en": "Players + 1"
-              },
-              "label_en": "Open Noble Tiles"
+                "quantity_label": "인원 + 1장",
+                "quantity_label_en": "Players + 1",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
-          ]
+          ],
+          "action_arrows": [],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:nobles"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
+          "rulebook_page": 4,
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "1. Game Overview",
-      "summary_en": "Use gem tokens to buy development cards whose permanent gem icons discount future purchases and attract Nobles."
+      ]
     },
     {
       "chapter_id": "setup",
       "title": "2. 게임 세팅",
+      "title_en": "2. Game Setup",
       "summary": "인원수에 따라 보석 토큰 개수와 공개 귀족 타일 수가 달라집니다.",
+      "summary_en": "Supply gem counts and face-up Noble tiles scale with player count.",
       "steps": [
         {
           "step_id": "spl_setup_gems_2p",
           "title": "2인 보석 토큰 세팅",
+          "title_en": "2-Player Gem Token Setup",
           "player_counts": [
             2
           ],
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "2인 플레이에서는 황금(조커) 토큰 5개를 모두 두고, 나머지 5색 보석 토큰은 각 색깔별 3개씩 제거해 4개씩만 테이블에 놓습니다.",
+          "subtitle_dense_en": "In a 2-player game, keep all 5 Gold tokens and remove 3 of each regular gem color (leaving 4 per color).",
           "subtitle_concise": "2인: 일반 보석 색당 4개, 황금 토큰 5개 배치.",
+          "subtitle_concise_en": "2P: 4 of each gem color, 5 Gold tokens.",
           "linked_node_ids": [
             "spl:setup:gems_2p"
           ],
@@ -140,20 +437,27 @@
               "ref_id": "spl_ref_gems_2p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
+              "label_en": "Gem Stacks (4/color)",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.102,
                 "y": 0.275,
                 "w": 0.096,
                 "h": 0.068,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.37,
+                "w": null,
+                "h": null,
                 "scale": 0.95,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "색당 4개",
                 "count_badge_en": "4 per color"
@@ -162,30 +466,44 @@
                 "shape": "token",
                 "color_hex": "#2563EB",
                 "short_label": "보석 4개/색",
-                "quantity_label": "색당 4개",
                 "short_label_en": "Gems x4",
-                "quantity_label_en": "4 per color"
-              },
-              "label_en": "Gem Stacks (4/color)"
+                "quantity_label": "색당 4개",
+                "quantity_label_en": "4 per color",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
+              "label_en": "Gold Joker Tokens",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.308,
                 "y": 0.405,
                 "w": 0.09,
                 "h": 0.063,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.63,
+                "w": null,
+                "h": null,
                 "scale": 0.92,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "5개",
                 "count_badge_en": "5 tokens"
@@ -194,26 +512,89 @@
                 "shape": "token",
                 "color_hex": "#EAB308",
                 "short_label": "황금 토큰",
-                "quantity_label": "5개",
                 "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
+                "quantity_label": "5개",
+                "quantity_label_en": "5 tokens",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
           ],
+          "action_arrows": [],
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gem_tokens",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 4,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gold",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 5,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            }
+          ],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:gem_tokens",
+              "spl:comp:gold"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 2,
-          "title_en": "2-Player Gem Token Setup",
-          "subtitle_dense_en": "In a 2-player game, keep all 5 Gold tokens and remove 3 of each regular gem color (leaving 4 per color).",
-          "subtitle_concise_en": "2P: 4 of each gem color, 5 Gold tokens."
+          "diagram_scope": "cumulative",
+          "origin": "base"
         },
         {
           "step_id": "spl_setup_gems_3p",
           "title": "3인 보석 토큰 세팅",
+          "title_en": "3-Player Gem Token Setup",
           "player_counts": [
             3
           ],
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "3인 플레이에서는 황금 토큰 5개를 두고, 일반 5색 보석 토큰은 각 색깔별 2개씩 제거해 5개씩만 테이블에 놓습니다.",
+          "subtitle_dense_en": "In a 3-player game, keep all 5 Gold tokens and remove 2 of each regular gem color (leaving 5 per color).",
           "subtitle_concise": "3인: 일반 보석 색당 5개, 황금 토큰 5개 배치.",
+          "subtitle_concise_en": "3P: 5 of each gem color, 5 Gold tokens.",
           "linked_node_ids": [
             "spl:setup:gems_3p"
           ],
@@ -222,20 +603,27 @@
               "ref_id": "spl_ref_gems_3p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
+              "label_en": "Gem Stacks (5/color)",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.102,
                 "y": 0.275,
                 "w": 0.096,
                 "h": 0.068,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.37,
+                "w": null,
+                "h": null,
                 "scale": 0.95,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "색당 5개",
                 "count_badge_en": "5 per color"
@@ -244,30 +632,44 @@
                 "shape": "token",
                 "color_hex": "#2563EB",
                 "short_label": "보석 5개/색",
-                "quantity_label": "색당 5개",
                 "short_label_en": "Gems x5",
-                "quantity_label_en": "5 per color"
-              },
-              "label_en": "Gem Stacks (5/color)"
+                "quantity_label": "색당 5개",
+                "quantity_label_en": "5 per color",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
+              "label_en": "Gold Joker Tokens",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.308,
                 "y": 0.405,
                 "w": 0.09,
                 "h": 0.063,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.63,
+                "w": null,
+                "h": null,
                 "scale": 0.92,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "5개",
                 "count_badge_en": "5 tokens"
@@ -276,26 +678,89 @@
                 "shape": "token",
                 "color_hex": "#EAB308",
                 "short_label": "황금 토큰",
-                "quantity_label": "5개",
                 "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
+                "quantity_label": "5개",
+                "quantity_label_en": "5 tokens",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
           ],
+          "action_arrows": [],
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gem_tokens",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 5,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gold",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 5,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            }
+          ],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:gem_tokens",
+              "spl:comp:gold"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 2,
-          "title_en": "3-Player Gem Token Setup",
-          "subtitle_dense_en": "In a 3-player game, keep all 5 Gold tokens and remove 2 of each regular gem color (leaving 5 per color).",
-          "subtitle_concise_en": "3P: 5 of each gem color, 5 Gold tokens."
+          "diagram_scope": "cumulative",
+          "origin": "base"
         },
         {
           "step_id": "spl_setup_gems_4p",
           "title": "4인 보석 토큰 세팅",
+          "title_en": "4-Player Gem Token Setup",
           "player_counts": [
             4
           ],
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "4인 풀 세팅에서는 5색 일반 보석 토큰 각 7개와 황금 토큰 5개를 모두 사용합니다.",
+          "subtitle_dense_en": "In a 4-player game, place all 7 tokens of each 5 gem colors plus all 5 Gold tokens.",
           "subtitle_concise": "4인: 일반 보석 색당 7개, 황금 토큰 5개 전부 배치.",
+          "subtitle_concise_en": "4P: All 7 of each gem color and 5 Gold tokens.",
           "linked_node_ids": [
             "spl:setup:gems_4p"
           ],
@@ -304,20 +769,27 @@
               "ref_id": "spl_ref_gems_4p",
               "component_id": "spl:comp:gem_tokens",
               "label": "일반 보석 더미",
+              "label_en": "Gem Stacks (7/color)",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.102,
                 "y": 0.275,
                 "w": 0.096,
                 "h": 0.068,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.37,
+                "w": null,
+                "h": null,
                 "scale": 0.95,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "색당 7개",
                 "count_badge_en": "7 per color"
@@ -326,30 +798,44 @@
                 "shape": "token",
                 "color_hex": "#2563EB",
                 "short_label": "보석 7개/색",
-                "quantity_label": "색당 7개",
                 "short_label_en": "Gems x7",
-                "quantity_label_en": "7 per color"
-              },
-              "label_en": "Gem Stacks (7/color)"
+                "quantity_label": "색당 7개",
+                "quantity_label_en": "7 per color",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
+              "label_en": "Gold Joker Tokens",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.308,
                 "y": 0.405,
                 "w": 0.09,
                 "h": 0.063,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.63,
+                "w": null,
+                "h": null,
                 "scale": 0.92,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "5개",
                 "count_badge_en": "5 tokens"
@@ -358,23 +844,87 @@
                 "shape": "token",
                 "color_hex": "#EAB308",
                 "short_label": "황금 토큰",
-                "quantity_label": "5개",
                 "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
+                "quantity_label": "5개",
+                "quantity_label_en": "5 tokens",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
           ],
+          "action_arrows": [],
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gem_tokens",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 7,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:gold",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 5,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "supply",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            }
+          ],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:gem_tokens",
+              "spl:comp:gold"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 2,
-          "title_en": "4-Player Gem Token Setup",
-          "subtitle_dense_en": "In a 4-player game, place all 7 tokens of each 5 gem colors plus all 5 Gold tokens.",
-          "subtitle_concise_en": "4P: All 7 of each gem color and 5 Gold tokens."
+          "diagram_scope": "cumulative",
+          "origin": "base"
         },
         {
           "step_id": "spl_setup_nobles",
           "title": "개발 카드 및 귀족 타일 공개",
+          "title_en": "Deal Development Cards & Nobles",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "1·2·3레벨 개발 카드를 각각 4장씩 앞면으로 펼치고, 귀족 타일은 플레이어 수 + 1장(2인 3장, 3인 4장, 4인 5장)만 무작위로 공개합니다.",
+          "subtitle_dense_en": "Reveal 4 cards per Tier (1, 2, 3) face-up and reveal Player Count + 1 random Noble tiles (3/4/5).",
           "subtitle_concise": "개발 카드 레벨별 4장 공개, 귀족 타일은 인원수 + 1장 공개.",
+          "subtitle_concise_en": "Reveal 4 cards per Tier and Players + 1 Nobles.",
           "linked_node_ids": [
             "spl:setup:nobles_count"
           ],
@@ -383,14 +933,18 @@
               "ref_id": "spl_ref_cards",
               "component_id": "spl:comp:dev_cards",
               "label": "1·2·3레벨 개발카드",
+              "label_en": "Tier 1-3 Development Cards",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.522,
                 "y": 0.268,
                 "w": 0.232,
                 "h": 0.116,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.51,
                 "y": 0.48,
@@ -408,30 +962,44 @@
                 "shape": "card",
                 "color_hex": "#10B981",
                 "short_label": "개발카드 4x3",
-                "quantity_label": "4장 x 3줄",
                 "short_label_en": "Dev Cards 4x3",
-                "quantity_label_en": "4x3 grid"
-              },
-              "label_en": "Tier 1-3 Development Cards"
+                "quantity_label": "4장 x 3줄",
+                "quantity_label_en": "4x3 grid",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_nobles",
               "component_id": "spl:comp:nobles",
               "label": "공개 귀족 타일",
+              "label_en": "Open Noble Tiles",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.753,
                 "y": 0.292,
                 "w": 0.135,
                 "h": 0.195,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.71,
                 "y": 0.51,
+                "w": null,
+                "h": null,
                 "scale": 1.0,
                 "highlight": true,
                 "zone": "center",
+                "layer": "piece",
                 "persist": true,
                 "count_badge": "인원 + 1장",
                 "count_badge_en": "Players + 1"
@@ -440,54 +1008,118 @@
                 "shape": "tile",
                 "color_hex": "#A855F7",
                 "short_label": "귀족 타일",
-                "quantity_label": "인원 + 1장",
                 "short_label_en": "Noble Tiles",
-                "quantity_label_en": "Players + 1"
-              },
-              "label_en": "Open Noble Tiles"
+                "quantity_label": "인원 + 1장",
+                "quantity_label_en": "Players + 1",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
           ],
+          "action_arrows": [],
+          "mutations": [
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:cards",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": 12,
+              "amount_formula": null,
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "center",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            },
+            {
+              "verb": "place",
+              "target_component_id": "spl:comp:nobles",
+              "target_label": "",
+              "target_label_en": null,
+              "variant_id": null,
+              "amount": null,
+              "amount_formula": "player_count + 1",
+              "amount_note": null,
+              "amount_note_en": null,
+              "from_zone": null,
+              "to_zone": "center",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
+            }
+          ],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:cards",
+              "spl:comp:nobles"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 2,
-          "title_en": "Deal Development Cards & Nobles",
-          "subtitle_dense_en": "Reveal 4 cards per Tier (1, 2, 3) face-up and reveal Player Count + 1 random Noble tiles (3/4/5).",
-          "subtitle_concise_en": "Reveal 4 cards per Tier and Players + 1 Nobles."
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "2. Game Setup",
-      "summary_en": "Supply gem counts and face-up Noble tiles scale with player count."
+      ]
     },
     {
       "chapter_id": "core_concepts",
       "title": "3. 기본 개념",
+      "title_en": "3. Core Concepts",
       "summary": "카드 보석 아이콘의 영구 할인, 토큰 10개 한도, 귀족 타일 자동 방문 조건을 먼저 이해합니다.",
+      "summary_en": "Understand permanent card discounts, the 10-token cap, and automatic Noble visits.",
       "steps": [
         {
           "step_id": "spl_concept_1",
           "title": "영구 보석 할인 · 10토큰 한도 · 귀족 방문",
+          "title_en": "Permanent Discounts · 10-Token Limit · Noble Visits",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "구매한 개발 카드 상단의 보석 아이콘은 소모되지 않는 영구 할인으로 누적됩니다. 손에 들 수 있는 보석 토큰(황금 포함)은 턴 종료 기준 최대 10개이며, 내 보너스 합계가 귀족 타일 조건을 채우면 턴당 1명이 자동 방문합니다.",
+          "subtitle_dense_en": "Card gem icons provide permanent unspent discounts. Keep at most 10 tokens total (including Gold) at end of turn, and claim at most 1 Noble automatically per turn when card icons qualify.",
           "subtitle_concise": "카드 아이콘=영구 할인 · 보석 한도 10개 · 귀족 턴당 1명 자동 방문.",
+          "subtitle_concise_en": "Permanent card icons · Max 10 tokens at turn end · 1 Noble/turn.",
           "linked_node_ids": [
             "spl:mech:purchase_card",
             "spl:exc:token_limit_ten",
             "spl:exc:noble_once_per_turn"
           ],
-          "rulebook_page": 3,
-          "title_en": "Permanent Discounts · 10-Token Limit · Noble Visits",
-          "subtitle_dense_en": "Card gem icons provide permanent unspent discounts. Keep at most 10 tokens total (including Gold) at end of turn, and claim at most 1 Noble automatically per turn when card icons qualify.",
-          "subtitle_concise_en": "Permanent card icons · Max 10 tokens at turn end · 1 Noble/turn.",
           "overlay_refs": [
             {
               "ref_id": "spl_ref_cards",
               "component_id": "spl:comp:dev_cards",
               "label": "1·2·3레벨 개발카드",
+              "label_en": "Tier 1-3 Development Cards",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.522,
                 "y": 0.268,
                 "w": 0.232,
                 "h": 0.116,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.51,
                 "y": 0.48,
@@ -505,30 +1137,44 @@
                 "shape": "card",
                 "color_hex": "#10B981",
                 "short_label": "개발카드 4x3",
-                "quantity_label": "4장 x 3줄",
                 "short_label_en": "Dev Cards 4x3",
-                "quantity_label_en": "4x3 grid"
-              },
-              "label_en": "Tier 1-3 Development Cards"
+                "quantity_label": "4장 x 3줄",
+                "quantity_label_en": "4x3 grid",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             },
             {
               "ref_id": "spl_ref_gold",
               "component_id": "spl:comp:gold_tokens",
               "label": "황금 조커 토큰",
+              "label_en": "Gold Joker Tokens",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.308,
                 "y": 0.405,
                 "w": 0.09,
                 "h": 0.063,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.27,
                 "y": 0.63,
+                "w": null,
+                "h": null,
                 "scale": 0.92,
                 "highlight": true,
                 "zone": "supply",
+                "layer": "piece",
                 "persist": false,
                 "count_badge": "5개",
                 "count_badge_en": "5 tokens"
@@ -537,31 +1183,109 @@
                 "shape": "token",
                 "color_hex": "#EAB308",
                 "short_label": "황금 토큰",
-                "quantity_label": "5개",
                 "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
+                "quantity_label": "5개",
+                "quantity_label_en": "5 tokens",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
-          ]
+          ],
+          "action_arrows": [],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "concept",
+            "focus_component_ids": [],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
+          "rulebook_page": 3,
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "3. Core Concepts",
-      "summary_en": "Understand permanent card discounts, the 10-token cap, and automatic Noble visits."
+      ]
     },
     {
       "chapter_id": "round_flow",
       "title": "4. 라운드 진행",
+      "title_en": "4. Round Flow",
       "summary": "선 플레이어부터 시계 방향으로 턴당 1액션 -> 귀족 방문 확인 -> 시장 보충/10개 한도 정리 순으로 진행합니다.",
+      "summary_en": "On your turn choose 1 action -> check Noble visit -> refill Market & enforce 10-token limit.",
       "steps": [
         {
           "step_id": "spl_rf_1",
           "title": "턴 진행 순서",
+          "title_en": "Turn Sequence",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "자신의 차례에는 [보석 가져오기], [카드 예약], [카드 구매] 중 하나만 선택합니다. 이후 귀족 방문 조건을 확인합니다.",
+          "subtitle_dense_en": "Choose exactly one action on your turn: Take Gems, Reserve a Card, or Purchase a Card, then check Noble eligibility.",
           "subtitle_concise": "자기 턴에 핵심 액션 1회 수행 → 귀족 조건 자동 체크.",
+          "subtitle_concise_en": "Pick 1 turn action -> check Noble requirements.",
           "linked_node_ids": [
             "spl:mech:take_gems",
             "spl:mech:purchase_card"
+          ],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_cards",
+              "component_id": "spl:comp:dev_cards",
+              "label": "1·2·3레벨 개발카드",
+              "label_en": "Tier 1-3 Development Cards",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.522,
+                "y": 0.268,
+                "w": 0.232,
+                "h": 0.116,
+                "blend_mode": "multiply",
+                "pdf": "base"
+              },
+              "sub_crops": [],
+              "sub_crop_cols": null,
+              "placement": {
+                "x": 0.51,
+                "y": 0.48,
+                "w": 0.24,
+                "h": 0.3,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "zone",
+                "persist": false,
+                "count_badge": "4장 x 3줄",
+                "count_badge_en": "4x3 grid"
+              },
+              "fallback_icon": {
+                "shape": "card",
+                "color_hex": "#10B981",
+                "short_label": "개발카드 4x3",
+                "short_label_en": "Dev Cards 4x3",
+                "quantity_label": "4장 x 3줄",
+                "quantity_label_en": "4x3 grid",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
+            }
           ],
           "action_arrows": [
             {
@@ -571,56 +1295,131 @@
               "label_en": "1 Turn Action / Refill"
             }
           ],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 3,
-          "title_en": "Turn Sequence",
-          "subtitle_dense_en": "Choose exactly one action on your turn: Take Gems, Reserve a Card, or Purchase a Card, then check Noble eligibility.",
-          "subtitle_concise_en": "Pick 1 turn action -> check Noble requirements.",
-          "overlay_refs": [
-            {
-              "ref_id": "spl_ref_cards",
-              "component_id": "spl:comp:dev_cards",
-              "label": "1·2·3레벨 개발카드",
-              "source_bbox": {
-                "page_index": 1,
-                "x": 0.522,
-                "y": 0.268,
-                "w": 0.232,
-                "h": 0.116,
-                "blend_mode": "multiply"
-              },
-              "placement": {
-                "x": 0.51,
-                "y": 0.48,
-                "w": 0.24,
-                "h": 0.3,
-                "scale": 1.0,
-                "highlight": true,
-                "zone": "center",
-                "layer": "zone",
-                "persist": false,
-                "count_badge": "4장 x 3줄",
-                "count_badge_en": "4x3 grid"
-              },
-              "fallback_icon": {
-                "shape": "card",
-                "color_hex": "#10B981",
-                "short_label": "개발카드 4x3",
-                "quantity_label": "4장 x 3줄",
-                "short_label_en": "Dev Cards 4x3",
-                "quantity_label_en": "4x3 grid"
-              },
-              "label_en": "Tier 1-3 Development Cards"
-            }
-          ]
+          "diagram_scope": "cumulative",
+          "origin": "base"
         },
         {
           "step_id": "spl_cl_1",
           "title": "귀족 방문·빈칸 보충 및 10토큰 정리",
+          "title_en": "Noble Visit, Refill & 10-Token Cap",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "내 카드 보석 보너스가 귀족 타일 요구치 이상이면 턴당 1명의 귀족이 자동 방문합니다. 사용한 빈 카드 칸을 즉시 보충하고 보석이 10개 초과라면 10개가 되도록 반납합니다.",
+          "subtitle_dense_en": "Claim 1 qualifying Noble automatically at end of turn, refill any bought/reserved card slot immediately, and return excess gems above 10.",
           "subtitle_concise": "귀족 턴당 최대 1명 자동 방문, 카드 즉시 보충 및 보석 10개 초과분 반납.",
+          "subtitle_concise_en": "Max 1 Noble/turn, immediate refill, return gems over 10.",
           "linked_node_ids": [
             "spl:exc:noble_once_per_turn",
             "spl:exc:token_limit_ten"
+          ],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_nobles",
+              "component_id": "spl:comp:nobles",
+              "label": "공개 귀족 타일",
+              "label_en": "Open Noble Tiles",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.753,
+                "y": 0.292,
+                "w": 0.135,
+                "h": 0.195,
+                "blend_mode": "multiply",
+                "pdf": "base"
+              },
+              "sub_crops": [],
+              "sub_crop_cols": null,
+              "placement": {
+                "x": 0.71,
+                "y": 0.51,
+                "w": null,
+                "h": null,
+                "scale": 1.0,
+                "highlight": true,
+                "zone": "center",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "인원 + 1장",
+                "count_badge_en": "Players + 1"
+              },
+              "fallback_icon": {
+                "shape": "tile",
+                "color_hex": "#A855F7",
+                "short_label": "귀족 타일",
+                "short_label_en": "Noble Tiles",
+                "quantity_label": "인원 + 1장",
+                "quantity_label_en": "Players + 1",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
+            },
+            {
+              "ref_id": "spl_ref_gold",
+              "component_id": "spl:comp:gold_tokens",
+              "label": "황금 조커 토큰",
+              "label_en": "Gold Joker Tokens",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.308,
+                "y": 0.405,
+                "w": 0.09,
+                "h": 0.063,
+                "blend_mode": "multiply",
+                "pdf": "base"
+              },
+              "sub_crops": [],
+              "sub_crop_cols": null,
+              "placement": {
+                "x": 0.27,
+                "y": 0.63,
+                "w": null,
+                "h": null,
+                "scale": 0.92,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "5개",
+                "count_badge_en": "5 tokens"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#EAB308",
+                "short_label": "황금 토큰",
+                "short_label_en": "Gold",
+                "quantity_label": "5개",
+                "quantity_label_en": "5 tokens",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
+            }
           ],
           "action_arrows": [
             {
@@ -630,176 +1429,175 @@
               "label_en": "1 Turn Action / Refill"
             }
           ],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:nobles"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
           "rulebook_page": 4,
-          "title_en": "Noble Visit, Refill & 10-Token Cap",
-          "subtitle_dense_en": "Claim 1 qualifying Noble automatically at end of turn, refill any bought/reserved card slot immediately, and return excess gems above 10.",
-          "subtitle_concise_en": "Max 1 Noble/turn, immediate refill, return gems over 10.",
-          "overlay_refs": [
-            {
-              "ref_id": "spl_ref_nobles",
-              "component_id": "spl:comp:nobles",
-              "label": "공개 귀족 타일",
-              "source_bbox": {
-                "page_index": 1,
-                "x": 0.753,
-                "y": 0.292,
-                "w": 0.135,
-                "h": 0.195,
-                "blend_mode": "multiply"
-              },
-              "placement": {
-                "x": 0.71,
-                "y": 0.51,
-                "scale": 1.0,
-                "highlight": true,
-                "zone": "center",
-                "persist": false,
-                "count_badge": "인원 + 1장",
-                "count_badge_en": "Players + 1"
-              },
-              "fallback_icon": {
-                "shape": "tile",
-                "color_hex": "#A855F7",
-                "short_label": "귀족 타일",
-                "quantity_label": "인원 + 1장",
-                "short_label_en": "Noble Tiles",
-                "quantity_label_en": "Players + 1"
-              },
-              "label_en": "Open Noble Tiles"
-            },
-            {
-              "ref_id": "spl_ref_gold",
-              "component_id": "spl:comp:gold_tokens",
-              "label": "황금 조커 토큰",
-              "source_bbox": {
-                "page_index": 1,
-                "x": 0.308,
-                "y": 0.405,
-                "w": 0.09,
-                "h": 0.063,
-                "blend_mode": "multiply"
-              },
-              "placement": {
-                "x": 0.27,
-                "y": 0.63,
-                "scale": 0.92,
-                "highlight": true,
-                "zone": "supply",
-                "persist": false,
-                "count_badge": "5개",
-                "count_badge_en": "5 tokens"
-              },
-              "fallback_icon": {
-                "shape": "token",
-                "color_hex": "#EAB308",
-                "short_label": "황금 토큰",
-                "quantity_label": "5개",
-                "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
-            }
-          ]
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "4. Round Flow",
-      "summary_en": "On your turn choose 1 action -> check Noble visit -> refill Market & enforce 10-token limit."
+      ]
     },
     {
       "chapter_id": "core_actions",
       "title": "5. 세부 행동",
+      "title_en": "5. Core Actions",
       "summary": "보석 획득 조건(다른 색 3개 / 4개 이상 남은 같은 색 2개), 카드 예약(황금) 및 할인 구매를 다룹니다.",
+      "summary_en": "Gem collection rules (3 diff or 2 same if 4+ left), reserving (+Gold), and discounted purchases.",
       "steps": [
         {
           "step_id": "spl_act_gems",
           "title": "보석 토큰 가져오기",
+          "title_en": "Taking Gem Tokens",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "서로 다른 색 보석 3개를 가져오거나, 테이블에 4개 이상 남아 있는 같은 색 보석 2개를 가져올 수 있습니다. 턴 종료 시 손에 든 보석이 10개를 넘으면 버려야 합니다.",
+          "subtitle_dense_en": "Take 3 tokens of different colors, OR take 2 of the same color ONLY if at least 4 of that color remain in supply.",
           "subtitle_concise": "다른 색 3개 OR 4개 이상 남은 같은 색 2개 (턴 끝 최대 10개).",
+          "subtitle_concise_en": "3 different gems OR 2 same (requires 4+ in supply).",
           "linked_node_ids": [
             "spl:mech:take_gems",
             "spl:exc:same_color_four"
+          ],
+          "overlay_refs": [
+            {
+              "ref_id": "spl_ref_gems_action",
+              "component_id": "spl:comp:gem_tokens",
+              "label": "일반 보석 더미 (5색)",
+              "label_en": "Gem Token Stacks (5 Colors)",
+              "source_bbox": {
+                "page_index": 1,
+                "x": 0.102,
+                "y": 0.275,
+                "w": 0.096,
+                "h": 0.068,
+                "blend_mode": "multiply",
+                "pdf": "base"
+              },
+              "sub_crops": [],
+              "sub_crop_cols": null,
+              "placement": {
+                "x": 0.27,
+                "y": 0.37,
+                "w": null,
+                "h": null,
+                "scale": 0.95,
+                "highlight": true,
+                "zone": "supply",
+                "layer": "piece",
+                "persist": false,
+                "count_badge": "색당 4~7개",
+                "count_badge_en": "4-7 per color"
+              },
+              "fallback_icon": {
+                "shape": "token",
+                "color_hex": "#2563EB",
+                "short_label": "일반 보석",
+                "short_label_en": "Gem Tokens",
+                "quantity_label": "5색 더미",
+                "quantity_label_en": "5 colors",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
+            }
           ],
           "action_arrows": [
             {
               "from_zone": "supply",
               "to_zone": "player_1",
               "label": "다른 색 3개 / 같은 색 2개",
-              "label_en": "1 Turn Action / Refill"
+              "label_en": "3 different or 2 same (4+)"
             }
           ],
-          "rulebook_page": 3,
-          "title_en": "Taking Gem Tokens",
-          "subtitle_dense_en": "Take 3 tokens of different colors, OR take 2 of the same color ONLY if at least 4 of that color remain in supply.",
-          "subtitle_concise_en": "3 different gems OR 2 same (requires 4+ in supply).",
-          "overlay_refs": [
+          "mutations": [
             {
-              "ref_id": "spl_ref_gold",
-              "component_id": "spl:comp:gold_tokens",
-              "label": "황금 조커 토큰",
-              "source_bbox": {
-                "page_index": 1,
-                "x": 0.308,
-                "y": 0.405,
-                "w": 0.09,
-                "h": 0.063,
-                "blend_mode": "multiply"
-              },
-              "placement": {
-                "x": 0.27,
-                "y": 0.63,
-                "scale": 0.92,
-                "highlight": true,
-                "zone": "supply",
-                "persist": false,
-                "count_badge": "5개",
-                "count_badge_en": "5 tokens"
-              },
-              "fallback_icon": {
-                "shape": "token",
-                "color_hex": "#EAB308",
-                "short_label": "황금 토큰",
-                "quantity_label": "5개",
-                "short_label_en": "Gold",
-                "quantity_label_en": "5 tokens"
-              },
-              "label_en": "Gold Joker Tokens"
+              "verb": "gain",
+              "target_component_id": "spl:comp:gem_tokens",
+              "target_label": "일반 보석 토큰",
+              "target_label_en": "Basic Gem Tokens",
+              "variant_id": null,
+              "amount": null,
+              "amount_formula": null,
+              "amount_note": "다른 색 3개 또는 같은 색 2개",
+              "amount_note_en": "3 different colors or 2 of the same",
+              "from_zone": "supply",
+              "to_zone": "player_1",
+              "from_component_id": null,
+              "from_zone_id": null,
+              "to_component_id": null,
+              "to_zone_id": null
             }
-          ]
+          ],
+          "action_variants": [],
+          "scene": {
+            "type": "action_flow",
+            "focus_component_ids": [
+              "spl:comp:gem_tokens"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
+          "rulebook_page": 3,
+          "diagram_scope": "cumulative",
+          "origin": "base"
         },
         {
           "step_id": "spl_act_reserve_buy",
           "title": "카드 예약 및 구매",
+          "title_en": "Reserving & Purchasing Cards",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "카드를 최대 3장까지 손에 예약하며 황금 토큰 1개를 받습니다. 카드를 구매할 때는 이미 보유한 카드의 보석 아이콘 수만큼 비용을 영구 할인받습니다.",
+          "subtitle_dense_en": "Reserve 1 card to your hand (max 3 held) and take 1 Gold wildcard, OR buy 1 revealed/reserved card subtracting your permanent card icons.",
           "subtitle_concise": "예약(최대 3장)+황금 1개, 구매 시 보유 카드 아이콘만큼 영구 할인.",
+          "subtitle_concise_en": "Reserve (max 3) + 1 Gold, or purchase with card discounts.",
           "linked_node_ids": [
             "spl:mech:reserve_card",
-            "spl:mech:purchase_card"
+            "spl:mech:purchase_card",
+            "spl:ruling:reserve_without_gold"
           ],
-          "action_arrows": [
-            {
-              "from_zone": "center",
-              "to_zone": "player_1",
-              "label": "예약(+황금) 또는 할인 구매",
-              "label_en": "1 Turn Action / Refill"
-            }
-          ],
-          "rulebook_page": 3,
-          "title_en": "Reserving & Purchasing Cards",
-          "subtitle_dense_en": "Reserve 1 card to your hand (max 3 held) and take 1 Gold wildcard, OR buy 1 revealed/reserved card subtracting your permanent card icons.",
-          "subtitle_concise_en": "Reserve (max 3) + 1 Gold, or purchase with card discounts.",
           "overlay_refs": [
             {
               "ref_id": "spl_ref_cards",
               "component_id": "spl:comp:dev_cards",
               "label": "1·2·3레벨 개발카드",
+              "label_en": "Tier 1-3 Development Cards",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.522,
                 "y": 0.268,
                 "w": 0.232,
                 "h": 0.116,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.51,
                 "y": 0.48,
@@ -817,54 +1615,94 @@
                 "shape": "card",
                 "color_hex": "#10B981",
                 "short_label": "개발카드 4x3",
-                "quantity_label": "4장 x 3줄",
                 "short_label_en": "Dev Cards 4x3",
-                "quantity_label_en": "4x3 grid"
-              },
-              "label_en": "Tier 1-3 Development Cards"
+                "quantity_label": "4장 x 3줄",
+                "quantity_label_en": "4x3 grid",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
-          ]
+          ],
+          "action_arrows": [
+            {
+              "from_zone": "center",
+              "to_zone": "player_1",
+              "label": "예약(+황금) 또는 할인 구매",
+              "label_en": "Reserve (+Gold) or Discount Buy"
+            }
+          ],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
+          "rulebook_page": 3,
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "5. Core Actions",
-      "summary_en": "Gem collection rules (3 diff or 2 same if 4+ left), reserving (+Gold), and discounted purchases."
+      ]
     },
     {
       "chapter_id": "end_game",
       "title": "6. 잔룰 & 게임 종료",
+      "title_en": "6. Rules & Endgame",
       "summary": "15점 이상 달성자가 나오면 시작 플레이어 직전 플레이어까지 마친 뒤 동점 처리를 합니다.",
+      "summary_en": "Once 15+ Prestige is reached, finish the round evenly and apply tiebreakers.",
       "steps": [
         {
           "step_id": "spl_end_1",
           "title": "종료 및 타이브레이커",
+          "title_en": "Endgame & Tiebreaker",
+          "player_counts": null,
+          "mode_ids": [],
+          "factions": null,
           "subtitle_dense": "누군가 15점에 도달하면 그 라운드를 마지막 플레이어까지 공평하게 끝냅니다. 최고 점수가 동점이면 구매한 개발 카드 수가 더 적은 플레이어가 승리합니다.",
+          "subtitle_dense_en": "Once someone hits 15+ Prestige, finish the round cleanly; highest VP wins (tiebreaker: fewest purchased development cards).",
           "subtitle_concise": "15점 라운드 종료 후 최다 점수 승리 (동점 시 개발 카드 적은 쪽 승리).",
+          "subtitle_concise_en": "Finish round at 15+ VP; ties broken by fewest purchased cards.",
           "linked_node_ids": [
             "spl:mech:endgame_trigger"
           ],
-          "rulebook_page": 4,
-          "title_en": "Endgame & Tiebreaker",
-          "subtitle_dense_en": "Once someone hits 15+ Prestige, finish the round cleanly; highest VP wins (tiebreaker: fewest purchased development cards).",
-          "subtitle_concise_en": "Finish round at 15+ VP; ties broken by fewest purchased cards.",
           "overlay_refs": [
             {
               "ref_id": "spl_ref_nobles",
               "component_id": "spl:comp:nobles",
               "label": "공개 귀족 타일",
+              "label_en": "Open Noble Tiles",
               "source_bbox": {
                 "page_index": 1,
                 "x": 0.753,
                 "y": 0.292,
                 "w": 0.135,
                 "h": 0.195,
-                "blend_mode": "multiply"
+                "blend_mode": "multiply",
+                "pdf": "base"
               },
+              "sub_crops": [],
+              "sub_crop_cols": null,
               "placement": {
                 "x": 0.71,
                 "y": 0.51,
+                "w": null,
+                "h": null,
                 "scale": 1.0,
                 "highlight": true,
                 "zone": "center",
+                "layer": "piece",
                 "persist": false,
                 "count_badge": "인원 + 1장",
                 "count_badge_en": "Players + 1"
@@ -873,17 +1711,41 @@
                 "shape": "tile",
                 "color_hex": "#A855F7",
                 "short_label": "귀족 타일",
-                "quantity_label": "인원 + 1장",
                 "short_label_en": "Noble Tiles",
-                "quantity_label_en": "Players + 1"
-              },
-              "label_en": "Open Noble Tiles"
+                "quantity_label": "인원 + 1장",
+                "quantity_label_en": "Players + 1",
+                "dominant_colors": [],
+                "appearance_ko": null,
+                "appearance_en": null,
+                "is_double_sided": false,
+                "back_label": null,
+                "back_label_en": null,
+                "slot_count": null,
+                "slot_shape": null
+              }
             }
-          ]
+          ],
+          "action_arrows": [],
+          "mutations": [],
+          "action_variants": [],
+          "scene": {
+            "type": "table",
+            "focus_component_ids": [
+              "spl:comp:nobles"
+            ],
+            "zone_ids": [],
+            "focus_zone_ids": [],
+            "track_id": null,
+            "from_cell": null,
+            "to_cell": null,
+            "before": []
+          },
+          "camera_focus": null,
+          "rulebook_page": 4,
+          "diagram_scope": "cumulative",
+          "origin": "base"
         }
-      ],
-      "title_en": "6. Rules & Endgame",
-      "summary_en": "Once 15+ Prestige is reached, finish the round evenly and apply tiebreakers."
+      ]
     }
   ],
   "player_aid": {
@@ -941,58 +1803,15 @@
           "Free cost reduction & Noble requirements"
         ]
       }
-    ]
+    ],
+    "faction_aids": []
   },
-  "tagline_en": "Collect gem tokens to buy development cards with permanent gem discounts and attract 15 Prestige points.",
-  "recipe_version": "2.0.0",
-  "edition": "base",
-  "names": [
-    {
-      "text": "스플렌더",
-      "lang": "ko",
-      "kind": "primary"
-    },
-    {
-      "text": "Splendor",
-      "lang": "en",
-      "kind": "official"
-    },
-    {
-      "text": "스플랜더",
-      "lang": "ko",
-      "kind": "misspelling"
-    },
-    {
-      "text": "세플렌더",
-      "lang": "ko",
-      "kind": "misspelling"
-    },
-    {
-      "text": "宝石の煌き",
-      "lang": "ja",
-      "kind": "official"
-    }
-  ],
-  "rulebook_sources": [
-    {
-      "url": "https://www.spacecowboys.fr/splendor",
-      "lang": "en",
-      "source_type": "publisher",
-      "label": "Space Cowboys 공식 사이트"
-    },
-    {
-      "url": "https://boardgamegeek.com/boardgame/148228/splendor/files",
-      "lang": "en",
-      "source_type": "bgg",
-      "label": "BoardGameGeek 룰북 자료"
-    }
-  ],
-  "expansions": [
-    {
-      "expansion_id": "cities_of_splendor",
-      "title_ko": "스플렌더의 도시들",
-      "title_en": "Cities of Splendor",
-      "status": "pending"
-    }
-  ]
+  "component_layouts": {},
+  "icon_legend": [],
+  "tracks": [],
+  "review_notes": [],
+  "coverage": [],
+  "active_expansions": [],
+  "expansion_changes": [],
+  "recipe_version": "2.0.0"
 }

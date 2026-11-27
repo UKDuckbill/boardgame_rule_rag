@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>가이드 카드 구역 설명</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0B0C0D; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0">
+    <a href="Main.dc.html" aria-label="나가기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 15px; font-weight: 700">스플렌더</span>
+    <button type="button" aria-label="인원수 바꾸기, 지금 3인" style="height: 36px; padding: 0 10px; border-radius: 18px; border: 1px solid #2A2C31; background: transparent; color: #C9CBD0; font: inherit; font-size: 13px">3인</button>
+  </header>
+  <nav aria-label="챕터" style="padding: 6px 16px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+    <span style="height: 4px; border-radius: 2px; background: #F2B33D"></span><span style="height: 4px; border-radius: 2px; background: #F2B33D"></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44; overflow: hidden; display: flex"><span style="width: 30%; background: #F2B33D"></span></span>
+    <span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span><span style="height: 4px; border-radius: 2px; background: #3A3D44"></span>
+  </nav>
+  <div style="padding: 8px 16px 10px; font-size: 13px; color: #F2B33D; font-weight: 700">3. 기본 개념 <span style="color: #8B8F97; font-weight: 500">· 개발 카드 읽는 법 {{ pos }}</span></div>
+
+  <section aria-label="카드 구역 설명" style="position: relative; height: 400px; margin: 0 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, #22342B 0%, #16231D 60%, #101914 100%); display: flex; align-items: center; justify-content: center; overflow: hidden">
+    <div style="position: relative; width: 220px; height: 308px; border-radius: 14px; background: #FBF8F1; border: 2px solid #2A6B3F; box-sizing: border-box; box-shadow: 0 20px 50px rgba(0,0,0,0.55); overflow: hidden">
+      <div style="position: absolute; left: 0; right: 0; top: 0; height: 64px; background: #3C9A5A"></div>
+      <span style="position: absolute; left: 14px; top: 10px; font-size: 34px; font-weight: 900; color: #FFFFFF; line-height: 1">1</span>
+      <span style="position: absolute; right: 14px; top: 12px; width: 38px; height: 38px; border-radius: 50%; background: #D2463C; border: 3px solid #F0B3AC; box-sizing: border-box"></span>
+      <div style="position: absolute; left: 64px; right: 14px; top: 78px; bottom: 14px; border-radius: 8px; background: repeating-linear-gradient(135deg, #DCD3BF 0 10px, #E8E0CF 10px 20px)"></div>
+      <div style="position: absolute; left: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 6px">
+        <span style="width: 40px; height: 34px; border-radius: 8px; background: #2F6FD0; color: #FFFFFF; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center">2</span>
+        <span style="width: 40px; height: 34px; border-radius: 8px; background: #EEEBE4; border: 1px solid #B5AC98; box-sizing: border-box; color: #1A1406; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center">2</span>
+        <span style="width: 40px; height: 34px; border-radius: 8px; background: #2A2A2E; color: #FFFFFF; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center">1</span>
+      </div>
+
+      <sc-for list="{{ zones }}" as="z" hint-placeholder-count="4">
+        <div style="{{ z.box }}">
+          <span style="{{ z.tagStyle }}">{{ z.num }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 12px 16px 0">
+    <sc-for list="{{ zones }}" as="z" hint-placeholder-count="4">
+      <button type="button" onClick="{{ z.pick }}" aria-pressed="{{ z.pressed }}" style="{{ z.chip }}">{{ z.num }} {{ z.short }}</button>
+    </sc-for>
+  </div>
+
+  <div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 14px; font-weight: 700; color: #F2B33D">{{ cur.title }}</span>
+    <p style="margin: 0; font-size: 18px; line-height: 1.55; font-weight: 700">{{ cur.text }}</p>
+  </div>
+
+  <div style="flex: 1"></div>
+  <footer style="display: flex; align-items: center; gap: 8px; padding: 10px 16px 22px">
+    <a href="QaSheet.dc.html" aria-label="이 장면 질문하기" style="width: 46px; height: 46px; border-radius: 23px; border: 1px solid #2A2C31; color: #F4F2EE; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+    </a>
+    <span style="flex: 1"></span>
+    <button type="button" aria-label="이전 구역" onClick="{{ prev }}" style="width: 52px; height: 52px; border-radius: 26px; border: 1px solid #2A2C31; background: transparent; color: #F4F2EE; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+    <button type="button" aria-label="다음 구역" onClick="{{ next }}" style="width: 60px; height: 60px; border-radius: 30px; border: 0; background: #F2B33D; color: #1A1406; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+    </button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { i: 0 };
+}
+renderVals() {
+const defs = [
+{ short: '점수', title: '① 왼쪽 위 · 점수', text: '이 카드를 사면 얻는 점수예요. 숫자가 없으면 0점이에요.', r: [0, 0, 0.42, 0.21], role: 'info' },
+{ short: '보너스', title: '② 오른쪽 위 · 보너스 보석', text: '산 뒤부터 계속 쓰는 할인이에요. 이 색 보석이 하나 덜 들어요.', r: [0.7, 0, 0.3, 0.21], role: 'info' },
+{ short: '비용', title: '③ 왼쪽 아래 · 구매 비용', text: '이만큼의 보석(할인 포함)을 내야 살 수 있어요.', r: [0, 0.52, 0.26, 0.48], role: 'info' },
+{ short: '그림', title: '④ 가운데 · 그림', text: '분위기용 그림이라 규칙과는 관계없어요. 신경 쓰지 않아도 돼요.', r: [0.27, 0.24, 0.73, 0.76], role: 'decor' },
+];
+const W = 220, H = 308;
+const i = this.state.i;
+const zones = defs.map((d, k) => {
+const on = k === i;
+const decor = d.role === 'decor';
+const border = on ? '3px solid #F2B33D' : decor ? '2px dashed rgba(90,80,60,0.45)' : '2px dashed rgba(42,107,63,0.5)';
+const fill = on ? 'rgba(242,179,61,0.18)' : 'transparent';
+return {
+num: String(k + 1),
+short: d.short,
+pressed: on ? 'true' : 'false',
+box: 'position: absolute; left: ' + Math.round(d.r[0] * W) + 'px; top: ' + Math.round(d.r[1] * H) + 'px; width: ' + Math.round(d.r[2] * W) + 'px; height: ' + Math.round(d.r[3] * H) + 'px; border: ' + border + '; background: ' + fill + '; border-radius: 8px; box-sizing: border-box' + (on ? '; box-shadow: 0 0 0 999px rgba(11,12,13,0.45)' : ''),
+tagStyle: 'position: absolute; ' + (d.r[0] > 0.5 ? 'left: 4px' : 'right: 4px') + '; ' + (d.r[1] > 0.4 ? 'top: 4px' : 'bottom: 4px') + '; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; ' + (on ? 'background: #F2B33D; color: #1A1406' : 'background: #2A2C31; color: #C9CBD0'),
+chip: 'height: 40px; border-radius: 12px; font: inherit; font-size: 13px; cursor: pointer; ' + (on ? 'border: 1px solid #F2B33D; background: #2A2418; color: #F2B33D; font-weight: 700' : 'border: 1px solid #2A2C31; background: transparent; color: ' + (decor ? '#8B8F97' : '#C9CBD0')),
+pick: () => this.setState({ i: k }),
+};
+});
+return {
+zones,
+cur: defs[i],
+pos: (i + 1) + ' / ' + defs.length,
+prev: () => this.setState({ i: Math.max(0, i - 1) }),
+next: () => this.setState({ i: Math.min(defs.length - 1, i + 1) }),
+};
+}
+}
+</script>
+</body>
+</html>

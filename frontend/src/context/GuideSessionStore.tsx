@@ -19,6 +19,7 @@ export interface PerGameSessionState {
   preStartDone: boolean;
   guideMode: GuideMode;
   expansionMode: ExpansionExplainMode;
+  selectedFactionId: string | null;
   activeStepId: string;
   isLandscapeFullscreen: boolean;
   qaOpen: boolean;
@@ -32,6 +33,7 @@ const DEFAULT_GAME_SESSION: PerGameSessionState = {
   preStartDone: false,
   guideMode: "full",
   expansionMode: "merged",
+  selectedFactionId: null,
   activeStepId: "",
   isLandscapeFullscreen: false,
   qaOpen: false,
@@ -72,6 +74,10 @@ export function GuideSessionProvider({ children }: { children: React.ReactNode }
         const current = prevMap[gameId] ?? DEFAULT_GAME_SESSION;
         const next =
           typeof updater === "function" ? updater(current) : { ...current, ...updater };
+        const unchanged = (Object.keys(next) as Array<keyof PerGameSessionState>).every(
+          (k) => current[k] === next[k],
+        );
+        if (unchanged) return prevMap;
         return { ...prevMap, [gameId]: next };
       });
     },
@@ -90,16 +96,17 @@ export function useGuideSession(gameId: string) {
   if (!ctx) {
     throw new Error("useGuideSession must be used inside GuideSessionProvider");
   }
-  const state = ctx.getSession(gameId);
+  const { getSession, patchSession } = ctx;
+  const state = getSession(gameId);
   const update = useCallback(
     (
       updater:
         | Partial<PerGameSessionState>
         | ((prev: PerGameSessionState) => PerGameSessionState),
     ) => {
-      ctx.patchSession(gameId, updater);
+      patchSession(gameId, updater);
     },
-    [ctx, gameId],
+    [patchSession, gameId],
   );
   return { state, update };
 }

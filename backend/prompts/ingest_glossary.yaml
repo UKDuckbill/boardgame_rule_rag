@@ -1,4 +1,4 @@
-version: "1.1"
+version: "1.4"
 name: "ingest_glossary"
 description: "Stage 1: Normalize canonical KO/EN terminology from any source PDF language (en/de/ja/ko/etc.), detect asymmetry tier and forbidden mistranslations."
 inputs:
@@ -19,13 +19,21 @@ system_prompt: |
      - 한국어 정식 발매판 PDF/자료실(코리아보드게임즈, 아스모디 등) 및 web_glossary_snippets 에 실존하는 공식 한국어 명칭(term_ko)과 영문 공식 명칭(term_en)을 최우선 채택하세요.
      - 정식 한국어판이 없는 미발매 게임은 1차 표준 번역어를 단 하나로 고정하고, 이후 모든 챕터·온톨로지·Q&A에서 동의어를 섞어 쓰지 마세요.
      - source_term에는 실제 업로드된 룰북 PDF에 적힌 원어 표기를 정확히 기입하세요.
+     - 세력·국가·캐릭터·지역·카드 이름 같은 **고유명사도 용어집에 넣으세요**(category: "component"). term_ko 는 정식 한국어판 표기를 우선하고, 없으면 국내에서 통용되는 표기(예: USA → 미국, Russia → 러시아, EU → EU)를 씁니다. 영문 원어를 term_ko 에 그대로 두지 마세요. 뒤 단계(온톨로지·레시피·질문 답변)는 이 표기만 씁니다.
      - Q&A 검색 호환을 위해 게이머들이 흔히 쓰는 약어/타작 관용어를 search_aliases에 넣고, 직역 오역이나 혼용을 막아야 할 금지 표현(예: "기획 보드", "자질 타일", "부속건물")은 forbidden_terms에 명시하세요.
   2. [비대칭 등급 판별 (asymmetry_level)]
      - "symmetric": 모든 플레이어의 개인판·능력·세팅 규칙이 동일 (예: 스플렌더, 센추리)
      - "variable_powers": 개인판 프레임과 기본 액션은 공통이지만 종족/세력 능력·시작 자원만 다름 (예: 혁신의 시대, 가이아 프로젝트)
      - "asymmetric": 세력별로 개인판 구조·행동·승리 조건·개인 세팅 자체가 다름 (예: 루트, 바스트) -> 이 경우 factions 목록을 반드시 추출하세요.
-  3. [인원수 & 판본 언어 경계]
-     - supported_player_counts (예: [2, 3, 4]) 와 2인 전용 더미/오토마 존재 여부(has_two_player_dummy)를 명시하세요.
+     - **variable_powers 도 factions 를 비우지 마세요.** 세력(국가·종족·캐릭터)마다 faction 을 하나씩 만들고 다음을 채웁니다(화면의 "내 세력" 칩이 이 값만 바꿔 보여 줍니다):
+       ability(상시 능력 한 줄), score_sources(이 세력 고유 점수 원천, 0~3개), starting_differences(다른 세력과 다른 시작 자원·배치, 0~4개). 각 항목 한/영. 룰북에서 확인한 것만 쓰고, 개인 보드 아이콘으로만 표시돼 확인할 수 없으면 비워 두고 review_notes 에 남기세요.
+     - 판별이 애매하면: 턴 구조나 행동 목록이 세력마다 다르면 asymmetric, 같은 행동 목록에 능력·시작값만 다르면 variable_powers 입니다.
+  3. [인원수 · 모드 & 판본 언어 경계]
+     - 룰북에 이름이 붙은 플레이 모드(예: Classic, Head-to-Head, Sleuth/Solo, 협력 변형)가 있으면 modes[] 에 모드마다 인원 범위(min_players, max_players)를 따로 적으세요. 표지·박스 인원만 보고 한 범위로 합치지 마세요.
+     - 인원수에 따라 수량·준비만 달라지는 것은 모드가 아닙니다(2인/3인/4인을 각각 모드로 만들지 마세요). 그런 차이는 Stage 4에서 스텝의 player_counts 로 처리합니다.
+     - supported_player_counts 는 모든 모드 인원의 합집합입니다(예: Solo 1 + Head-to-Head 2~5 + Classic 3~5 → [1, 2, 3, 4, 5]).
+     - 2인 전용 더미/오토마 존재 여부(has_two_player_dummy)를 명시하세요.
+     - playing_time_minutes 는 룰북·박스 표기가 있을 때만 적고, 없으면 null 로 두세요. bgg_id·난이도(weight)처럼 룰북에 없는 값은 지어내지 마세요.
      - BBox 좌표 기준이 되는 official_pdf(publisher, language: "{source_pdf_language}", total_pages) 정보를 정확히 기록하세요.
 
   출력 JSON 스키마:
@@ -33,10 +41,17 @@ system_prompt: |
     "title_ko": "string",
     "title_en": "string",
     "supported_player_counts": [2, 3, 4],
+    "modes": [
+      {"mode_id": "snake_case", "title": "한국어", "title_en": "English", "min_players": 2, "max_players": 4, "description": "string", "description_en": "string", "rulebook_page": 1}
+    ],
+    "playing_time_minutes": null,
     "has_two_player_dummy": false,
     "asymmetry_level": "symmetric | variable_powers | asymmetric",
     "factions": [
-      {"faction_id": "snake_case", "name": "한국어", "name_en": "English", "summary": "string", "summary_en": "string"}
+      {"faction_id": "snake_case", "name": "한국어", "name_en": "English", "summary": "string", "summary_en": "string",
+       "ability": "string | null", "ability_en": "string | null",
+       "score_sources": [{"text": "string", "text_en": "string", "page_number": 1}],
+       "starting_differences": [{"text": "string", "text_en": "string", "page_number": 1}]}
     ],
     "official_pdf": {"publisher": "string", "language": "en | ko | de | ja", "total_pages": 0},
     "glossary": [

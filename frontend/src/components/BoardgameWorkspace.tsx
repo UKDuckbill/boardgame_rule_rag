@@ -3,11 +3,10 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Crosshair, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, Crosshair, Trash2 } from "lucide-react";
 
 import { AdBanner } from "@/components/Ads/AdSlots";
 import { HitlEditorPanel } from "@/components/HitlEditor/HitlEditorPanel";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { OnboardingPanel } from "@/components/Onboarding/OnboardingPanel";
 import { PreStartSheet } from "@/components/PreStartSheet";
 import { QaDrawer } from "@/components/QaDrawer/QaDrawer";
@@ -158,18 +157,40 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
 
   useEffect(() => {
     let active = true;
-    setGameSession(initialRecipe.game_id, selectedCount);
-    void fetchRecipeWithOfflineCache(initialRecipe.game_id, selectedCount, initialRecipe).then(
-      ({ recipe: loaded, fromCache: cached }) => {
-        if (!active) return;
-        setRecipe(loaded);
-        setFromCache(cached);
-      },
+    const readyExps = (initialRecipe.expansions ?? []).filter(
+      (exp) => exp.status === "ready" && expansion_ids.includes(exp.expansion_id),
     );
+    const validCounts = new Set(initialRecipe.supported_player_counts);
+    for (const exp of readyExps) {
+      for (const pc of exp.player_counts_added ?? []) {
+        validCounts.add(pc);
+      }
+    }
+    const targetCount = validCounts.has(selectedCount)
+      ? selectedCount
+      : initialRecipe.supported_player_counts[0];
+    if (targetCount !== selectedCount) {
+      setSelectedCount(targetCount);
+    }
+    setGameSession(initialRecipe.game_id, targetCount);
+    void fetchRecipeWithOfflineCache(
+      initialRecipe.game_id,
+      targetCount,
+      initialRecipe,
+      readyExps.map((e) => e.expansion_id),
+    ).then(({ recipe: loaded, fromCache: cached }) => {
+      if (!active) return;
+      const filtered =
+        loaded.asymmetry_level === "asymmetric" && session.selectedFactionId
+          ? filterRecipeClientSide(loaded, targetCount, session.selectedFactionId)
+          : loaded;
+      setRecipe(filtered);
+      setFromCache(cached);
+    });
     return () => {
       active = false;
     };
-  }, [initialRecipe, selectedCount, setGameSession]);
+  }, [initialRecipe, selectedCount, expansion_ids, session.selectedFactionId, setGameSession]);
 
   const handlePlayerCountChange = (nextCount: number) => {
     setSelectedCount(nextCount);
@@ -192,16 +213,21 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
           selectedExpansionIds={expansion_ids}
           expansionMode={session.expansionMode}
           guideMode={session.guideMode}
+          selectedFactionId={
+            session.selectedFactionId ?? initialRecipe.factions?.[0]?.faction_id ?? null
+          }
           onChangePlayerCount={(cnt) => setSelectedCount(cnt)}
           onChangeExpansions={(ids) => setExpansionIds(ids)}
           onChangeExpansionMode={(mode) => updateSession({ expansionMode: mode })}
           onChangeGuideMode={(mode) => updateSession({ guideMode: mode })}
+          onChangeFaction={(fid) => updateSession({ selectedFactionId: fid })}
           onStart={() => updateSession({ preStartDone: true })}
           onOpenUploadExpansion={() => setUploadExpansionOpen(true)}
         />
         <RulebookUploadEntry
           open={uploadExpansionOpen}
           initialTitleHint={initialRecipe.title_ko}
+          preselectedBaseGameId={initialRecipe.game_id}
           games={allGames}
           onClose={() => setUploadExpansionOpen(false)}
         />
@@ -209,28 +235,51 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
     );
   }
 
+  const currentSceneMeta = (() => {
+    for (const ch of recipe.chapters) {
+      const st = ch.steps.find((s) => s.step_id === session.activeStepId);
+      if (st) {
+        return {
+          chapterTitle: isEn && ch.title_en ? ch.title_en : ch.title,
+          stepTitle: isEn && st.title_en ? st.title_en : st.title,
+        };
+      }
+    }
+    const ch0 = recipe.chapters[0];
+    const st0 = ch0?.steps[0];
+    return {
+      chapterTitle: ch0 ? (isEn && ch0.title_en ? ch0.title_en : ch0.title) : "",
+      stepTitle: st0 ? (isEn && st0.title_en ? st0.title_en : st0.title) : "",
+    };
+  })();
+
+  const landscapeQaNode =
+    session.isLandscapeFullscreen && session.qaOpen ? (
+      <QaDrawer
+        isOpen
+        onClose={() => updateSession({ qaOpen: false })}
+        gameTitle={isEn ? recipe.title_en : recipe.title_ko}
+        chapterTitle={currentSceneMeta.chapterTitle}
+        stepTitle={currentSceneMeta.stepTitle}
+        sampleQuestions={sampleQuestions}
+        showDevMeta={showHitlParam}
+        variant="side"
+      />
+    ) : null;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl px-2.5 py-2 sm:px-6 sm:py-4">
       <AdBanner />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className={`mb-2 flex-wrap items-center justify-between gap-2 ${showHitlParam ? "flex" : "hidden sm:flex"}`}>
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-amber-300"
+          className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-amber-300"
         >
           <ArrowLeft className="h-4 w-4" />
           {isEn ? "Home" : "홈으로"}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => updateSession({ preStartDone: false })}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#2A2C31] bg-[#17181B] px-3 text-xs text-[#C9CBD0] hover:border-[#F2B33D]"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            {isEn ? "Options" : "확장·인원"}
-          </button>
-          <LanguageToggle />
           {showHitlParam ? (
             <button
               type="button"
@@ -264,9 +313,11 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
                   : "검증용 게임 삭제"}
             </button>
           ) : null}
-          <span className="text-xs text-slate-500">
-            {isEn ? "Weight" : "난이도"} {initialRecipe.weight.toFixed(2)}
-          </span>
+          {showHitlParam && initialRecipe.weight != null ? (
+            <span className="text-xs text-slate-500">
+              {isEn ? "Weight" : "난이도"} {initialRecipe.weight.toFixed(2)}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -274,10 +325,12 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
         recipe={recipe}
         allGames={allGames}
         fromOfflineCache={fromCache}
-        pdfController={pdfController}
         onChangePlayerCount={(c) => void handlePlayerCountChange(c)}
+        onOpenPreStart={() => updateSession({ preStartDone: false })}
         onOpenQa={() => updateSession({ qaOpen: true })}
         onOpenOnboarding={() => setOnboardingOpen(true)}
+        showDevMeta={showHitlParam}
+        landscapeQaPanel={landscapeQaNode}
       />
 
       {showHitlParam && hitlOpen ? (
@@ -295,10 +348,14 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
       />
 
       <QaDrawer
-        isOpen={session.qaOpen}
+        isOpen={session.qaOpen && !session.isLandscapeFullscreen}
         onClose={() => updateSession({ qaOpen: false })}
         gameTitle={isEn ? recipe.title_en : recipe.title_ko}
+        chapterTitle={currentSceneMeta.chapterTitle}
+        stepTitle={currentSceneMeta.stepTitle}
         sampleQuestions={sampleQuestions}
+        showDevMeta={showHitlParam}
+        variant="sheet"
       />
     </div>
   );

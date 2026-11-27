@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A2UI 장면 종류</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; box-sizing: border-box; padding: 48px 56px; display: flex; flex-direction: column; gap: 28px">
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 40px; font-weight: 900; letter-spacing: -0.02em">장면마다 다른 그림</h1>
+    <p style="margin: 0; font-size: 16px; color: #A3A6AD; line-height: 1.6">가이드의 모든 장면은 아래 여섯 종류 중 하나입니다. 레시피의 <code style="font-family: 'JetBrains Mono', monospace; color: #F2B33D">scene.type</code>이 종류를 정하고, 화면은 종류마다 다른 도식을 그립니다. 전체 테이블을 축소해 모든 장면에 쓰지 않습니다.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+
+    <a href="GuideComponent.dc.html" style="text-decoration: none; color: inherit; border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">기물 소개</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">component_focus</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">07 · 14</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; display: flex; align-items: center; justify-content: center; gap: 6px">
+        <span style="width: 30px; height: 42px; border-radius: 4px; background: #FBF8F1; border-top: 8px solid #2F6FD0; box-sizing: border-box"></span><span style="width: 30px; height: 42px; border-radius: 4px; background: #FBF8F1; border-top: 8px solid #2F6FD0; box-sizing: border-box"></span><span style="width: 30px; height: 42px; border-radius: 4px; background: #FBF8F1; border-top: 8px solid #2F6FD0; box-sizing: border-box"></span><span style="width: 30px; height: 42px; border-radius: 4px; background: #FBF8F1; border-top: 8px solid #2F6FD0; box-sizing: border-box"></span>
+        <span style="margin-left: 8px; padding: 4px 8px; border-radius: 10px; background: #F2B33D; color: #1A1406; font-size: 12px; font-weight: 900">4장 × 3줄</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">새 기물 하나만 가운데 크게. 실제 모양 · 색 · 배치(layout) · 갈래(variants)로 그림. 2장에서 처음 나오는 기물마다 한 번.</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">focus_component_ids · icon.layout · icon.variants</code>
+    </a>
+
+    <a href="GuideAction.dc.html" style="text-decoration: none; color: inherit; border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">행동 흐름</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">action_flow</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">08 · 15</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; position: relative">
+        <div style="position: absolute; left: 14px; right: 14px; top: 10px; height: 34px; border-radius: 10px; background: rgba(0,0,0,0.25); display: flex; gap: 8px; align-items: center; padding: 0 10px"><span style="width: 20px; height: 20px; border-radius: 50%; background: #D2463C"></span><span style="width: 20px; height: 20px; border-radius: 50%; background: #2F6FD0"></span><span style="width: 20px; height: 20px; border-radius: 50%; background: #3C9A5A"></span><span style="width: 20px; height: 20px; border-radius: 50%; background: #EEEBE4"></span></div>
+        <div style="position: absolute; left: 14px; right: 14px; bottom: 10px; height: 40px; border-radius: 10px; border: 2px dashed rgba(255,255,255,0.3); font-size: 11px; color: #8FA99B; padding: 4px 8px; box-sizing: border-box">내 앞</div>
+        <span style="position: absolute; left: 120px; top: 50px; font-size: 18px; color: #F2B33D">↓</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">어디서 → 어디로, 무엇을 몇 개. 기물이 실제 색으로 이동. 갈래가 있는 행동은 위쪽 탭(A / B).</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">from · to · moving[] · action_variants[]</code>
+    </a>
+
+    <a href="GuideFallback.dc.html" style="text-decoration: none; color: inherit; border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">전체 테이블</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">table</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">11 · A5</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; display: flex; flex-direction: column; gap: 4px; padding: 8px; box-sizing: border-box">
+        <span style="flex: 1; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.25); font-size: 10px; color: #8FA99B; padding: 2px 6px">중앙</span>
+        <span style="height: 22px; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.25); font-size: 10px; color: #8FA99B; padding: 2px 6px">공급처</span>
+        <span style="height: 26px; border-radius: 6px; border: 1px dashed rgba(255,255,255,0.25); font-size: 10px; color: #8FA99B; padding: 2px 6px">내 영역</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">세 구역(중앙 · 공급처 · 내 영역)은 서로 넘지 않음. 세팅 누적에서는 이전 기물을 흐리게, 지금 놓는 기물만 또렷하게 + 지시선.</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">default_zone · to_component_id · to_zone_id</code>
+    </a>
+
+    <a href="A2uiPlayerBoard.dc.html" style="text-decoration: none; color: inherit; border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">구성물 읽는 법</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">anatomy</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">13b · A6 · A7</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; display: flex; align-items: center; justify-content: center; gap: 14px">
+        <span style="position: relative; width: 50px; height: 70px; border-radius: 6px; background: #FBF8F1"><span style="position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border: 2px solid #F2B33D; border-radius: 4px"></span></span>
+        <span style="position: relative; width: 96px; height: 60px; border-radius: 6px; background: #2F5D9E"><span style="position: absolute; right: 4px; bottom: 4px; width: 36px; height: 22px; border: 2px solid #F2B33D; border-radius: 4px"></span></span>
+        <span style="position: relative; width: 96px; height: 64px; border-radius: 6px; background: #4A5B4E"><span style="position: absolute; left: 4px; top: 4px; right: 4px; height: 12px; border: 2px solid #F2B33D; border-radius: 4px"></span></span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">카드 · 개인 보드 · 메인 보드 · 공용 보드 · 트랙 보드 모두. 구역을 하나씩 짚으며 "① 왼쪽 위 · 점수 — 뜻". 큰 보드는 미니맵 + 확대.</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">component_layouts[id].zones · anatomy_class · zone_ids</code>
+    </a>
+
+    <a href="TrackPlay.dc.html" style="text-decoration: none; color: inherit; border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">트랙</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">track</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">21 · 22</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; display: flex; align-items: center; justify-content: center; gap: 4px">
+        <span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.14)"></span><span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.14)"></span><span style="width: 30px; height: 30px; border-radius: 6px; background: #F2B33D"></span><span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.14)"></span><span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.14)"></span><span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,0.14)"></span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">트랙 위 놓기 · 이동은 항상 펼친 띠에서. 칸은 우리가 그림. 원래 보드는 구석 미니맵.</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">track_component_id · from_cell · to_cell · tracks[].cells</code>
+    </a>
+
+    <div style="border-radius: 18px; background: #17181B; border: 1px solid #2A2C31; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 20px; font-weight: 900">개념</span><code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F2B33D">concept</code><span style="margin-left: auto; font-size: 12px; color: #8B8F97">3장</span></div>
+      <div style="height: 120px; border-radius: 12px; background: #16231D; display: flex; align-items: center; justify-content: center; gap: 18px">
+        <span style="width: 60px; height: 44px; border-radius: 8px; border: 2px solid #F2B33D; display: flex; align-items: center; justify-content: center; font-size: 11px">영구 칸</span>
+        <span style="width: 60px; height: 44px; border-radius: 8px; border: 2px dashed rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 11px">임시 칸</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9CBD0">그 개념에 필요한 기물만 단독으로. 2장 세팅 전체를 끌고 오지 않음.</p>
+      <code style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8B8F97">diagram_scope: standalone</code>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+    <div style="border-radius: 14px; border: 1px dashed #3A3D44; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: #C9CBD0"><strong style="color: #F4F2EE">어느 장면에서나 누르면 설명</strong><br>보드 위 구역 · 기물을 누르면 해부도의 뜻 문장 · 생김새 · p.N 팝오버. 구성물 읽는 법 장면은 차례대로 짚어 주는 모드입니다.</div>
+    <div style="border-radius: 14px; border: 1px dashed #3A3D44; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: #C9CBD0"><strong style="color: #F4F2EE">줄이지 말고 카메라로</strong><br>칩 36~44px, 카드 높이 56px 이상, 글자 11px 이상. 화면에 다 안 들어가면 축소하지 않고 카메라가 따라갑니다.</div>
+    <div style="border-radius: 14px; border: 1px dashed #3A3D44; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: #C9CBD0"><strong style="color: #F4F2EE">구역 정의는 한 곳</strong><br>해부도의 구역 id 하나를 설명 · 놓는 곳 · 장면 강조 · 질문 답변이 함께 씁니다. 실물 크롭은 화면에 쓰지 않습니다.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

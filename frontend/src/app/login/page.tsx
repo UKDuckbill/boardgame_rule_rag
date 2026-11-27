@@ -7,25 +7,41 @@ import { Dices, X } from "lucide-react";
 
 import { useAssistant } from "@/context/AssistantContext";
 import { getGoogleAuthStartUrl } from "@/lib/api";
+import { t } from "@/lib/messages";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { locale, devLoginAs } = useAssistant();
+  const { locale, tiers, devLoginAs, resetAllQaState } = useAssistant();
   const isEn = locale === "en";
   const [devErr, setDevErr] = useState<string | null>(null);
+  const [devResetStatus, setDevResetStatus] = useState<string | null>(null);
   const [isLocalHost, setIsLocalHost] = useState(false);
+  const [googleAuthUrl, setGoogleAuthUrl] = useState<string>("#");
 
   React.useEffect(() => {
     setIsLocalHost(
       window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1",
     );
+    setGoogleAuthUrl(getGoogleAuthStartUrl());
   }, []);
+
+  const memberTier = tiers.find((item) => item.tier === "member");
+  const memberQaCount = memberTier ? memberTier.qa_limit : "—";
+  const memberUploadCount = memberTier ? memberTier.upload_limit : "—";
 
   const rows = [
     [isEn ? "Game search & full guides" : "게임 검색 · 전체 설명", "✓", "✓"],
     [isEn ? "Instant cached answers" : "이미 있는 답 보기", "✓", "✓"],
-    [isEn ? "Ask new AI questions" : "새 질문하기", "—", isEn ? "5 / day" : "하루 5회"],
-    [isEn ? "Upload new PDF rulebooks" : "룰북 올려서 설명 만들기", "—", isEn ? "3 / day" : "하루 3회"],
+    [
+      isEn ? "Ask new AI questions" : "새 질문하기",
+      "—",
+      t(locale, "account.dailyCount", { count: memberQaCount }),
+    ],
+    [
+      isEn ? "Upload new PDF rulebooks" : "룰북 올려서 설명 만들기",
+      "—",
+      t(locale, "account.dailyBookCount", { count: memberUploadCount }),
+    ],
     [isEn ? "Sync played games across devices" : "기기를 바꿔도 기록 유지", "—", "✓"],
   ];
 
@@ -113,7 +129,25 @@ export default function LoginPage() {
                   {tier}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setDevErr(null);
+                  setDevResetStatus(null);
+                  void resetAllQaState()
+                    .then(() => setDevResetStatus("세션·업로드·본 기록 초기화 완료"))
+                    .catch((err) =>
+                      setDevErr(err instanceof Error ? err.message : "QA reset failed"),
+                    );
+                }}
+                className="min-h-[36px] rounded-lg border border-rose-500/40 bg-[#2A191A] px-3 text-xs font-semibold text-rose-200 hover:bg-rose-950"
+              >
+                QA 전체 초기화
+              </button>
             </div>
+            {devResetStatus ? (
+              <p className="mt-1.5 text-xs text-[#7FD1A8]">{devResetStatus}</p>
+            ) : null}
             {devErr ? <p className="mt-1.5 text-xs text-[#F08A80]">{devErr}</p> : null}
           </div>
         )}
@@ -121,7 +155,7 @@ export default function LoginPage() {
         <div className="flex-1" />
         <footer className="flex flex-col gap-2.5 px-4 pb-7 pt-4">
           <a
-            href={getGoogleAuthStartUrl()}
+            href={googleAuthUrl}
             className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white text-base font-bold text-[#1F1F1F]"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#1F1F1F] text-xs font-black">

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>플레이 요약표</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 0">
+    <a href="Main.dc.html" aria-label="나가기" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #C9CBD0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 15px; font-weight: 700">스플렌더 플레이 요약 <span style="color: #8B8F97; font-weight: 500">· 3인</span></span>
+  </header>
+
+  <div style="flex: 1; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #F2B33D">내 턴에 할 일</h2>
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55">
+        <li style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; background: #2A2418; color: #F2B33D; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">1</span><span>아래 행동 중 <b>딱 1가지</b>만 해요.</span></li>
+        <li style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; background: #2A2418; color: #F2B33D; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">2</span><span><b>보석 가져오기</b> — 다른 색 3개, 또는 4개 이상 남은 같은 색 2개</span></li>
+        <li style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; background: #2A2418; color: #F2B33D; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">3</span><span><b>예약</b>(+황금 1개) 또는 <b>구매</b> — 보석과 영구 할인을 합쳐 카드 1장</span></li>
+        <li style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 11px; background: #2A2418; color: #F2B33D; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">4</span><span>턴 끝: 보석 10개 초과분 반납 → 조건 맞으면 귀족 1명 방문</span></li>
+      </ol>
+    </section>
+
+    <section style="padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #F2B33D">목표와 점수</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 1.55">누군가 15점 이상이 되면 그 라운드를 끝까지 마치고 가장 높은 점수가 이겨요. 동점이면 산 카드가 적은 사람이 이겨요.</p>
+    </section>
+
+    <section style="padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #F2B33D">자원 흐름</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 14px; font-weight: 700">일반 보석 5색</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 12px; line-height: 1.5">
+          <div style="padding: 8px 10px; border-radius: 10px; background: #1A2A22; color: #CDEBD9"><b style="color: #7FD1A8">얻는 곳</b><br>공용 공급처</div>
+          <div style="padding: 8px 10px; border-radius: 10px; background: #2E1D1B; color: #F3D3CF"><b style="color: #F08A80">쓰는 곳</b><br>카드 구매 · 10개 제한</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 14px; font-weight: 700">황금 · 영구 할인</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 12px; line-height: 1.5">
+          <div style="padding: 8px 10px; border-radius: 10px; background: #1A2A22; color: #CDEBD9"><b style="color: #7FD1A8">얻는 곳</b><br>예약 · 산 카드의 보석 아이콘</div>
+          <div style="padding: 8px 10px; border-radius: 10px; background: #2E1D1B; color: #F3D3CF"><b style="color: #F08A80">쓰는 곳</b><br>아무 색 대신 · 귀족 조건</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 16px 22px; border-top: 1px solid #2A2C31">
+    <a href="GuideComponent.dc.html" style="height: 48px; border-radius: 12px; border: 1px solid #2A2C31; color: #F4F2EE; font-size: 13px; display: flex; align-items: center; justify-content: center; text-decoration: none">세팅 다시</a>
+    <a href="GuideComponent.dc.html" style="height: 48px; border-radius: 12px; border: 1px solid #2A2C31; color: #F4F2EE; font-size: 13px; display: flex; align-items: center; justify-content: center; text-decoration: none">룰 처음부터</a>
+    <a href="QaSheet.dc.html" style="height: 48px; border-radius: 12px; background: #F2B33D; color: #1A1406; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">질문하기</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

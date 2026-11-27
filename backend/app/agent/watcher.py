@@ -24,7 +24,12 @@ from app.core.logging import configure_logging
 from app.core.recipes import RecipeCatalog
 from app.graph.base import GraphRepository
 from app.graph.factory import build_graph_repository
-from app.schemas.qa import AnswerPayload, QueryPayload, StreamChunkPayload
+from app.schemas.qa import (
+    AnswerPayload,
+    QueryPayload,
+    StreamChunkPayload,
+    sanitize_answer_for_client,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,14 +59,21 @@ class LocalQaProcessor:
         self.settings = settings
         self.queue = queue
         self.llm_client = llm_client or AnthropicLlmClient(settings=settings)
-        catalog = recipes or RecipeCatalog(settings.recipes_dir)
+        catalog = recipes or RecipeCatalog(
+            settings.recipes_dir, expansions_dir=settings.expansions_dir
+        )
         title_maps = catalog.title_maps_by_locale()
+        exp_title_maps = catalog.expansion_title_maps_by_locale()
         self.synthesizer = LocalGraphRagSynthesizer(
             graph_repo=graph_repo,
             similarity_threshold=settings.similarity_analogy_threshold,
             game_titles=title_maps["ko"],
             game_titles_en=title_maps["en"],
             glossary_by_game=catalog.glossary_map(),
+            expansion_patches_by_game=catalog.patches_map(),
+            expansion_titles=exp_title_maps["ko"],
+            expansion_titles_en=exp_title_maps["en"],
+            recipes_by_game={r.game_id: r for r in catalog.list_recipes()},
         )
         self.judge = JudgeValidator(similarity_threshold=settings.similarity_analogy_threshold)
         self.base_url = base_url.rstrip("/")
@@ -76,6 +88,8 @@ class LocalQaProcessor:
                 graph_repo=graph_repo,
                 game_titles=title_maps["ko"],
                 game_titles_en=title_maps["en"],
+                expansion_titles=exp_title_maps["ko"],
+                expansion_titles_en=exp_title_maps["en"],
                 similarity_analogy_threshold=settings.similarity_analogy_threshold,
                 judge=self.judge,
             )
@@ -110,6 +124,7 @@ class LocalQaProcessor:
                 continue
             self.synthesizer.game_titles[recipe.game_id] = recipe.title_ko
             self.synthesizer.game_titles_en[recipe.game_id] = recipe.title_en
+            self.synthesizer.recipes_by_game[recipe.game_id] = recipe
             if recipe.glossary:
                 self.synthesizer.glossary_by_game[recipe.game_id] = list(recipe.glossary)
             self.semantic_cache.game_titles[recipe.game_id] = recipe.title_ko
@@ -156,7 +171,7 @@ class LocalQaProcessor:
 
             context = await asyncio.to_thread(self.synthesizer.retrieve, query)
             if self.llm_client.enabled and not self.subagent_cmd:
-                validated = await self.llm_client.generate_qa_answer_with_escalation(
+                validated = await self.llm_client.generate_qa_answer(
                     query=query,
                     context=context,
                     synthesizer=self.synthesizer,
@@ -166,15 +181,19 @@ class LocalQaProcessor:
                 draft = self.synthesizer.synthesize(query, context)
                 validated = self.judge.validate(draft, context)
 
-            # Avoid poisoning cache before LLM-as-a-Judge & with multi-turn follow-up queries
-            if (
-                self.allow_realtime_cache_put
-                and validated.judge_passed
-                and not query.recent_history
-            ):
-                self.semantic_cache.put(query, validated)
+            # Cache verified answers (including resolved follow-ups with concrete context)
+            if self.allow_realtime_cache_put and validated.judge_passed:
+                resolved_q = (validated.structured.resolved_question or "").strip()
+                if not validated.structured.used_history:
+                    self.semantic_cache.put(query, validated)
+                elif resolved_q:
+                    canonical_q = query.model_copy(
+                        update={"question": resolved_q, "recent_history": []}
+                    )
+                    self.semantic_cache.put(canonical_q, validated)
 
-            await asyncio.to_thread(self.queue.complete_query, validated)
+            client_answer = sanitize_answer_for_client(validated)
+            await asyncio.to_thread(self.queue.complete_query, client_answer)
             if not validated.judge_passed:
                 await asyncio.to_thread(
                     self.queue.quarantine_review,
@@ -183,8 +202,9 @@ class LocalQaProcessor:
                     validated,
                     kind="judge",
                 )
+                await self._notify_fail_best_effort(query.query_id, judge_fail=True)
 
-            await self._deliver_stream_best_effort(validated)
+            await self._deliver_stream_best_effort(client_answer)
             return validated
         except Exception as exc:
             logger.exception("Processing failed for query %s", query_id)
@@ -195,17 +215,22 @@ class LocalQaProcessor:
                     f"worker_error: {type(exc).__name__}: {exc}",
                     kind="worker",
                 )
-                await self._notify_fail_best_effort(query.query_id)
+                await self._notify_fail_best_effort(query.query_id, judge_fail=False)
             raise
         finally:
             self._in_flight.discard(query_id)
 
-    async def _notify_fail_best_effort(self, query_id: str) -> None:
+    async def _notify_fail_best_effort(
+        self,
+        query_id: str,
+        *,
+        judge_fail: bool = False,
+    ) -> None:
         url = f"{self.base_url}/api/v1/internal/qa/{query_id}/fail"
         headers = {"X-Internal-Token": self.settings.internal_api_token}
         try:
             async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
-                await client.post(url, headers=headers)
+                await client.post(url, json={"judge_fail": judge_fail}, headers=headers)
         except httpx.HTTPError:
             logger.debug("Internal failure callback skipped for query %s", query_id)
 
@@ -223,12 +248,17 @@ class LocalQaProcessor:
     async def _stream_to_internal_api(self, answer: AnswerPayload) -> None:
         url = f"{self.base_url}/api/v1/internal/qa/{answer.query_id}/stream"
         headers = {"X-Internal-Token": self.settings.internal_api_token}
-        chunks = split_markdown_chunks(answer.rendered_markdown)
+        client_answer = sanitize_answer_for_client(answer)
+        chunks = (
+            split_markdown_chunks(client_answer.rendered_markdown)
+            if client_answer.judge_passed
+            else []
+        )
 
         async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
             for seq, delta in enumerate(chunks):
                 payload = StreamChunkPayload(
-                    query_id=answer.query_id,
+                    query_id=client_answer.query_id,
                     seq=seq,
                     delta=delta,
                     is_final=False,
@@ -238,11 +268,11 @@ class LocalQaProcessor:
                 await asyncio.sleep(0.02)
 
             final_payload = StreamChunkPayload(
-                query_id=answer.query_id,
+                query_id=client_answer.query_id,
                 seq=len(chunks),
                 delta="",
                 is_final=True,
-                answer=answer,
+                answer=client_answer,
             )
             resp = await client.post(
                 url, json=final_payload.model_dump(mode="json"), headers=headers

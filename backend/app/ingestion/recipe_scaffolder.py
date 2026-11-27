@@ -78,6 +78,68 @@ def _pick_chunk(parsed: ParsedRulebook, chapter_id: ChapterId) -> ParsedTextChun
     return pool[0] if pool else None
 
 
+def pick_boxes_for_page(
+    refined_boxes_by_page: dict[int, list[NormalizedBBox]],
+    target_page_number: int,
+    max_refs: int = 4,
+) -> list[NormalizedBBox]:
+    """Select only crop boxes belonging to `target_page_number` (±1 page tolerance, zero bleed)."""
+    exact_idx = max(0, target_page_number - 1)
+    exact = list(refined_boxes_by_page.get(exact_idx, []))
+    if exact:
+        return exact[:max_refs]
+    nearby: list[NormalizedBBox] = []
+    for delta in (-1, 1):
+        neighbor_idx = exact_idx + delta
+        if neighbor_idx >= 0:
+            nearby.extend(refined_boxes_by_page.get(neighbor_idx, []))
+    return nearby[:max_refs]
+
+
+def _make_page_overlay_ref(
+    prefix: str,
+    tag: str,
+    idx: int,
+    bbox: NormalizedBBox,
+    px: float,
+    py: float,
+    pw: float,
+    ph: float,
+    parsed: ParsedRulebook,
+) -> OverlayRef | None:
+    page_num = bbox.page_index + 1
+    page_glossary = [g for g in parsed.glossary_entries if g.page_number == page_num]
+    matched_label = page_glossary[idx].label[:18].strip() if idx < len(page_glossary) else ""
+    if not matched_label:
+        return None
+    label = matched_label
+    is_board = (bbox.w * bbox.h) >= 0.14
+    return OverlayRef(
+        ref_id=f"{prefix}_ref_p{page_num}_{idx + 1}",
+        component_id=f"{prefix}:comp:p{page_num}_{idx + 1}",
+        label=label,
+        label_en=label,
+        source_bbox=bbox,
+        placement=CanvasPlacement(
+            x=px,
+            y=py,
+            w=pw,
+            h=ph,
+            scale=1.0,
+            highlight=True,
+            zone=TableZone.CENTER,
+            layer=TableLayer.BOARD if is_board else TableLayer.PIECE,
+            persist=tag == "setup",
+        ),
+        fallback_icon=FallbackIconSpec(
+            shape="board" if is_board else "tile",
+            color_hex="#0F766E" if idx % 2 == 0 else "#D97706",
+            short_label=label[:12],
+            short_label_en=label[:12],
+        ),
+    )
+
+
 def _pick_linked_nodes(
     bundle: GameOntologyBundle | None,
     page_number: int | None,
@@ -118,7 +180,14 @@ def build_draft_recipe(
     """Build a schema-valid 6-chapter draft GameRecipe ready for HITL calibration."""
     prefix = game_id[:3]
     slug = game_id.replace("_", "-")
-    counts = supported_player_counts or [2, 3, 4]
+    counts = supported_player_counts or sorted(
+        {
+            c
+            for m in parsed.modes
+            for c in range(m.min_players, m.max_players + 1)
+        }
+        or [2, 3, 4]
+    )
     cleaned_en = clean_rulebook_title(title_en)
     title_ko = (
         wikidata_meta.label if wikidata_meta and wikidata_meta.label else cleaned_en
@@ -129,60 +198,46 @@ def build_draft_recipe(
         else ""
     )
 
-    overlay_refs_for_setup: list[OverlayRef] = []
-    flat_boxes: list[NormalizedBBox] = []
-    for page_idx in sorted(refined_boxes_by_page):
-        flat_boxes.extend(refined_boxes_by_page[page_idx])
-
-    for idx, bbox in enumerate(flat_boxes[: len(_SAFE_SLOTS)]):
-        px, py, pw, ph = _SAFE_SLOTS[idx]
-        overlay_refs_for_setup.append(
-            OverlayRef(
-                ref_id=f"{prefix}_draft_ref_{idx + 1}",
-                component_id=f"{prefix}:comp:draft_{idx + 1}",
-                label=f"도표 #{idx + 1} (p.{bbox.page_index + 1})",
-                source_bbox=bbox,
-                placement=CanvasPlacement(
-                    x=px,
-                    y=py,
-                    w=pw,
-                    h=ph,
-                    scale=1.0,
-                    highlight=True,
-                    zone=TableZone.CENTER,
-                    layer=TableLayer.BOARD if idx < 2 else TableLayer.PIECE,
-                    persist=True,
-                    count_badge="검수 필요",
-                ),
-                fallback_icon=FallbackIconSpec(
-                    shape="board" if idx < 2 else "tile",
-                    color_hex="#0F766E" if idx % 2 == 0 else "#D97706",
-                    short_label=f"도표 {idx + 1}",
-                    quantity_label="초안",
-                ),
+    setup_chunk = _pick_chunk(parsed, ChapterId.SETUP)
+    setup_page = setup_chunk.page_number if setup_chunk is not None else 1
+    setup_boxes = pick_boxes_for_page(refined_boxes_by_page, setup_page, max_refs=len(_SAFE_SLOTS))
+    overlay_refs_for_setup: list[OverlayRef] = [
+        ref
+        for idx, bbox in enumerate(setup_boxes)
+        if (
+            ref := _make_page_overlay_ref(
+                prefix, "setup", idx, bbox, *_SAFE_SLOTS[idx], parsed=parsed
             )
         )
-
-    reusable_ref = overlay_refs_for_setup[0] if overlay_refs_for_setup else None
+        is not None
+    ]
 
     chapters: list[ChapterSlide] = []
-    for ch_idx, (ch_id, ch_title, ch_summary) in enumerate(_CHAPTER_DEFAULTS):
+    for _ch_idx, (ch_id, ch_title, ch_summary) in enumerate(_CHAPTER_DEFAULTS):
         sample = _pick_chunk(parsed, ch_id)
         sample_page = sample.page_number if sample is not None else 1
         dense_text = (
-            f"[{ch_title} 초안] {sample.text[:160]}"
+            f"[{ch_title}] {sample.text[:180]}"
             if sample is not None
-            else f"[{ch_title} 초안] 룰북 원문을 요약해 한국어 상세 자막으로 보완하세요."
+            else f"[{ch_title}] 룰북 원문 요약."
         )
         concise_text = dense_text[:80]
         linked_ids = _pick_linked_nodes(bundle, sample_page, ch_id)
-        # Guarantee >=1 overlay_ref on every chapter by reusing locked ref_ids safely
-        chapter_ref = (
-            overlay_refs_for_setup[ch_idx % len(overlay_refs_for_setup)]
-            if overlay_refs_for_setup
-            else reusable_ref
+        page_boxes = pick_boxes_for_page(
+            refined_boxes_by_page,
+            sample_page,
+            max_refs=len(_SAFE_SLOTS),
         )
-        step_refs = [chapter_ref] if chapter_ref is not None else []
+        step_refs: list[OverlayRef] = [
+            ref
+            for idx, bbox in enumerate(page_boxes)
+            if (
+                ref := _make_page_overlay_ref(
+                    prefix, ch_id.value, idx, bbox, *_SAFE_SLOTS[idx], parsed=parsed
+                )
+            )
+            is not None
+        ]
         if ch_id == ChapterId.SETUP:
             steps = [
                 SlideStep(
@@ -236,7 +291,9 @@ def build_draft_recipe(
         bgg_id=bgg_id,
         wikidata_qid=wikidata_meta.wikidata_qid if wikidata_meta else None,
         supported_player_counts=counts,
-        weight=2.5,
+        modes=parsed.modes,
+        playing_time_minutes=parsed.playing_time_minutes,
+        weight=None,
         canonical_mechanics=["cm:hand_management"],
         tagline_ko=f"{title_ko}{year_note} — 오프라인 인제스션으로 생성된 초안 레시피입니다.",
         official_pdf=OfficialPdfInfo(

@@ -1,13 +1,19 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from fastapi import Path as ApiPath
+from pydantic import BaseModel
 
 from app.agent.queue import validate_safe_id
 from app.api.dependencies import ContainerDep, verify_internal_token
 from app.api.routes_rulebooks import promote_calibrated_upload
-from app.schemas.qa import AnswerPayload, InternalAck, StreamChunkPayload
+from app.schemas.qa import (
+    AnswerPayload,
+    InternalAck,
+    StreamChunkPayload,
+    sanitize_answer_for_client,
+)
 from app.schemas.recipe import RulebookJobStatusResponse
 
 router = APIRouter(
@@ -23,6 +29,12 @@ rulebooks_internal_router = APIRouter(
 SafeQueryId = Annotated[str, ApiPath(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
 
+class InternalFailRequest(BaseModel):
+    """Optional metadata identifying Judge rejection vs generic worker failure."""
+
+    judge_fail: bool = False
+
+
 @router.post("/{query_id}/stream", response_model=InternalAck)
 async def push_internal_stream_chunk(
     query_id: SafeQueryId,
@@ -35,22 +47,25 @@ async def push_internal_stream_chunk(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Path query_id does not match payload query_id",
         )
-    await container.broker.publish_chunk(body)
+    publish_body = body
     if body.is_final and body.answer is not None:
+        safe_answer = sanitize_answer_for_client(body.answer)
+        if safe_answer is not body.answer:
+            publish_body = body.model_copy(update={"answer": safe_answer, "delta": ""})
         if body.answer.judge_passed:
             await asyncio.to_thread(
                 container.accounts.commit_reservation,
                 kind="qa",
                 resource_id=query_id,
             )
-            if container.semantic_cache is not None:
-                pass
         else:
             await asyncio.to_thread(
                 container.accounts.refund_reservation,
                 kind="qa",
                 resource_id=query_id,
+                judge_fail=True,
             )
+    await container.broker.publish_chunk(publish_body)
     return InternalAck(ok=True, query_id=query_id, is_final=body.is_final)
 
 
@@ -77,8 +92,9 @@ async def complete_internal_query(
             container.accounts.refund_reservation,
             kind="qa",
             resource_id=query_id,
+            judge_fail=True,
         )
-    await container.broker.publish_complete(body)
+    await container.broker.publish_complete(sanitize_answer_for_client(body))
     return InternalAck(ok=True, query_id=query_id, is_final=True)
 
 
@@ -86,12 +102,14 @@ async def complete_internal_query(
 async def fail_internal_query(
     query_id: SafeQueryId,
     container: ContainerDep,
+    body: Annotated[InternalFailRequest | None, Body()] = None,
 ) -> InternalAck:
     """Refund reserved KST daily quota when worker processing errors out."""
     await asyncio.to_thread(
         container.accounts.refund_reservation,
         kind="qa",
         resource_id=query_id,
+        judge_fail=bool(body and body.judge_fail),
     )
     return InternalAck(ok=True, query_id=query_id, is_final=True)
 

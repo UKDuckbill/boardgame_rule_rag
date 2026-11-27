@@ -27,13 +27,16 @@ from app.schemas.qa import AnswerPayload, Locale, QueryPayload, StructuredAnswer
 
 logger = logging.getLogger(__name__)
 
-# Anthropic API rates per 1M tokens (USD):
-# Haiku 4.5 / 3.5 baseline matches unit-economics spec; Sonnet used for single-step escalation.
+# Exact model-ID Anthropic API rates per 1M tokens (USD):
+# (input, output, cache_write_5m, cache_read)
+# Source: docs/specs/entry_flow_search_first.md §8.3 (공식 가격표 확인일: 2026-11-26).
 _MODEL_PRICING_PER_MILLION_USD: dict[str, tuple[float, float, float, float]] = {
-    "haiku": (1.00, 5.00, 1.25, 0.10),
-    "sonnet": (3.00, 15.00, 3.75, 0.30),
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
+    "claude-haiku-4-5-20251001": (1.00, 5.00, 1.25, 0.10),
+    "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.20),
+    "claude-sonnet-4-5-20250929": (3.00, 15.00, 3.75, 0.30),
 }
-_DEFAULT_PRICING = (1.00, 5.00, 1.25, 0.10)
+_CONSERVATIVE_MAX_PRICING: tuple[float, float, float, float] = (3.00, 15.00, 3.75, 0.30)
 
 
 def estimate_tokens(text: str) -> int:
@@ -62,11 +65,14 @@ def _truncate_to_token_budget(text: str, max_tokens: int) -> str:
 
 
 def _pricing_for_model(model: str) -> tuple[float, float, float, float]:
-    lower = model.lower()
-    for family, rates in _MODEL_PRICING_PER_MILLION_USD.items():
-        if family in lower:
-            return rates
-    return _DEFAULT_PRICING
+    exact = _MODEL_PRICING_PER_MILLION_USD.get(model.strip())
+    if exact is not None:
+        return exact
+    logger.warning(
+        "Unknown LLM model %r for unit-cost tracking; recording at conservative max rate",
+        model,
+    )
+    return _CONSERVATIVE_MAX_PRICING
 
 
 def estimate_anthropic_cost(
@@ -121,8 +127,12 @@ class QaPromptBudgeter:
             similarity_threshold=self.similarity_threshold,
         )
         json_contract = (
-            '\nRespond strictly with JSON object: {"mechanics": "<markdown>", '
-            '"delta": "<markdown or null>", "used_node_ids": ["..."]}.'
+            '\nRespond strictly with JSON object: {"conclusion": "<1-2 concise sentences>", '
+            '"other_count_notes": ["<optional other player count bullet>"], '
+            '"mechanics": "<optional supplementary markdown for dense mode or empty>", '
+            '"delta": "<markdown or null>", "used_node_ids": ["..."], '
+            '"used_history": false, "resolved_question": "<standalone question without '
+            'pronouns when used_history is true, else null>"}.'
         )
         system_prompt = f"{base_system.strip()}{json_contract}"
         system_tokens = estimate_tokens(system_prompt)
@@ -208,6 +218,16 @@ class QaPromptBudgeter:
                     budget_left -= cost
                 else:
                     trimmed_chunks += 1
+
+        # Priority 3.5: Component anatomy zone notes & icon_legend definitions
+        for note in context.component_notes:
+            if budget_left < 48:
+                break
+            line = _truncate_to_token_budget(note, min(220, budget_left))
+            cost = estimate_tokens(line)
+            if cost <= budget_left:
+                context_lines.append(line)
+                budget_left -= cost
 
         # Priority 4: Recent multi-turn history (newest turns kept first within remaining budget)
         kept_turns: list[str] = []
@@ -454,20 +474,36 @@ class AnthropicLlmClient:
         locale: Locale = query.locale
         parsed = _extract_json_block(raw_response)
 
+        conclusion_text = ""
+        other_count_notes: list[str] = []
         mechanics_text = ""
         llm_delta: str | None = None
         llm_node_ids: list[str] | None = None
+        used_history = False
+        resolved_question: str | None = None
         if parsed is not None:
             mechanics_text = str(parsed.get("mechanics") or "").strip()
+            if "conclusion" in parsed:
+                conclusion_text = str(parsed.get("conclusion") or "").strip()
+            elif mechanics_text:
+                conclusion_text = mechanics_text.splitlines()[0].strip()
+            raw_notes = parsed.get("other_count_notes")
+            if isinstance(raw_notes, list):
+                other_count_notes = [str(item).strip() for item in raw_notes if str(item).strip()]
             raw_delta = parsed.get("delta")
             llm_delta = str(raw_delta).strip() if raw_delta is not None else None
             if "used_node_ids" in parsed and isinstance(parsed.get("used_node_ids"), list):
                 llm_node_ids = [str(item) for item in parsed["used_node_ids"] if item]
+            used_history = bool(parsed.get("used_history", False))
+            raw_rq = parsed.get("resolved_question")
+            if isinstance(raw_rq, str) and raw_rq.strip():
+                resolved_question = raw_rq.strip()
         elif raw_response.strip():
+            conclusion_text = raw_response.strip().splitlines()[0].strip()
             mechanics_text = raw_response.strip()
 
-        empty_mechanics = not mechanics_text
-        if empty_mechanics:
+        empty_conclusion = not conclusion_text
+        if empty_conclusion and not mechanics_text:
             mechanics_text = (
                 "Insufficient detail generated."
                 if locale == "en"
@@ -517,6 +553,8 @@ class AnthropicLlmClient:
             query.player_count,
             query.edition,
             clean_expansions,
+            expansion_titles=synthesizer.expansion_titles.get(query.game_id),
+            expansion_titles_en=synthesizer.expansion_titles_en.get(query.game_id),
         )
         rendered_markdown = render_answer_markdown(
             player_count=query.player_count,
@@ -525,9 +563,11 @@ class AnthropicLlmClient:
             delta_text=delta_text,
             citations=citations,
             locale=locale,
+            conclusion=conclusion_text,
+            other_count_notes=other_count_notes,
         )
         initial_reasons = (
-            ["empty_mechanics: LLM returned empty mechanics"] if empty_mechanics else []
+            ["empty_conclusion: LLM returned empty conclusion"] if empty_conclusion else []
         )
         return AnswerPayload(
             query_id=query.query_id,
@@ -539,11 +579,15 @@ class AnthropicLlmClient:
             condition_label_en=condition_en,
             cache_hit=False,
             structured=StructuredAnswer(
+                conclusion=conclusion_text or None,
+                other_count_notes=other_count_notes,
                 anchor=anchor_text,
                 anchor_game_id=anchor_game_id,
                 anchor_similarity=anchor_similarity,
                 mechanics=mechanics_text,
                 delta=delta_text,
+                used_history=used_history,
+                resolved_question=resolved_question,
             ),
             rendered_markdown=rendered_markdown,
             citations=citations,
@@ -553,7 +597,7 @@ class AnthropicLlmClient:
             ai_disclosure=build_ai_disclosure(worker_name=worker_name, locale=locale),
         )
 
-    async def generate_qa_answer_with_escalation(
+    async def generate_qa_answer(
         self,
         *,
         query: QueryPayload,
@@ -561,7 +605,7 @@ class AnthropicLlmClient:
         synthesizer: LocalGraphRagSynthesizer,
         judge: JudgeValidator,
     ) -> AnswerPayload:
-        """Synthesize with primary model (capped) and escalate at most once on Judge fail."""
+        """Synthesize Q&A once using primary Haiku model (strictly capped; no Q&A escalation)."""
         prompt = self.budgeter.build(query, context)
         raw_primary, _ = await self.call_messages(
             model=self.settings.llm_qa_model,
@@ -581,7 +625,7 @@ class AnthropicLlmClient:
         )
         validated = judge.validate(primary_draft, context)
         if primary_draft.judge_reasons:
-            validated = validated.model_copy(
+            return validated.model_copy(
                 update={
                     "judge_passed": False,
                     "judge_reasons": list(
@@ -589,38 +633,4 @@ class AnthropicLlmClient:
                     ),
                 }
             )
-        if validated.judge_passed:
-            return validated
-
-        escalation_model = self.settings.llm_escalation_model.strip()
-        if not escalation_model or escalation_model == self.settings.llm_qa_model:
-            return validated
-
-        esc_prompt = self.budgeter.build(query, context, judge_reasons=validated.judge_reasons)
-        raw_esc, _ = await self.call_messages(
-            model=escalation_model,
-            system_prompt=esc_prompt.system_prompt,
-            user_prompt=esc_prompt.user_prompt,
-            max_tokens=self.settings.llm_qa_max_output_tokens,
-            purpose="qa_escalation",
-            query_id=query.query_id,
-            game_id=query.game_id,
-        )
-        esc_draft = self._build_answer_from_text(
-            query=query,
-            context=context,
-            synthesizer=synthesizer,
-            raw_response=raw_esc,
-            worker_name=f"api:{escalation_model}",
-        )
-        esc_validated = judge.validate(esc_draft, context)
-        if esc_draft.judge_reasons:
-            return esc_validated.model_copy(
-                update={
-                    "judge_passed": False,
-                    "judge_reasons": list(
-                        dict.fromkeys([*esc_draft.judge_reasons, *esc_validated.judge_reasons])
-                    ),
-                }
-            )
-        return esc_validated
+        return validated

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -15,23 +16,31 @@ import {
 import { useAssistant } from "@/context/AssistantContext";
 import {
   ApiError,
-  getGoogleAuthStartUrl,
+  deleteUploadedGame,
   getRulebookJobStatus,
   resolveRulebookFingerprint,
   uploadRulebookPdf,
 } from "@/lib/api";
 import { computePdfSha256Hex, saveByodPdf } from "@/lib/idb";
 import { t } from "@/lib/messages";
-import type { DuplicateCandidate, GameSummary, RulebookJobStatusResponse } from "@/types/recipe";
+import type {
+  DuplicateCandidate,
+  ExpansionKind,
+  GameSummary,
+  RulebookJobStatusResponse,
+} from "@/types/recipe";
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 interface RulebookUploadSheetProps {
   open: boolean;
   initialTitleHint?: string;
+  preselectedBaseGameId?: string;
   games: GameSummary[];
   onClose: () => void;
 }
+
+type UploadErrorCode = "QUOTA_EXCEEDED" | "INVALID_FILE" | "SYSTEM_ERROR";
 
 type UploadPhase =
   | { kind: "confirm" }
@@ -45,7 +54,7 @@ type UploadPhase =
       fileName: string;
       job: RulebookJobStatusResponse | null;
     }
-  | { kind: "error"; message: string };
+  | { kind: "error"; code: UploadErrorCode; message: string; reason?: string | null };
 
 function formatFileSize(bytes: number): string {
   const mb = bytes / (1024 * 1024);
@@ -66,6 +75,7 @@ function activeStageIndex(job: RulebookJobStatusResponse | null): number {
 export function RulebookUploadEntry({
   open,
   initialTitleHint = "",
+  preselectedBaseGameId,
   games,
   onClose,
 }: RulebookUploadSheetProps) {
@@ -77,7 +87,26 @@ export function RulebookUploadEntry({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [titleHint, setTitleHint] = useState(initialTitleHint);
   const [phase, setPhase] = useState<UploadPhase>({ kind: "confirm" });
+  const [expansionModeSelected, setExpansionModeSelected] = useState<boolean>(
+    Boolean(preselectedBaseGameId),
+  );
+  const [expansionBaseGameId, setExpansionBaseGameId] = useState<string>(
+    preselectedBaseGameId || games[0]?.game_id || "",
+  );
+  const [expansionKind, setExpansionKind] = useState<ExpansionKind>("expansion");
   const [notifyDone, setNotifyDone] = useState(true);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | "unsupported">(
+    "default",
+  );
+  const [cancelingJob, setCancelingJob] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotifPermission("unsupported");
+      return;
+    }
+    setNotifPermission(Notification.permission);
+  }, [open, notifyDone]);
 
   const prevOpenRef = useRef(false);
   useEffect(() => {
@@ -85,9 +114,15 @@ export function RulebookUploadEntry({
     prevOpenRef.current = open;
     if (justOpened) {
       setTitleHint(initialTitleHint);
-      setPhase((prev) => (prev.kind === "error" ? { kind: "confirm" } : prev));
+      setExpansionModeSelected(Boolean(preselectedBaseGameId));
+      setExpansionBaseGameId(preselectedBaseGameId || games[0]?.game_id || "");
+      setExpansionKind("expansion");
+      setSelectedFile((prevFile) => (phase.kind === "error" || phase.kind === "processing" ? null : prevFile));
+      setPhase((prev) =>
+        prev.kind === "error" || prev.kind === "processing" ? { kind: "confirm" } : prev,
+      );
     }
-  }, [open, initialTitleHint]);
+  }, [open, initialTitleHint, preselectedBaseGameId, games, phase.kind]);
 
   useEffect(() => {
     return () => {
@@ -137,11 +172,33 @@ export function RulebookUploadEntry({
     [locale, notifyDone, refreshMe, router],
   );
 
+  const openFilePickerOrQuotaGate = () => {
+    const uploadLimitVal = me?.quota.upload_limit ?? 0;
+    const uploadRemainingVal = Math.max(
+      0,
+      uploadLimitVal - (me?.quota.upload_used ?? 0),
+    );
+    if (me?.authenticated && uploadRemainingVal <= 0) {
+      setPhase({
+        kind: "error",
+        code: "QUOTA_EXCEEDED",
+        message:
+          locale === "en"
+            ? `Daily upload limit (${uploadLimitVal}) reached.`
+            : `오늘 룰북 업로드 횟수(${uploadLimitVal}권)를 모두 사용했어요.`,
+      });
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
   const handleFileChosen = async (file: File | null) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
       setPhase({
         kind: "error",
+        code: "INVALID_FILE",
+        reason: "not_pdf",
         message:
           locale === "en" ? "Only PDF files can be uploaded." : "PDF 파일만 올릴 수 있어요.",
       });
@@ -150,6 +207,8 @@ export function RulebookUploadEntry({
     if (file.size > MAX_UPLOAD_BYTES) {
       setPhase({
         kind: "error",
+        code: "INVALID_FILE",
+        reason: "too_large",
         message:
           locale === "en"
             ? "File is too large (max 50MB)."
@@ -166,6 +225,8 @@ export function RulebookUploadEntry({
       if (!header.startsWith("%PDF-")) {
         setPhase({
           kind: "error",
+          code: "INVALID_FILE",
+          reason: "invalid_header",
           message:
             locale === "en"
               ? "Could not read this PDF file. Please upload a valid rulebook PDF."
@@ -197,18 +258,41 @@ export function RulebookUploadEntry({
     }
   };
 
-  const executeUpload = async (allowDuplicate: boolean) => {
+  const executeUpload = async (
+    allowDuplicate: boolean,
+    overrideMode?: { mode: "base" | "expansion"; baseGameId?: string; expansionKind?: ExpansionKind },
+  ) => {
     if (!selectedFile) {
-      fileInputRef.current?.click();
+      openFilePickerOrQuotaGate();
       return;
     }
     if (!me?.authenticated) {
       setPhase({
         kind: "error",
+        code: "SYSTEM_ERROR",
         message: t(locale, "upload.loginRequiredUpload"),
       });
       return;
     }
+    const uploadRemainingVal = Math.max(
+      0,
+      (me?.quota.upload_limit ?? 0) - (me?.quota.upload_used ?? 0),
+    );
+    if (uploadRemainingVal <= 0) {
+      setPhase({
+        kind: "error",
+        code: "QUOTA_EXCEEDED",
+        message:
+          locale === "en"
+            ? `Daily upload limit (${me.quota.upload_limit}) reached.`
+            : `오늘 룰북 업로드 횟수(${me.quota.upload_limit}권)를 모두 사용했어요.`,
+      });
+      return;
+    }
+
+    const activeMode = overrideMode?.mode ?? (expansionModeSelected ? "expansion" : "base");
+    const activeBaseGameId = overrideMode?.baseGameId ?? expansionBaseGameId;
+    const activeExpKind = overrideMode?.expansionKind ?? expansionKind;
 
     setPhase({ kind: "uploading" });
     try {
@@ -220,9 +304,13 @@ export function RulebookUploadEntry({
         pdfSha256: sha256,
         titleHint: titleHint.trim() || undefined,
         allowDuplicate,
+        mode: activeMode,
+        baseGameId: activeMode === "expansion" ? activeBaseGameId : undefined,
+        expansionKind: activeMode === "expansion" ? activeExpKind : undefined,
       });
 
       if (result.status === "duplicate_confirm" && result.duplicate_candidates?.length) {
+        setExpansionBaseGameId(result.duplicate_candidates[0].game_id);
         setPhase({
           kind: "duplicate",
           candidates: result.duplicate_candidates,
@@ -263,18 +351,47 @@ export function RulebookUploadEntry({
       });
       startPolling(result.game_id, result.slug, selectedFile.name);
     } catch (err) {
+      void refreshMe();
       if (err instanceof ApiError && err.code === "login_required") {
-        setPhase({ kind: "error", message: t(locale, "upload.loginRequiredUpload") });
+        setPhase({
+          kind: "error",
+          code: "SYSTEM_ERROR",
+          message: t(locale, "upload.loginRequiredUpload"),
+        });
+        return;
+      }
+      if (
+        err instanceof ApiError &&
+        (err.code === "QUOTA_EXCEEDED" || err.code === "daily_quota_exceeded" || err.status === 429)
+      ) {
+        setPhase({
+          kind: "error",
+          code: "QUOTA_EXCEEDED",
+          message: err.message,
+        });
+        return;
+      }
+      if (
+        err instanceof ApiError &&
+        (err.code === "INVALID_FILE" || err.status === 400 || err.status === 413)
+      ) {
+        setPhase({
+          kind: "error",
+          code: "INVALID_FILE",
+          reason: err.reason,
+          message: err.message,
+        });
         return;
       }
       setPhase({
         kind: "error",
+        code: "SYSTEM_ERROR",
         message:
           err instanceof Error
             ? err.message
             : locale === "en"
-              ? "Failed to create guide from PDF."
-              : "설명을 만들지 못했어요.",
+              ? "Temporary error occurred while generating guide."
+              : "일시적인 오류로 설명을 만들지 못했어요.",
       });
     }
   };
@@ -286,8 +403,11 @@ export function RulebookUploadEntry({
 
   // Screen 03 — Dedicated Waiting View (no ads, no dev telemetry)
   if (phase.kind === "processing") {
-    const pos = phase.job?.queue_position;
-    const waitMinutes = phase.job?.estimated_wait_minutes ?? (pos ? pos * 5 : 5);
+    const isCalibrating = phase.job?.status === "calibrating";
+    const etaSecs = phase.job?.progress?.estimated_total_seconds ?? 300;
+    const elapsedSecs = phase.job?.progress?.elapsed_seconds ?? 0;
+    const isDelayed = elapsedSecs > etaSecs * 2;
+    const waitMinutes = phase.job?.estimated_wait_minutes ?? Math.max(1, Math.round(etaSecs / 60));
     const stageIdx = activeStageIndex(phase.job);
     const stages = [
       t(locale, "upload.stageReceipt"),
@@ -303,9 +423,9 @@ export function RulebookUploadEntry({
         role="dialog"
         aria-modal="true"
         aria-label={t(locale, "upload.processingTitle")}
-        className="fixed inset-0 z-50 flex flex-col bg-[#0F1012] text-[#F4F2EE]"
+        className="fixed inset-0 z-50 flex flex-col bg-[#0F1012] text-[#F4F2EE] sm:items-center sm:justify-center sm:bg-black/70 sm:p-4"
       >
-        <div className="mx-auto flex h-full w-full max-w-md flex-col">
+        <div className="mx-auto flex h-full w-full max-w-md flex-col sm:h-auto sm:max-w-lg sm:rounded-[22px] sm:border sm:border-[#2A2C31] sm:bg-[#141518] sm:pb-2 sm:shadow-2xl">
           <header className="flex items-center justify-between px-3 pt-4">
             <button
               type="button"
@@ -324,19 +444,24 @@ export function RulebookUploadEntry({
               <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#F2B33D]" />
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-bold">
-                  {pos && pos > 1
-                    ? t(locale, "upload.queuePosition", { pos })
-                    : t(locale, "upload.processingNow")}
+                  {isCalibrating
+                    ? t(locale, "upload.processingNow")
+                    : t(locale, "upload.queuePosition", { pos: 1 })}
                 </div>
                 <div className="mt-0.5 truncate text-xs text-[#A3A6AD]">
-                  {phase.fileName}
-                  {phase.job?.progress?.total_pages
-                    ? ` · ${phase.job.progress.total_pages}${locale === "en" ? "p" : "쪽"}`
-                    : ""}
+                  {isDelayed
+                    ? t(locale, "upload.delayHint")
+                    : `${phase.fileName}${
+                        phase.job?.progress?.total_pages
+                          ? ` · ${phase.job.progress.total_pages}${locale === "en" ? "p" : "쪽"}`
+                          : ""
+                      }`}
                 </div>
               </div>
               <span className="shrink-0 text-[13px] font-bold text-[#F2B33D]">
-                {pos ? t(locale, "upload.etaMinutes", { minutes: waitMinutes }) : t(locale, "upload.etaDefault")}
+                {phase.job?.estimated_wait_minutes
+                  ? t(locale, "upload.etaMinutes", { minutes: waitMinutes })
+                  : t(locale, "upload.etaDefault")}
               </span>
             </div>
 
@@ -386,22 +511,79 @@ export function RulebookUploadEntry({
             <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm text-[#C9CBD0]">
               <span className="flex flex-col gap-0.5">
                 <span>{t(locale, "upload.notifyWhenDone")}</span>
-                <span className="text-xs text-[#8B8F97]">{t(locale, "upload.notifyHint")}</span>
+                <span className="text-xs text-[#8B8F97]">
+                  {notifPermission === "denied"
+                    ? locale === "en"
+                      ? "Browser notifications are blocked — enable in site settings"
+                      : "브라우저 알림이 차단되어 있습니다 · 브라우저 설정에서 허용해 주세요"
+                    : notifPermission === "granted"
+                      ? locale === "en"
+                        ? "Browser notifications enabled"
+                        : "완료 시 브라우저 알림이 전송됩니다"
+                      : t(locale, "upload.notifyHint")}
+                </span>
               </span>
               <input
                 type="checkbox"
-                checked={notifyDone}
-                onChange={(e) => setNotifyDone(e.target.checked)}
+                checked={notifyDone && notifPermission !== "denied"}
+                disabled={notifPermission === "denied"}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setNotifyDone(checked);
+                  if (
+                    checked &&
+                    typeof window !== "undefined" &&
+                    "Notification" in window &&
+                    Notification.permission === "default"
+                  ) {
+                    void Notification.requestPermission()
+                      .then((perm) => setNotifPermission(perm))
+                      .catch(() => {});
+                  }
+                }}
                 className="h-5 w-5 accent-[#F2B33D]"
               />
             </label>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-14 items-center justify-center rounded-2xl border border-[#3A3D44] text-base font-bold text-[#F4F2EE] hover:border-[#F2B33D]"
-            >
-              {t(locale, "upload.browseOtherGames")}
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-[#3A3D44] text-sm font-bold text-[#F4F2EE] hover:border-[#F2B33D]"
+              >
+                {t(locale, "upload.browseOtherGames")}
+              </button>
+              {(!phase.job || phase.job.status === "awaiting_subagent") && (
+                <button
+                  type="button"
+                  disabled={cancelingJob}
+                  onClick={async () => {
+                    setCancelingJob(true);
+                    try {
+                      pollCancelRef.current?.();
+                      pollCancelRef.current = null;
+                      await deleteUploadedGame(phase.gameId);
+                      void refreshMe();
+                      setPhase({ kind: "confirm" });
+                      onClose();
+                    } catch {
+                      // Even if cleanup fails, close safely without losing state
+                      onClose();
+                    } finally {
+                      setCancelingJob(false);
+                    }
+                  }}
+                  className="flex h-12 items-center justify-center rounded-2xl border border-[#2E1D1B] bg-[#1B1414] px-4 text-sm font-medium text-[#F08A80] hover:border-[#F08A80]/60 disabled:opacity-50"
+                >
+                  {cancelingJob
+                    ? locale === "en"
+                      ? "Canceling..."
+                      : "취소 중..."
+                    : locale === "en"
+                      ? "Cancel Request"
+                      : "요청 취소"}
+                </button>
+              )}
+            </div>
             <p className="text-center text-xs text-[#8B8F97]">
               {t(locale, "upload.privacyFooter")}
             </p>
@@ -442,32 +624,103 @@ export function RulebookUploadEntry({
           </button>
         </div>
 
-        {/* Panel 2: Error View */}
+        {/* Panel 2: 3-Branch Error Sheets (QUOTA_EXCEEDED / INVALID_FILE / SYSTEM_ERROR) */}
         {phase.kind === "error" && (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2E1D1B]">
-              <AlertCircle className="h-8 w-8 text-[#F08A80]" />
+            <div
+              className={`flex h-16 w-16 items-center justify-center rounded-full ${
+                phase.code === "QUOTA_EXCEEDED" ? "bg-[#2A2418]" : "bg-[#2E1D1B]"
+              }`}
+            >
+              <AlertCircle
+                className={`h-8 w-8 ${
+                  phase.code === "QUOTA_EXCEEDED" ? "text-[#F2B33D]" : "text-[#F08A80]"
+                }`}
+              />
             </div>
             <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#A3A6AD]">
+                {phase.code === "QUOTA_EXCEEDED"
+                  ? locale === "en"
+                    ? "Daily Limit Reached"
+                    : "업로드 한도 소진"
+                  : phase.code === "INVALID_FILE"
+                    ? locale === "en"
+                      ? "Unsupported or Unreadable PDF"
+                      : "읽을 수 없는 PDF 파일"
+                    : locale === "en"
+                      ? "Temporary Processing Error"
+                      : "일시적인 처리 오류"}
+              </div>
               <h2 className="text-xl font-bold">{phase.message}</h2>
-              <p className="text-sm text-[#7FD1A8]">{t(locale, "upload.failRefundNotice")}</p>
+              <p className="text-sm text-[#7FD1A8]">
+                {phase.code === "QUOTA_EXCEEDED"
+                  ? locale === "en"
+                    ? "Resets at midnight KST · Failed uploads are not deducted"
+                    : "한국 시간 자정에 다시 채워집니다 · 미차감"
+                  : t(locale, "upload.failRefundNotice")}
+              </p>
             </div>
-            <div className="mt-2 flex w-full flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
-              >
-                {t(locale, "upload.retryOtherFile")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPhase({ kind: "confirm" })}
-                className="flex h-[54px] items-center justify-center rounded-2xl border border-[#2A2C31] text-[15px] text-[#F4F2EE]"
-              >
-                {t(locale, "upload.retrySame")}
-              </button>
-            </div>
+            {phase.code === "QUOTA_EXCEEDED" ? (
+              <div className="mt-2 flex w-full flex-col gap-2.5">
+                <Link
+                  href="/support"
+                  className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
+                >
+                  {locale === "en" ? "View Support Plans" : "후원 알아보기"}
+                </Link>
+                <Link
+                  href="/limit-gate?kind=upload"
+                  className="flex h-[48px] items-center justify-center rounded-2xl border border-[#2A2C31] text-sm font-medium text-[#F4F2EE]"
+                >
+                  {locale === "en" ? "Check Upload Limits" : "한도 자세히 보기"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex h-10 items-center justify-center text-sm text-[#A3A6AD]"
+                >
+                  {t(locale, "onboarding.close")}
+                </button>
+              </div>
+            ) : phase.code === "INVALID_FILE" ? (
+              <div className="mt-2 flex w-full flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={openFilePickerOrQuotaGate}
+                  className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
+                >
+                  {t(locale, "upload.retryOtherFile")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    setPhase({ kind: "confirm" });
+                  }}
+                  className="flex h-[48px] items-center justify-center rounded-2xl border border-[#2A2C31] text-[15px] text-[#F4F2EE]"
+                >
+                  {locale === "en" ? "Back" : "돌아가기"}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2 flex w-full flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void executeUpload(false)}
+                  className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
+                >
+                  {t(locale, "upload.retrySame")}
+                </button>
+                <button
+                  type="button"
+                  onClick={openFilePickerOrQuotaGate}
+                  className="flex h-[48px] items-center justify-center rounded-2xl border border-[#2A2C31] text-[15px] text-[#F4F2EE]"
+                >
+                  {t(locale, "upload.retryOtherFile")}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -523,16 +776,77 @@ export function RulebookUploadEntry({
               <Check className="h-4 w-4" />
               {t(locale, "upload.openExisting")}
             </button>
+
+            <div className="flex flex-col gap-2 rounded-[14px] border border-[#2A2C31] bg-[#191B1F] p-3">
+              <div className="text-xs font-semibold text-[#E4E6EA]">
+                {locale === "en"
+                  ? "Or register as an Expansion / Promo / Edition"
+                  : "기존 게임의 확장 · 프로모 · 개정판으로 등록"}
+              </div>
+              <label className="flex flex-col gap-1 text-xs text-[#A3A6AD]">
+                <span>{locale === "en" ? "Base Game" : "본판 게임 선택"}</span>
+                <select
+                  value={expansionBaseGameId}
+                  onChange={(e) => setExpansionBaseGameId(e.target.value)}
+                  className="h-9 rounded-lg border border-[#2A2C31] bg-[#141518] px-2.5 text-sm text-[#F4F2EE] outline-none focus:border-[#F2B33D]"
+                >
+                  {games.map((g) => (
+                    <option key={g.game_id} value={g.game_id}>
+                      {locale === "en" ? g.title_en : g.title_ko}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ["expansion", locale === "en" ? "Expansion" : "확장"],
+                    ["promo", locale === "en" ? "Promo" : "프로모"],
+                    ["edition", locale === "en" ? "Edition" : "개정판"],
+                  ] as const
+                ).map(([kindKey, label]) => (
+                  <button
+                    key={kindKey}
+                    type="button"
+                    aria-pressed={expansionKind === kindKey}
+                    onClick={() => setExpansionKind(kindKey)}
+                    className={`h-8 rounded-lg border text-xs font-semibold ${
+                      expansionKind === kindKey
+                        ? "border-[#F2B33D] bg-[#2A2418] text-[#F2B33D]"
+                        : "border-[#2A2C31] bg-[#141518] text-[#A3A6AD]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={!expansionBaseGameId}
+                onClick={() =>
+                  void executeUpload(true, {
+                    mode: "expansion",
+                    baseGameId: expansionBaseGameId,
+                    expansionKind,
+                  })
+                }
+                className="mt-1 flex min-h-[44px] items-center justify-center rounded-xl border border-[#F2B33D]/60 bg-[#2A2418] px-3 text-sm font-bold text-[#F2B33D] hover:bg-[#3A301F] disabled:opacity-50"
+              >
+                {locale === "en"
+                  ? "Generate Expansion Patch"
+                  : "선택한 게임의 확장/판본으로 만들기"}
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => void executeUpload(true)}
-              className="flex min-h-[48px] items-center justify-center rounded-2xl border border-[#2A2C31] px-3 text-sm text-[#F4F2EE] hover:border-[#F2B33D]"
+              onClick={() => void executeUpload(true, { mode: "base" })}
+              className="flex min-h-[44px] items-center justify-center rounded-2xl border border-[#2A2C31] px-3 text-xs text-[#C9CBD0] hover:border-[#F2B33D]"
             >
-              {t(locale, "upload.createNewVariant")}
+              {locale === "en"
+                ? "Create as a completely separate base game"
+                : "완전히 다른 새 게임으로 만들기"}
             </button>
-            <span className="text-center text-xs text-[#8B8F97]">
-              {t(locale, "upload.variantHint")}
-            </span>
           </div>
         )}
 
@@ -540,6 +854,13 @@ export function RulebookUploadEntry({
         {(phase.kind === "confirm" || phase.kind === "resolving" || phase.kind === "uploading") && (
           <div className="flex flex-col gap-4">
             <h2 className="text-lg font-bold">{t(locale, "upload.sheetTitle")}</h2>
+            {expansionModeSelected && expansionBaseGameId ? (
+              <div className="rounded-xl border border-[#F2B33D]/40 bg-[#2A2418] px-3 py-2 text-xs text-[#F2B33D]">
+                {locale === "en"
+                  ? `Uploading as expansion for: ${games.find((g) => g.game_id === expansionBaseGameId)?.title_en ?? expansionBaseGameId}`
+                  : `본판 '${games.find((g) => g.game_id === expansionBaseGameId)?.title_ko ?? expansionBaseGameId}'의 확장/판본 룰북으로 올립니다`}
+              </div>
+            ) : null}
 
             <div className="flex items-center gap-3 rounded-[14px] bg-[#1E2024] p-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#2A2418]">
@@ -557,7 +878,7 @@ export function RulebookUploadEntry({
               </div>
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={openFilePickerOrQuotaGate}
                 className="min-h-[44px] px-2.5 text-[13px] font-medium text-[#F2B33D] hover:text-[#FFD27A]"
               >
                 {selectedFile ? t(locale, "upload.changeFile") : t(locale, "upload.pickFile")}
@@ -585,12 +906,12 @@ export function RulebookUploadEntry({
             </p>
 
             {!me?.authenticated && selectedFile ? (
-              <a
-                href={getGoogleAuthStartUrl()}
+              <Link
+                href="/login"
                 className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
               >
                 {t(locale, "upload.loginRequiredUpload")}
-              </a>
+              </Link>
             ) : (
               <button
                 type="button"

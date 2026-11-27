@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>후원하기</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F1012}
+a{color:#F2B33D}a:hover{color:#FFD27A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0F1012; color: #F4F2EE; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; box-sizing: border-box">
+  <header style="display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 0 8px">
+    <a href="MyPage.dc.html" aria-label="뒤로" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F4F2EE">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <span style="font-size: 15px; font-weight: 700">후원하기</span>
+    <span style="width: 44px"></span>
+  </header>
+
+  <div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 10px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.35; font-weight: 900; letter-spacing: -0.02em">개발자에게 한잔의 커피를</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A3A6AD">룰북 한 권을 설명으로 바꾸는 데 AI 사용료가 들어요.&nbsp;</p>
+  </div>
+
+  <div style="padding: 24px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{ plans }}" as="p" hint-placeholder-count="2">
+      <button type="button" onClick="{{ p.pick }}" aria-pressed="{{ p.pressed }}" style="{{ p.style }}">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%">
+          <span style="font-size: 16px; font-weight: 700">{{ p.title }}</span>
+          <span style="font-size: 16px; font-weight: 900; color: #F2B33D">{{ p.price }}</span>
+        </span>
+        <span style="font-size: 13px; color: #A3A6AD; text-align: left">{{ p.desc }}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <section style="margin: 20px 16px 0; padding: 16px; border-radius: 16px; background: #17181B; border: 1px solid #2A2C31; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 14px; font-weight: 700">{{ benefitTitle }}</span>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #DADCE0">
+      <sc-for list="{{ benefits }}" as="b" hint-placeholder-count="4">
+        <li style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FD1A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{ b.text }}</li>
+      </sc-for>
+    </ul>
+    <span style="font-size: 12px; color: #8B8F97">질문 횟수는 새로 답을 만드는 질문만 세요. 이미 있는 게임을 올리면 업로드 횟수에서 빼지 않아요.</span>
+  </section>
+
+  <div style="flex: 1"></div>
+  <footer style="padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 10px">
+    <button type="button" style="height: 56px; border-radius: 16px; border: 0; background: #F2B33D; color: #1A1406; font: inherit; font-size: 16px; font-weight: 700">{{ cta }}</button>
+    <a href="GuideBanner.dc.html" style="text-align: center; font-size: 13px; color: #A3A6AD; padding: 8px">다음에 할게요</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { plan: 't1' };
+}
+renderVals() {
+const defs = [
+{ id: 't1', title: '후원 1', price: '월 1,900원', desc: '배너 없이, 질문을 넉넉하게', perks: ['배너 · 룰북 열 때 광고가 사라져요', '새 질문 하루 25회', '룰북 올리기 하루 1권', '마이페이지에 후원자 표시'] },
+{ id: 't2', title: '후원 2', price: '월 3,900원', desc: '자주 하는 모임이라면', perks: ['배너 · 룰북 열 때 광고가 사라져요', '새 질문 하루 40회', '룰북 올리기 하루 3권 · 먼저 처리', '마이페이지에 후원자 표시'] },
+];
+const cur = defs.find((d) => d.id === this.state.plan) || defs[0];
+const plans = defs.map((d) => {
+const on = cur.id === d.id;
+return Object.assign({}, d, {
+pressed: on ? 'true' : 'false',
+style: 'width: 100%; min-height: 72px; padding: 14px 16px; border-radius: 16px; font: inherit; color: #F4F2EE; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; ' + (on ? 'border: 1.5px solid #F2B33D; background: #2A2418' : 'border: 1px solid #2A2C31; background: #17181B'),
+pick: () => this.setState({ plan: d.id }),
+});
+});
+return { plans, benefitTitle: cur.title + ' 혜택', benefits: cur.perks.map((t) => ({ text: t })), cta: cur.title + ' 시작하기 · ' + cur.price };
+}
+}
+</script>
+</body>
+</html>

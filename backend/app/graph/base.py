@@ -31,6 +31,7 @@ class RetrievedContext:
     clarifying_rulings: list[GraphNode] = field(default_factory=list)
     rule_chunks: list[GraphNode] = field(default_factory=list)
     anchor_match: AnchorMatch | None = None
+    component_notes: list[str] = field(default_factory=list)
 
 
 class GraphRepository(ABC):
@@ -53,6 +54,10 @@ class GraphRepository(ABC):
     def delete_game(self, game_id: str) -> dict[str, int]:
         """Delete all ontology nodes, edges, and caches belonging to `game_id`."""
         return {"deleted_nodes": 0, "deleted_edges": 0, "deleted_cache": 0}
+
+    def export_game_bundle(self, game_id: str) -> GameOntologyBundle:
+        """Return a GameOntologyBundle containing nodes & edges owned by `game_id`."""
+        return GameOntologyBundle(game_id=game_id, nodes=[], edges=[])
 
     @abstractmethod
     def get_node(self, node_id: str) -> GraphNode | None:

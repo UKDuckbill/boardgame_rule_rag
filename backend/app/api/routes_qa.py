@@ -1,12 +1,13 @@
 import asyncio
 import json
 import logging
+import re
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi import Path as ApiPath
 from fastapi.responses import StreamingResponse
 
@@ -20,11 +21,48 @@ from app.schemas.qa import (
     FeedbackPayload,
     FeedbackResponse,
     QueryPayload,
+    sanitize_answer_for_client,
 )
 
 router = APIRouter(prefix="/api/v1/qa", tags=["qa"])
 logger = logging.getLogger(__name__)
 SafeQueryId = Annotated[str, ApiPath(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
+
+_FOLLOWUP_PLAYER_MOD_RE = re.compile(
+    r"^\s*(?:그러면|그럼|혹시|만약)?\s*(\d+)\s*(?:인|명)(?:\s*(?:일\s*때|에서|이면|이라면|경우))?(?:\s*(?:은|는|도))?\s*\??\s*$"
+)
+_FOLLOWUP_EXP_MOD_RE = re.compile(
+    r"^\s*(?:그러면|그럼|혹시|만약)?\s*확장(?:판)?(?:\s*을|\s*를|\s*도)?\s*(?:넣으면|포함하면|추가하면|쓰면)(?:\s*(?:어떻게|달라지나요|바뀌나요))?\s*\??\s*$"
+)
+
+
+def _rewrite_followup_query(payload: QueryPayload) -> QueryPayload | None:
+    """Detect condition-changing follow-up phrasing and rebuild standalone lookup key."""
+    prior_user = next(
+        (t.content.strip() for t in reversed(payload.recent_history) if t.role == "user"),
+        "",
+    )
+    if not prior_user:
+        return None
+    m_player = _FOLLOWUP_PLAYER_MOD_RE.match(payload.question)
+    if m_player:
+        target_pc = int(m_player.group(1))
+        if 1 <= target_pc <= 12:
+            return payload.model_copy(
+                update={
+                    "question": prior_user,
+                    "player_count": target_pc,
+                    "recent_history": [],
+                }
+            )
+    if _FOLLOWUP_EXP_MOD_RE.match(payload.question) and payload.expansion_ids:
+        return payload.model_copy(
+            update={
+                "question": prior_user,
+                "recent_history": [],
+            }
+        )
+    return None
 
 
 def _format_sse(event: str, data: dict) -> str:
@@ -50,17 +88,24 @@ async def ask_question(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Unknown game_id='{body.game_id}'",
         )
-    if body.player_count not in recipe.supported_player_counts:
+    supported_counts = set(recipe.supported_player_counts)
+    clean_expansions = sorted({exp.strip() for exp in body.expansion_ids if exp and exp.strip()})
+    if clean_expansions:
+        patches = container.recipes.list_patches(body.game_id)
+        for exp_id in clean_expansions:
+            patch = patches.get(exp_id)
+            if patch is not None:
+                supported_counts.update(patch.player_counts_added)
+    if body.player_count not in supported_counts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
                 f"Unsupported player_count={body.player_count} for game_id='{body.game_id}'. "
-                f"Supported: {recipe.supported_player_counts}"
+                f"Supported: {sorted(supported_counts)}"
             ),
         )
 
     query_id = uuid.uuid4().hex
-    clean_expansions = sorted({exp.strip() for exp in body.expansion_ids if exp and exp.strip()})
     payload = QueryPayload(
         query_id=query_id,
         created_at=datetime.now(UTC),
@@ -77,8 +122,8 @@ async def ask_question(
         recent_history=body.recent_history,
     )
 
-    # 1. Exact-match cache lookup runs BEFORE login check & quota deduction.
-    if not body.recent_history and container.semantic_cache is not None:
+    # 1. Exact-match cache lookup (and condition-modified follow-up rewrite) BEFORE quota check.
+    if container.semantic_cache is not None:
         cached = await asyncio.to_thread(container.semantic_cache.lookup, payload)
         if cached is not None:
             await container.broker.publish_complete(cached)
@@ -88,6 +133,20 @@ async def ask_question(
                 stream_url=f"/api/v1/qa/{query_id}/stream",
                 answer=cached,
             )
+        rewritten = _rewrite_followup_query(payload)
+        if rewritten is not None:
+            followup_cached = await asyncio.to_thread(container.semantic_cache.lookup, rewritten)
+            if followup_cached is not None:
+                followup_cached = followup_cached.model_copy(
+                    update={"cache_source": "followup_regex"}
+                )
+                await container.broker.publish_complete(followup_cached)
+                return AskQuestionResponse(
+                    query_id=query_id,
+                    status="completed",
+                    stream_url=f"/api/v1/qa/{query_id}/stream",
+                    answer=followup_cached,
+                )
 
     # 2. Cache miss: block guests and reserve KST quota atomically for authenticated users.
     if not isinstance(user, UserProfile):
@@ -137,6 +196,32 @@ async def ask_question(
     )
 
 
+@router.get("/cached")
+async def list_matching_cached_answers(
+    container: ContainerDep,
+    game_id: str = Query(min_length=1, max_length=64),
+    player_count: int = Query(ge=1, le=12),
+    edition: str = Query(default="base", max_length=64),
+    expansion_ids: str = Query(default=""),
+    slide_id: str | None = Query(default=None, max_length=128),
+    locale: str = Query(default="ko", pattern="^(ko|en)$"),
+    limit: int = Query(default=5, ge=1, le=20),
+) -> list[dict[str, object]]:
+    """Return pre-answered exact-condition cached Q&As (optionally prioritized by slide_id)."""
+    if container.semantic_cache is None:
+        return []
+    exp_list = [e.strip() for e in expansion_ids.split(",") if e.strip()]
+    return container.semantic_cache.list_matching(
+        game_id=game_id,
+        player_count=player_count,
+        edition=edition,
+        expansion_ids=exp_list,
+        slide_id=slide_id,
+        locale=locale,  # type: ignore[arg-type]
+        limit=limit,
+    )
+
+
 @router.get("/{query_id}/stream")
 async def stream_answer(
     query_id: SafeQueryId,
@@ -147,9 +232,10 @@ async def stream_answer(
         container.queue.get_outbox_answer, query_id
     )
     if existing is not None:
+        safe_existing = sanitize_answer_for_client(existing)
 
         async def _completed_stream() -> AsyncGenerator[str, None]:
-            yield _format_sse("complete", existing.model_dump(mode="json"))
+            yield _format_sse("complete", safe_existing.model_dump(mode="json"))
 
         return StreamingResponse(_completed_stream(), media_type="text/event-stream")
 
@@ -173,7 +259,10 @@ async def stream_answer(
 
                 if chunk.is_final:
                     if chunk.answer is not None:
-                        yield _format_sse("complete", chunk.answer.model_dump(mode="json"))
+                        yield _format_sse(
+                            "complete",
+                            sanitize_answer_for_client(chunk.answer).model_dump(mode="json"),
+                        )
                     else:
                         yield _format_sse(
                             "timeout",
@@ -211,7 +300,7 @@ async def get_answer(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Answer not yet available for query_id='{query_id}'",
         )
-    return answer
+    return sanitize_answer_for_client(answer)
 
 
 @router.post("/{query_id}/feedback", response_model=FeedbackResponse)

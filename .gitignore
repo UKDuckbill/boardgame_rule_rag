@@ -39,3 +39,6 @@ frontend/playwright-report/
 deploy/server.env
 deploy/cloudflared/config.yml
 deploy/logs/
+
+# Local QA backups of generated test games (contain rulebook PDFs)
+data/qa_backup/

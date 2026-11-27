@@ -7,18 +7,28 @@ import shutil
 import time
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import unquote
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from fastapi import Path as ApiPath
 
 from app.agent.queue import atomic_write_json, validate_safe_id
-from app.api.dependencies import AppContainer, AuthenticatedUserDep, ContainerDep
+from app.api.dependencies import (
+    AppContainer,
+    AuthenticatedUserDep,
+    ContainerDep,
+    OptionalUserDep,
+)
 from app.core.accounts import QuotaExceededError, resolve_limits_and_ads
+from app.ingestion.expansion_merger import merge_expansions, run_expansion_patch_pipeline
 from app.ingestion.recipe_scaffolder import clean_rulebook_title
 from app.ingestion.run_pipeline import CheckpointPaths, run_checkpoint_pipeline
+from app.schemas.auth import UserProfile
 from app.schemas.graph import GameOntologyBundle
 from app.schemas.recipe import (
     DuplicateCandidate,
+    ExpansionKind,
+    ExpansionPatch,
     GameRecipe,
     RulebookDeleteResponse,
     RulebookJobProgress,
@@ -211,6 +221,9 @@ async def upload_and_ingest_rulebook(
     x_pdf_sha256: Annotated[str | None, Header()] = None,
     x_title_hint: Annotated[str | None, Header()] = None,
     x_allow_duplicate: Annotated[str | None, Header()] = None,
+    x_upload_mode: Annotated[str | None, Header()] = None,
+    x_base_game_id: Annotated[str | None, Header()] = None,
+    x_expansion_kind: Annotated[str | None, Header()] = None,
 ) -> RulebookUploadResponse:
     """Resolve PDF, detect duplicates before LLM tokens, and queue prioritized upload."""
     client_host = request.client.host if request.client else "unknown"
@@ -222,25 +235,92 @@ async def upload_and_ingest_rulebook(
     if not raw_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Empty PDF upload body",
+            detail={
+                "code": "INVALID_FILE",
+                "reason": "empty",
+                "message": "비어 있는 PDF 파일입니다.",
+                "message_en": "Empty PDF upload body.",
+            },
         )
     if len(raw_bytes) > _MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Uploaded PDF exceeds 50MB limit",
+            detail={
+                "code": "INVALID_FILE",
+                "reason": "too_large",
+                "message": "파일이 너무 커요 (최대 50MB).",
+                "message_en": "Uploaded PDF exceeds 50MB limit.",
+            },
         )
     if not raw_bytes.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid PDF header (expected %PDF-)",
+            detail={
+                "code": "INVALID_FILE",
+                "reason": "invalid_header",
+                "message": "올바른 PDF 형식이 아닙니다.",
+                "message_en": "Invalid PDF header (expected %PDF-).",
+            },
         )
 
-    filename = (x_rulebook_filename or "rulebook.pdf").strip() or "rulebook.pdf"
+    filename = (unquote(x_rulebook_filename or "rulebook.pdf")).strip() or "rulebook.pdf"
+    decoded_title_hint = unquote(x_title_hint).strip() if x_title_hint else None
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
     if x_pdf_sha256 and x_pdf_sha256.strip().lower() != sha256_hex:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Provided X-Pdf-Sha256 does not match uploaded bytes",
+            detail={
+                "code": "INVALID_FILE",
+                "reason": "checksum_mismatch",
+                "message": "파일이 전송 중 손상되었습니다. 다시 선택해 주세요.",
+                "message_en": "Provided X-Pdf-Sha256 does not match uploaded bytes.",
+            },
+        )
+
+    def _validate_pdf_bytes() -> str | None:
+        import pymupdf
+
+        try:
+            with pymupdf.open(stream=raw_bytes, filetype="pdf") as doc:
+                if getattr(doc, "is_encrypted", False) or getattr(doc, "needs_pass", False):
+                    return "encrypted"
+                if len(doc) == 0:
+                    return "corrupted"
+                extracted = sum(
+                    len(doc[idx].get_text("text").strip())
+                    for idx in range(min(10, len(doc)))
+                )
+                if extracted < 10:
+                    return "no_text"
+        except Exception:
+            return "corrupted"
+        return None
+
+    invalid_reason = await asyncio.to_thread(_validate_pdf_bytes)
+    if invalid_reason is not None:
+        reason_messages = {
+            "encrypted": (
+                "암호가 걸려 있는 PDF는 읽을 수 없습니다. 암호를 해제한 뒤 다시 올려 주세요.",
+                "Encrypted PDFs cannot be processed. Remove the password and try again.",
+            ),
+            "no_text": (
+                "글자를 읽을 수 없는 PDF입니다. 텍스트가 포함된 룰북 PDF를 올려 주세요.",
+                "No extractable text found in this PDF. Upload a text-searchable rulebook PDF.",
+            ),
+            "corrupted": (
+                "PDF 파일이 손상되어 열 수 없습니다. 다른 PDF 파일로 다시 시도해 주세요.",
+                "This PDF appears corrupted and cannot be opened.",
+            ),
+        }
+        msg_ko, msg_en = reason_messages[invalid_reason]
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_FILE",
+                "reason": invalid_reason,
+                "message": msg_ko,
+                "message_en": msg_en,
+            },
         )
 
     all_recipes = container.recipes.list_recipes()
@@ -267,12 +347,157 @@ async def upload_and_ingest_rulebook(
             pdf_sha256=sha256_hex,
         )
 
+    upload_mode = (x_upload_mode or "base").strip().lower()
+    if upload_mode not in {"base", "expansion"}:
+        upload_mode = "base"
+    raw_base_gid = unquote(x_base_game_id).strip() if x_base_game_id else None
+    raw_exp_kind = (x_expansion_kind or "expansion").strip().lower()
+    exp_kind: ExpansionKind = (
+        raw_exp_kind  # type: ignore[assignment]
+        if raw_exp_kind in {"expansion", "promo", "edition"}
+        else "expansion"
+    )
+
+    if upload_mode == "expansion":
+        if not raw_base_gid:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_EXPANSION_BASE",
+                    "message": "확장 룰북 업로드는 본판 게임 선택이 필요합니다.",
+                    "message_en": "Base game_id is required for expansion upload mode.",
+                },
+            )
+        safe_base_gid = validate_safe_id(raw_base_gid, field_name="base_game_id")
+        base_recipe = container.recipes.get(safe_base_gid)
+        if base_recipe is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Unknown base game_id='{safe_base_gid}'",
+            )
+        expansion_id = _build_safe_game_id(filename, decoded_title_hint, sha256_hex)
+        if expansion_id == safe_base_gid:
+            expansion_id = f"{safe_base_gid}_{sha256_hex[:6]}"
+        try:
+            await asyncio.to_thread(
+                container.accounts.reserve_quota,
+                user_id=user.user_id,
+                kind="upload",
+                resource_id=expansion_id,
+            )
+        except QuotaExceededError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "code": "QUOTA_EXCEEDED",
+                    "kind": "upload",
+                    "limit": exc.limit,
+                    "kst_date": exc.kst_date.isoformat(),
+                    "message": f"오늘 룰북 업로드 횟수({exc.limit}회)를 모두 사용했어요.",
+                    "message_en": f"Daily upload limit ({exc.limit}) reached.",
+                },
+            ) from exc
+
+        upload_dir = (container.settings.queue_dir / "uploads" / expansion_id).resolve()
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        pdf_path = upload_dir / f"{expansion_id}.pdf"
+        await asyncio.to_thread(pdf_path.write_bytes, raw_bytes)
+
+        resolved_title = clean_rulebook_title(
+            decoded_title_hint if decoded_title_hint else Path(filename).stem
+        )
+        ont_path = container.settings.ontology_dir / f"{safe_base_gid}.json"
+        base_ontology = (
+            GameOntologyBundle.model_validate_json(ont_path.read_text(encoding="utf-8"))
+            if ont_path.is_file()
+            else container.graph_repo.export_game_bundle(safe_base_gid)
+        )
+        try:
+            exp_report = await asyncio.to_thread(
+                run_expansion_patch_pipeline,
+                base_recipe=base_recipe,
+                base_ontology=base_ontology,
+                expansion_id=expansion_id,
+                kind=exp_kind,
+                title_ko=resolved_title,
+                title_en=resolved_title,
+                pdf_path=pdf_path,
+                stage_dir=upload_dir,
+                pdf_sha256=sha256_hex,
+                reference_filename=Path(filename).name,
+                max_pages=80,
+                settings=container.settings,
+            )
+        except Exception as exc:
+            logger.exception("Expansion ingestion failed for expansion_id=%s", expansion_id)
+            await asyncio.to_thread(
+                container.accounts.refund_reservation,
+                kind="upload",
+                resource_id=expansion_id,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={
+                    "code": "SYSTEM_ERROR",
+                    "refunded": True,
+                    "message": (
+                        "처리 중 일시적인 오류가 발생했어요. 업로드 횟수는 차감되지 않았습니다."
+                    ),
+                    "message_en": "Temporary error during expansion ingestion. Quota refunded.",
+                },
+            ) from exc
+
+        patch_obj = exp_report["patch"]
+        if not isinstance(patch_obj, ExpansionPatch):
+            raise TypeError("Expected ExpansionPatch from expansion pipeline")
+        _, _, _, upload_priority, _ = resolve_limits_and_ads(
+            user, settings=container.settings
+        )
+        exp_job_payload: dict[str, object] = {
+            "mode": "expansion",
+            "base_game_id": safe_base_gid,
+            "expansion_kind": patch_obj.kind,
+            "game_id": patch_obj.expansion_id,
+            "slug": base_recipe.slug,
+            "status": "awaiting_subagent",
+            "pdf_sha256": sha256_hex,
+            "reference_filename": Path(filename).name,
+            "title_ko": patch_obj.title_ko,
+            "title_en": patch_obj.title_en or patch_obj.title_ko,
+            "recipe_version": patch_obj.patch_version,
+            "verification_passed": False,
+            "verification_errors": list(exp_report.get("verification_errors", [])),  # type: ignore[arg-type]
+            "priority": upload_priority,
+            "created_at": time.time(),
+            "user_id": user.user_id,
+        }
+        await asyncio.to_thread(
+            atomic_write_json,
+            _job_file(upload_dir, expansion_id),
+            json.dumps(exp_job_payload, ensure_ascii=False, indent=2),
+        )
+        return RulebookUploadResponse(
+            cache_hit=False,
+            status="awaiting_subagent",
+            status_url=f"/api/v1/rulebooks/jobs/{patch_obj.expansion_id}",
+            game_id=patch_obj.expansion_id,
+            slug=base_recipe.slug,
+            title_ko=patch_obj.title_ko,
+            title_en=patch_obj.title_en or patch_obj.title_ko,
+            recipe_version=patch_obj.patch_version,
+            verification_passed=False,
+            pdf_sha256=sha256_hex,
+            mode="expansion",
+            base_game_id=safe_base_gid,
+            expansion_kind=patch_obj.kind,
+        )
+
     if not allow_duplicate:
         front_text = await asyncio.to_thread(_extract_front_page_text, raw_bytes)
         duplicates = find_duplicate_candidates(
             all_recipes,
             filename=filename,
-            title_hint=x_title_hint,
+            title_hint=decoded_title_hint,
             front_text=front_text,
         )
         if duplicates:
@@ -290,7 +515,7 @@ async def upload_and_ingest_rulebook(
                 duplicate_candidates=duplicates,
             )
 
-    game_id = _build_safe_game_id(filename, x_title_hint, sha256_hex)
+    game_id = _build_safe_game_id(filename, decoded_title_hint, sha256_hex)
     try:
         await asyncio.to_thread(
             container.accounts.reserve_quota,
@@ -302,7 +527,7 @@ async def upload_and_ingest_rulebook(
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail={
-                "code": "daily_quota_exceeded",
+                "code": "QUOTA_EXCEEDED",
                 "kind": "upload",
                 "limit": exc.limit,
                 "kst_date": exc.kst_date.isoformat(),
@@ -317,7 +542,9 @@ async def upload_and_ingest_rulebook(
     await asyncio.to_thread(pdf_path.write_bytes, raw_bytes)
 
     resolved_title = clean_rulebook_title(
-        x_title_hint.strip() if x_title_hint and x_title_hint.strip() else Path(filename).stem
+        decoded_title_hint
+        if decoded_title_hint
+        else Path(filename).stem
     )
     try:
         report = await asyncio.to_thread(
@@ -327,14 +554,24 @@ async def upload_and_ingest_rulebook(
             upload_dir,
             max_pages=80,
             title_en=resolved_title,
+            settings=container.settings,
         )
-    except Exception:
+    except Exception as exc:
+        logger.exception("Rulebook ingestion failed for game_id=%s", game_id)
         await asyncio.to_thread(
             container.accounts.refund_reservation,
             kind="upload",
             resource_id=game_id,
         )
-        raise
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "SYSTEM_ERROR",
+                "refunded": True,
+                "message": "처리 중 일시적인 오류가 발생했어요. 업로드 횟수는 차감되지 않았습니다.",
+                "message_en": "Temporary error during ingestion. Upload quota was not deducted.",
+            },
+        ) from exc
 
     paths = CheckpointPaths.for_game(upload_dir, game_id)
     solved_recipe = GameRecipe.model_validate_json(
@@ -349,7 +586,9 @@ async def upload_and_ingest_rulebook(
     )
     atomic_write_json(paths.recipe_solved_path, solved_recipe.model_dump_json(indent=2))
 
-    _, _, _, upload_priority, _ = resolve_limits_and_ads(user)
+    _, _, _, upload_priority, _ = resolve_limits_and_ads(
+        user, settings=container.settings
+    )
     job_payload: dict[str, object] = {
         "game_id": solved_recipe.game_id,
         "slug": solved_recipe.slug,
@@ -556,6 +795,18 @@ def restore_calibrated_uploads_sync(container: AppContainer) -> int:
             continue
         if job_data.get("status") != "calibrated":
             continue
+        if job_data.get("mode") == "expansion":
+            patch_path = folder / f"{safe_id}.expansion_patch.json"
+            if patch_path.is_file():
+                try:
+                    patch = ExpansionPatch.model_validate_json(
+                        patch_path.read_text(encoding="utf-8")
+                    )
+                    container.recipes.register_runtime_patch(patch)
+                    restored += 1
+                except Exception as exc:
+                    logger.warning("Failed to restore expansion patch %s: %s", safe_id, exc)
+            continue
         paths = CheckpointPaths.for_game(folder, safe_id)
         if not paths.recipe_solved_path.is_file() or not paths.ontology_path.is_file():
             continue
@@ -639,8 +890,70 @@ async def promote_calibrated_upload(
         "finalizing",
     }
 
+    if job_data.get("mode") == "expansion":
+        base_gid = str(job_data.get("base_game_id") or "")
+        base_recipe = container.recipes.get(base_gid) if base_gid else None
+        patch_path = upload_dir / f"{safe_id}.expansion_patch.json"
+        if not subagent_in_progress and base_recipe is not None and patch_path.is_file():
+            patch = ExpansionPatch.model_validate_json(
+                await asyncio.to_thread(patch_path.read_text, "utf-8")
+            )
+            patch_ver = patch.patch_version.strip().lower()
+            is_calibrated_patch = job_data.get("status") == "calibrated" or (
+                not patch_ver.startswith("0.") and "draft" not in patch_ver
+            )
+            if is_calibrated_patch:
+                ont_file = container.settings.ontology_dir / f"{base_gid}.json"
+                base_ont = (
+                    GameOntologyBundle.model_validate_json(
+                        await asyncio.to_thread(ont_file.read_text, "utf-8")
+                    )
+                    if ont_file.is_file()
+                    else await asyncio.to_thread(container.graph_repo.export_game_bundle, base_gid)
+                )
+                merge_res = merge_expansions(base_recipe, base_ont, [patch], verify=True)
+                await asyncio.to_thread(container.recipes.save_patch, patch)
+                await asyncio.to_thread(
+                    container.accounts.commit_reservation,
+                    kind="upload",
+                    resource_id=safe_id,
+                )
+                updated_job = {
+                    **job_data,
+                    "status": "calibrated",
+                    "recipe_version": patch.patch_version,
+                    "verification_passed": merge_res.ok,
+                    "verification_errors": merge_res.errors,
+                }
+                await asyncio.to_thread(
+                    atomic_write_json,
+                    job_path,
+                    json.dumps(updated_job, ensure_ascii=False, indent=2),
+                )
+                return RulebookJobStatusResponse(
+                    game_id=safe_id,
+                    slug=base_recipe.slug,
+                    status="calibrated",
+                    title_ko=patch.title_ko,
+                    title_en=patch.title_en or patch.title_ko,
+                    recipe_version=patch.patch_version,
+                    verification_passed=merge_res.ok,
+                    verification_errors=merge_res.errors,
+                    mode="expansion",
+                    base_game_id=base_gid,
+                    expansion_kind=patch.kind,
+                    progress=_build_live_progress(
+                        upload_dir=upload_dir,
+                        safe_id=safe_id,
+                        status_val="calibrated",
+                        job_path=job_path,
+                        paths=paths,
+                    ),
+                )
+
     if (
         not subagent_in_progress
+        and job_data.get("mode") != "expansion"
         and paths.recipe_solved_path.is_file()
         and paths.ontology_path.is_file()
     ):
@@ -720,9 +1033,15 @@ async def promote_calibrated_upload(
     title_en = job_data.get("title_en")
     recipe_ver = job_data.get("recipe_version")
     pending_status: Literal["awaiting_subagent", "calibrating"] = (
-        "calibrating" if job_data.get("status") == "calibrating" else "awaiting_subagent"
+        "calibrating"
+        if (job_data.get("status") == "calibrating" or subagent_in_progress)
+        else "awaiting_subagent"
     )
-    queue_pos, wait_minutes = _compute_queue_position(upload_dir.parent, safe_id)
+    queue_pos, wait_minutes = (
+        _compute_queue_position(upload_dir.parent, safe_id)
+        if pending_status == "awaiting_subagent"
+        else (None, None)
+    )
     return RulebookJobStatusResponse(
         game_id=safe_id,
         slug=str(job_data.get("slug") or safe_id.replace("_", "-")),
@@ -734,6 +1053,15 @@ async def promote_calibrated_upload(
         verification_errors=pending_errors,
         queue_position=queue_pos,
         estimated_wait_minutes=wait_minutes,
+        mode="expansion" if job_data.get("mode") == "expansion" else "base",
+        base_game_id=(
+            str(job_data["base_game_id"]) if job_data.get("base_game_id") else None
+        ),
+        expansion_kind=(
+            job_data.get("expansion_kind")  # type: ignore[arg-type]
+            if job_data.get("expansion_kind") in {"expansion", "promo", "edition"}
+            else None
+        ),
         progress=_build_live_progress(
             upload_dir=upload_dir,
             safe_id=safe_id,
@@ -744,21 +1072,67 @@ async def promote_calibrated_upload(
     )
 
 
+def _is_admin_user(container: AppContainer, user: UserProfile | None) -> bool:
+    if user is None or not user.email:
+        return False
+    admin_set = {e.strip().lower() for e in container.settings.admin_emails if e.strip()}
+    return user.email.strip().lower() in admin_set
+
+
+def _sanitize_job_for_viewer(
+    job_res: RulebookJobStatusResponse,
+    *,
+    is_admin: bool,
+) -> RulebookJobStatusResponse:
+    if is_admin:
+        return job_res
+    clean_progress = (
+        job_res.progress.model_copy(update={"last_events": [], "current_turn": None})
+        if job_res.progress is not None
+        else None
+    )
+    return job_res.model_copy(
+        update={
+            "verification_errors": [],
+            "progress": clean_progress,
+        }
+    )
+
+
+def _read_job_owner_id(upload_dir: Path, safe_id: str) -> str | None:
+    jp = _job_file(upload_dir, safe_id)
+    if not jp.is_file():
+        return None
+    try:
+        data = json.loads(jp.read_text(encoding="utf-8"))
+        owner = data.get("user_id")
+        return str(owner) if owner else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 @router.get("/jobs", response_model=list[RulebookJobStatusResponse])
 async def list_rulebook_jobs(
     container: ContainerDep,
+    user: OptionalUserDep,
 ) -> list[RulebookJobStatusResponse]:
-    """List active and recent PDF upload jobs with live subagent heartbeat telemetry."""
+    """List current user's upload jobs (or all for admins) without leaking internal telemetry."""
+    if user is None:
+        return []
     uploads_root = (container.settings.queue_dir / "uploads").resolve()
     if not uploads_root.is_dir():
         return []
 
+    viewer_is_admin = _is_admin_user(container, user)
     items: list[RulebookJobStatusResponse] = []
     for folder in sorted(uploads_root.iterdir()):
         if not folder.is_dir() or folder.name.startswith("."):
             continue
         safe_id = folder.name
         if not (folder / f"{safe_id}.job.json").is_file():
+            continue
+        owner_id = _read_job_owner_id(folder, safe_id)
+        if not viewer_is_admin and owner_id != user.user_id:
             continue
         try:
             validate_safe_id(safe_id, field_name="game_id")
@@ -767,7 +1141,7 @@ async def list_rulebook_jobs(
             logger.warning("Skipping unreadable upload job %s: %s", safe_id, exc)
             continue
         if status_item.status != "not_found":
-            items.append(status_item)
+            items.append(_sanitize_job_for_viewer(status_item, is_admin=viewer_is_admin))
 
     status_rank = {"calibrating": 0, "awaiting_subagent": 1, "calibrated": 2}
     items.sort(
@@ -783,6 +1157,7 @@ async def list_rulebook_jobs(
 async def get_rulebook_job_status(
     game_id: SafeGameId,
     container: ContainerDep,
+    user: OptionalUserDep,
 ) -> RulebookJobStatusResponse:
     """Poll whether a newly uploaded rulebook has finished subagent calibration."""
     safe_id = validate_safe_id(game_id, field_name="game_id")
@@ -792,15 +1167,16 @@ async def get_rulebook_job_status(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No upload job found for game_id='{safe_id}'",
         )
-    return result
+    return _sanitize_job_for_viewer(result, is_admin=_is_admin_user(container, user))
 
 
 @router.delete("/{game_id}", response_model=RulebookDeleteResponse)
 async def delete_uploaded_rulebook_game(
     game_id: SafeGameId,
     container: ContainerDep,
+    user: AuthenticatedUserDep,
 ) -> RulebookDeleteResponse:
-    """Purge a dynamically uploaded/verification game from catalog, ontology, cache, and queue."""
+    """Purge a dynamically uploaded/verification game (owner or admin only)."""
     safe_id = validate_safe_id(game_id, field_name="game_id")
     if container.recipes.is_curated_file(safe_id):
         raise HTTPException(
@@ -808,11 +1184,23 @@ async def delete_uploaded_rulebook_game(
             detail=f"Cannot delete curated recipe '{safe_id}' via runtime cleanup API",
         )
 
-    removed_recipe = container.recipes.remove_runtime_recipe(safe_id)
-    deleted_stats = await asyncio.to_thread(container.graph_repo.delete_game, safe_id)
-
     uploads_root = (container.settings.queue_dir / "uploads").resolve()
     target_dir = (uploads_root / safe_id).resolve()
+    owner_id = _read_job_owner_id(target_dir, safe_id) if target_dir.is_dir() else None
+    if not _is_admin_user(container, user) and (owner_id is None or owner_id != user.user_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators or the uploader can delete this uploaded game",
+        )
+
+    removed_recipe = container.recipes.remove_runtime_recipe(safe_id)
+    deleted_stats = await asyncio.to_thread(container.graph_repo.delete_game, safe_id)
+    await asyncio.to_thread(
+        container.accounts.refund_reservation,
+        kind="upload",
+        resource_id=safe_id,
+    )
+
     removed_dir = False
     if target_dir.is_relative_to(uploads_root) and target_dir.is_dir():
         await asyncio.to_thread(shutil.rmtree, target_dir)

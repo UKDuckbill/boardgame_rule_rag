@@ -289,11 +289,20 @@ def test_bilingual_en_qa_synthesis_and_judge_citation_validation() -> None:
     assert validated.ai_disclosure.locale == "en"
     assert validated.ai_disclosure.notice_en is not None
     assert "AI" in validated.ai_disclosure.notice_en
-    assert "### Core Mechanics" in validated.rendered_markdown
-    assert "### Differences & Exceptions (Delta)" in validated.rendered_markdown
-    assert "### Sources" in validated.rendered_markdown
+    assert validated.structured.conclusion
+    assert "### Core Mechanics" not in validated.rendered_markdown
+    assert "### 정석 동작" not in validated.rendered_markdown
     assert "Take Gem Tokens" in validated.rendered_markdown
     assert any(c.label == "Minimum 4 Gems for Taking 2 of Same Color" for c in validated.citations)
+
+    empty_conclusion = validated.model_copy(
+        update={
+            "structured": validated.structured.model_copy(update={"conclusion": ""}),
+        }
+    )
+    empty_res = judge.validate(empty_conclusion, ctx)
+    assert empty_res.judge_passed is False
+    assert any("empty_conclusion" in r for r in empty_res.judge_reasons)
 
 
 def test_age_of_innovation_bilingual_detailed_qa() -> None:

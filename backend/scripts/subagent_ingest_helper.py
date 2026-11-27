@@ -9,10 +9,12 @@ from app.agent.queue import atomic_write_json, validate_safe_id
 from app.core.config import get_settings
 from app.graph.factory import build_graph_repository
 from app.ingestion.layout_solver import solve_recipe_layout
+from app.ingestion.llm_ingest import sanitize_recipe_payload
 from app.ingestion.prompt_loader import load_prompt_template
 from app.ingestion.run_pipeline import (
     CheckpointPaths,
     apply_catalog_sub_crops,
+    audit_recipe_completeness,
     verify_recipe_and_ontology,
 )
 from app.ingestion.spatial_ref import SpatialReflectionEngine
@@ -29,7 +31,14 @@ def inspect_uploads() -> list[dict[str, object]]:
 
     prompts = {
         name: load_prompt_template(name).version
-        for name in ("ingest_glossary", "ingest_catalog", "ingest_ontology", "ingest_recipe")
+        for name in (
+            "ingest_glossary",
+            "ingest_catalog",
+            "ingest_component_layout",
+            "ingest_ontology",
+            "ingest_components",
+            "ingest_recipe",
+        )
     }
     jobs: list[dict[str, object]] = []
     for folder in sorted(uploads_dir.iterdir()):
@@ -88,7 +97,9 @@ def submit_calibrated_game(
     )
 
     ontology = GameOntologyBundle.model_validate_json(ontology_path.read_text(encoding="utf-8"))
-    raw_recipe = GameRecipe.model_validate_json(recipe_path.read_text(encoding="utf-8"))
+    raw_recipe = GameRecipe.model_validate(
+        sanitize_recipe_payload(json.loads(recipe_path.read_text(encoding="utf-8")))
+    )
     sha_val = raw_recipe.official_pdf.pdf_sha256 or job_data.get("pdf_sha256")
     ref_val = raw_recipe.official_pdf.reference_filename or job_data.get("reference_filename")
     target_version = (
@@ -116,6 +127,7 @@ def submit_calibrated_game(
     with_crops = apply_catalog_sub_crops(raw_recipe, catalog_data, resolved_pdf)
     solved = solve_recipe_layout(with_crops)
     errors = verify_recipe_and_ontology(solved, ontology, resolved_pdf)
+    warnings = audit_recipe_completeness(solved, ontology)
 
     atomic_write_json(paths.ontology_path, ontology.model_dump_json(indent=2))
     atomic_write_json(paths.recipe_solved_path, solved.model_dump_json(indent=2))
@@ -123,6 +135,7 @@ def submit_calibrated_game(
         "game_id": safe_id,
         "verification_passed": len(errors) == 0,
         "verification_errors": errors,
+        "completeness_warnings": warnings,
     }
     atomic_write_json(
         paths.report_path,

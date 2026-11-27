@@ -20,7 +20,7 @@
 ### 2) 프론트엔드·UI 스펙 리뷰 (`UI & Design Spec Reviewer`)
 - **스펙 우선(캔버스 교정) 항목**:
   - `01 홈`: 56px 노란 Primary 업로드 CTA 제거 -> 검색창 1개 + 보조 업로드 텍스트 링크.
-  - `02 검색`: 다국어·초성·자모 매칭(최대 5개) + 결과 없음 시 업로드 힌트 카드 + "룰북 찾는 곳"(`rulebook_sources[]`) 노출.
+  - `02 검색`: 다국어·초성·자모 매칭(최대 5개) + 결과 없음 시 업로드 힌트 카드 노출.
   - `03 처리 대기`: 대기 광고 슬롯 및 내부 디버그(`AGY`, `heartbeat`, `last_events`) 제거 -> `N번째 · 약 N×5분` 안내만 표시(디버그는 `/dev/jobs` `D2`).
   - `04`/`24` 시안 확인용 점선 `미리보기 탭` 제외. `04` 요약 모드 ID `'summary'` 통일.
   - `14~16 가로 전체화면`: 모든 사용자 기본 기능 제공(후원자 게이트 제거). `09`에 `[비유 숨기기]`/`[이 비유가 맞지 않아요]` 추가, 일반 사용자 화면에서 유사도 `%`·`linked_node_ids`·삭제 버튼 제거.
@@ -40,3 +40,4 @@
 | **Phase 5** | 시작 전 선택(`04`) · 확장 델타 합성 · 조건 격리 완성 | `PreStartSheet`(`04`), `AdSlots` (`ADS_ENABLED=false` 제어), `quacks`/`splendor`/`orleans` 확장 메타, 확장/판본 Q&A 전달 | **완료 (`29594c7`)** |
 | **Phase 6** | 결정론적 `IconKit`/`TrackKit`/`CardAnatomy` & 가이드(`07~16`, `18`, `21`, `22`) | `GuideSessionStore` (세로↔가로 단일 스토어), `IconKit`, `TrackKit` (`track-math.ts`), `CardAnatomy`, `SlideViewer`/`QaDrawer` 개편 | **완료 (`29594c7`)** |
 | **Phase 7** | `MyPage`(`05/06`) · 광고 스텁(`ADS_ENABLED=false`) · `Support`(`20`)/`Login`(`23`)/`LimitGate`(`24`) · `/dev/*`(`D1~D3`) · 격리 E2E(`3001/8001`) | 전 화면 완성, `search.ts` NFC/초성 수정, E2E 스위트(`3001/8001`), 390px 모바일/44px 터치 검증 | **완료** |
+| **Phase 8** | 1차 QA 피드백 반영(`qa_feedback_20261126_web.md`: P0-1~P0-5, P1-1~P1-6, P2) | `PDF 파서/공간 정제/모드·상태변화 스키마`, `Fit-All 카메라 + Canvas IconKit`, `동적 API host + 쿠키 정합성`, `PreStart/SlideViewer 슬림화 + 뷰 전환`, `해본 게임 분리 임포트`, `스플렌더 오탈get/게스트 Q&A` | **완료** |

@@ -5,22 +5,61 @@ import Link from "next/link";
 import { ArrowLeft, Crosshair, RefreshCw } from "lucide-react";
 
 import { useAssistant } from "@/context/AssistantContext";
-import { listRulebookJobs } from "@/lib/api";
+import {
+  listDevExpansions,
+  listRulebookJobs,
+  regenerateDevExpansion,
+  updateDevExpansionStatus,
+  type DevExpansionItem,
+} from "@/lib/api";
 import type { RulebookJobStatusResponse } from "@/types/recipe";
 
 export default function DevDashboardPage() {
-  const { locale, me } = useAssistant();
+  const { locale, me, resetAllQaState } = useAssistant();
   const isEn = locale === "en";
   const [jobs, setJobs] = useState<RulebookJobStatusResponse[]>([]);
+  const [expansions, setExpansions] = useState<DevExpansionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resetting, setResetting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const [expNotice, setExpNotice] = useState<string | null>(null);
 
   const loadJobs = async () => {
     setLoading(true);
     try {
-      const list = await listRulebookJobs();
+      const [list, expList] = await Promise.all([listRulebookJobs(), listDevExpansions()]);
       setJobs(list);
+      setExpansions(expList);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemoteExpansion = async (baseGameId: string, expansionId: string) => {
+    setExpNotice(null);
+    const res = await updateDevExpansionStatus(baseGameId, expansionId, "pending");
+    setExpNotice(`${expansionId} → ${res.status} (캐시 ${res.invalidated_cache}건 무효화)`);
+    await loadJobs();
+  };
+
+  const handleRegenerateExpansion = async (baseGameId: string, expansionId: string) => {
+    setExpNotice(null);
+    const res = await regenerateDevExpansion(baseGameId, expansionId);
+    setExpNotice(
+      `${expansionId} 재생성 → ${res.status}${res.errors.length ? ` (${res.errors.join(", ")})` : ""}`,
+    );
+    await loadJobs();
+  };
+
+  const handleFullQaReset = async () => {
+    setResetting(true);
+    setResetDone(false);
+    try {
+      await resetAllQaState();
+      await loadJobs();
+      setResetDone(true);
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -65,8 +104,33 @@ export default function DevDashboardPage() {
                   <Crosshair className="h-3.5 w-3.5 text-[#F2B33D]" />
                   {slug}
                 </Link>
-              ),
-            )}
+              ))
+            }
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-rose-900/50 bg-[#1B1415] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-rose-200">
+                QA 테스트 전체 초기화 (로컬 전용)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#A3A6AD]">
+                로그인 계정·세션 쿠키·일일 횟수·업로드된 테스트 문서·큐 파일·브라우저 본 기록(IndexedDB/localStorage)을 일괄 삭제합니다.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={() => void handleFullQaReset()}
+              className="min-h-[40px] shrink-0 rounded-xl border border-rose-500/50 bg-rose-950/60 px-4 text-xs font-bold text-rose-100 hover:bg-rose-900/70 disabled:opacity-50"
+            >
+              {resetting
+                ? "초기화 중..."
+                : resetDone
+                  ? "초기화 완료"
+                  : "QA 흔적 전체 리셋"}
+            </button>
           </div>
         </section>
 
@@ -98,6 +162,58 @@ export default function DevDashboardPage() {
               ))}
             </ul>
           )}
+
+          <div className="mt-5 border-t border-[#2A2C31] pt-4">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h3 className="text-xs font-bold text-[#F4F2EE]">
+                확장 패치 관리 ({expansions.length})
+              </h3>
+              {expNotice ? <span className="text-[11px] text-[#7FD1A8]">{expNotice}</span> : null}
+            </div>
+            {expansions.length === 0 ? (
+              <p className="text-xs text-[#8B8F97]">등록된 확장이 없습니다.</p>
+            ) : (
+              <ul className="space-y-2 text-xs">
+                {expansions.map((exp) => (
+                  <li
+                    key={`${exp.base_game_id}:${exp.expansion_id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2A2C31] bg-[#141518] p-3"
+                  >
+                    <div>
+                      <div className="font-bold">
+                        {exp.base_title_ko} · {exp.title_ko} ({exp.kind})
+                      </div>
+                      <div className="text-[11px] text-[#8B8F97]">
+                        status=<span className="text-[#F2B33D]">{exp.status}</span> · patch=
+                        {String(exp.has_patch)}
+                      </div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleDemoteExpansion(exp.base_game_id, exp.expansion_id)
+                        }
+                        className="rounded-lg border border-[#3A3D44] px-2.5 py-1 text-[11px] text-[#C9CBD0] hover:border-[#F2B33D]"
+                      >
+                        내리기 -&gt; pending
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!exp.has_patch}
+                        onClick={() =>
+                          void handleRegenerateExpansion(exp.base_game_id, exp.expansion_id)
+                        }
+                        className="rounded-lg border border-[#F2B33D]/50 bg-[#2A2418] px-2.5 py-1 text-[11px] font-bold text-[#F2B33D] disabled:opacity-35"
+                      >
+                        다시 생성
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
       </div>
     </div>

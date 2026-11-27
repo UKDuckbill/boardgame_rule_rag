@@ -48,6 +48,16 @@ def compute_iou(a: NormalizedBBox, b: NormalizedBBox) -> float:
     return inter / max(1e-9, union)
 
 
+def compute_containment(a: NormalizedBBox, b: NormalizedBBox) -> float:
+    """Fraction of the smaller box overlapped by the larger box (detects nested crops)."""
+    ix1, iy1 = max(a.x, b.x), max(a.y, b.y)
+    ix2, iy2 = min(a.x + a.w, b.x + b.w), min(a.y + a.h, b.y + b.h)
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+    if inter <= 0.0:
+        return 0.0
+    return inter / max(1e-9, min(a.w * a.h, b.w * b.h))
+
+
 def merge_boxes(a: NormalizedBBox, b: NormalizedBBox) -> NormalizedBBox:
     """Merge two overlapping boxes on the same page."""
     x0 = min(a.x, b.x)
@@ -101,7 +111,8 @@ class SpatialReflectionEngine:
                 merged_into_existing = False
                 for idx, existing in enumerate(next_boxes):
                     iou = compute_iou(existing, box)
-                    if iou > self.overlap_iou_threshold:
+                    contain = compute_containment(existing, box)
+                    if iou > self.overlap_iou_threshold or contain >= 0.70:
                         next_boxes[idx] = merge_boxes(existing, box)
                         merged_into_existing = True
                         changed = True
