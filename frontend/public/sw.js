@@ -1,5 +1,5 @@
-const CACHE_NAME = "bg-assistant-v1";
-const PRECACHE_URLS = ["/", "/manifest.json", "/icon.svg", "/pdf.worker.min.mjs"];
+const CACHE_NAME = "bg-assistant-v2";
+const PRECACHE_URLS = ["/", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -26,11 +26,14 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  // Never intercept SSE streams, internal callbacks, or multi-MB local dev PDFs
+  // Never intercept SSE streams, internal callbacks, auth/quota endpoints, or rulebook uploads/PDFs
   if (
     url.pathname.includes("/api/v1/qa/") ||
     url.pathname.includes("/api/v1/internal/") ||
-    url.pathname.includes("/api/v1/dev/rulebooks/")
+    url.pathname.includes("/api/v1/dev/rulebooks/") ||
+    url.pathname.includes("/api/v1/auth/") ||
+    url.pathname.includes("/api/v1/rulebooks/") ||
+    url.pathname === "/api/v1/me"
   ) {
     return;
   }

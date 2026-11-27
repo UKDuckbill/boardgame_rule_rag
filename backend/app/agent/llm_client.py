@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -436,14 +437,28 @@ class AnthropicLlmClient:
             ],
             "messages": [{"role": "user", "content": user_prompt}],
         }
-        async with httpx.AsyncClient(
-            timeout=30.0,
-            transport=self.transport,
-            trust_env=False,
-        ) as client:
-            resp = await client.post(f"{self.base_url}/v1/messages", headers=headers, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+        retryable_codes = {429, 500, 502, 503, 504, 529}
+        data: dict[str, Any] = {}
+        for attempt in range(3):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=30.0,
+                    transport=self.transport,
+                    trust_env=False,
+                ) as client:
+                    resp = await client.post(
+                        f"{self.base_url}/v1/messages", headers=headers, json=payload
+                    )
+                    if resp.status_code in retryable_codes and attempt < 2:
+                        await asyncio.sleep(0.5 * (2**attempt))
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    break
+            except (httpx.TimeoutException, httpx.TransportError):
+                if attempt >= 2:
+                    raise
+                await asyncio.sleep(0.5 * (2**attempt))
 
         blocks = data.get("content") or []
         text_parts = [

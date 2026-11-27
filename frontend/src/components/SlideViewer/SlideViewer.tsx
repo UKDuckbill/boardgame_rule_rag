@@ -19,7 +19,6 @@ import { SceneStage } from "@/components/A2UI/SceneStage";
 import { PlayerAidPanel } from "@/components/SlideViewer/PlayerAidPanel";
 import { useAssistant } from "@/context/AssistantContext";
 import { type GuideMode, useGuideSession } from "@/context/GuideSessionStore";
-import type { UseByodPdfReturn } from "@/hooks/useByodPdf";
 import { fetchSlideAnchors } from "@/lib/api";
 import { formatPlayersCount, pickText } from "@/lib/i18n";
 import { t } from "@/lib/messages";
@@ -35,13 +34,11 @@ interface SlideViewerProps {
   recipe: GameRecipe;
   allGames?: GameSummary[];
   fromOfflineCache: boolean;
-  pdfController?: UseByodPdfReturn;
   onChangePlayerCount?: (count: number) => void;
   onOpenPreStart?: () => void;
   onOpenQa: () => void;
   onOpenOnboarding?: () => void;
   showDevMeta?: boolean;
-  landscapeQaPanel?: React.ReactNode;
 }
 
 interface FlatStepItem {
@@ -76,7 +73,6 @@ export function SlideViewer({
   onOpenPreStart,
   onOpenQa,
   showDevMeta = false,
-  landscapeQaPanel,
 }: SlideViewerProps) {
   const {
     player_count,
@@ -388,7 +384,9 @@ export function SlideViewer({
         aria-label={t(locale, "guide.landscape")}
         onPointerMove={() => setHudVisible(true)}
         onTouchStart={() => setHudVisible(true)}
-        className="fixed inset-0 z-40 flex flex-row bg-gradient-to-b from-[#22342B] via-[#16231D] to-[#101914] text-[#F4F2EE]"
+        className={`fixed inset-0 z-40 flex flex-row bg-gradient-to-b from-[#22342B] via-[#16231D] to-[#101914] text-[#F4F2EE] ${
+          session.qaOpen ? "pr-[320px] sm:pr-[380px]" : ""
+        }`}
       >
         <div className="relative flex min-w-0 flex-1 flex-col">
           <header
@@ -475,8 +473,6 @@ export function SlideViewer({
             </p>
           </footer>
         </div>
-
-        {landscapeQaPanel}
       </div>
     );
   }

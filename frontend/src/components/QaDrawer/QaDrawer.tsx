@@ -183,6 +183,17 @@ export function QaDrawer({
     };
   }, [isOpen, variant]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const appendCompletedTurn = (qStr: string, completedAnswer: AnswerPayload) => {
@@ -232,7 +243,7 @@ export function QaDrawer({
         locale,
         player_profile,
         question: trimmed,
-        recent_history: qaHistory.slice(-4),
+        recent_history: qaHistory,
       });
 
       if (queued.status === "completed" && queued.answer) {
@@ -281,13 +292,27 @@ export function QaDrawer({
       }
       if (
         err instanceof ApiError &&
-        (err.code === "daily_quota_exceeded" || err.code === "QUOTA_EXCEEDED" || err.status === 429)
+        (err.code === "daily_quota_exceeded" || err.code === "QUOTA_EXCEEDED")
       ) {
         setBlockedQuestion(trimmed);
         setGateReason("quota");
         return;
       }
-      setErrorMsg(err instanceof Error ? err.message : "질문 전송 중 오류가 발생했습니다.");
+      if (err instanceof ApiError && err.status === 429) {
+        setErrorMsg(
+          isEn
+            ? "Too many requests. Please try again in a moment."
+            : "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        );
+        return;
+      }
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "An error occurred while sending your question."
+            : "질문 전송 중 오류가 발생했습니다.",
+      );
     }
   };
 
@@ -320,7 +345,12 @@ export function QaDrawer({
         ...prev,
         qaTurns: prev.qaTurns.map((turn) =>
           turn.queryId === queryId
-            ? { ...turn, feedbackStatus: "피드백 저장에 실패했습니다." }
+            ? {
+                ...turn,
+                feedbackStatus: isEn
+                  ? "Failed to save feedback."
+                  : "피드백 저장에 실패했습니다.",
+              }
             : turn,
         ),
       }));
@@ -331,8 +361,8 @@ export function QaDrawer({
 
   const containerClass =
     variant === "side"
-      ? "flex h-full w-[320px] shrink-0 flex-col border-l border-[#2A2C31] bg-[#141518] text-[#F4F2EE] sm:w-[380px]"
-      : "flex max-h-[85dvh] w-full flex-col rounded-t-[22px] border-t border-[#2A2C31] bg-[#141518] text-[#F4F2EE] shadow-2xl sm:max-h-[82vh] sm:w-[440px] sm:rounded-2xl sm:border";
+      ? "pointer-events-auto fixed inset-y-0 right-0 z-50 flex h-full w-[320px] shrink-0 flex-col border-l border-[#2A2C31] bg-[#141518] text-[#F4F2EE] shadow-2xl sm:w-[380px]"
+      : "pointer-events-auto flex max-h-[85dvh] w-full flex-col rounded-t-[22px] border-t border-[#2A2C31] bg-[#141518] text-[#F4F2EE] shadow-2xl sm:max-h-[82vh] sm:w-[440px] sm:rounded-2xl sm:border";
 
   const sceneLabelParts = [chapterTitle, stepTitle].filter(Boolean).join(" · ");
   const combinedSuggestions = Array.from(new Set([...sceneSuggestions, ...sampleQuestions])).slice(0, 3);
@@ -344,6 +374,8 @@ export function QaDrawer({
 
   const drawerNode = (
     <aside
+      role="dialog"
+      aria-modal="true"
       aria-label={isEn ? `${gameTitle} Rules Q&A` : `${gameTitle} 실시간 룰 Q&A`}
       onClick={(e) => e.stopPropagation()}
       className={containerClass}
@@ -757,7 +789,7 @@ export function QaDrawer({
     const sheetOverlay = (
       <div
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-contain bg-black/60 sm:items-end sm:justify-end sm:bg-transparent sm:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-contain bg-black/60 sm:pointer-events-none sm:items-end sm:justify-end sm:bg-transparent sm:p-4"
       >
         {drawerNode}
       </div>

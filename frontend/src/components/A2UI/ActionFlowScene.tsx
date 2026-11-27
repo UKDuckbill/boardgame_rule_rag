@@ -272,7 +272,7 @@ export function ActionFlowScene({
                           key={`fly-${replayNonce}-${vIdx}`}
                           style={
                             {
-                              animation: "a2ui-fly 3.8s cubic-bezier(.45,.05,.3,1) infinite",
+                              animation: "a2ui-fly 1.4s cubic-bezier(.22,.8,.32,1) forwards",
                               animationDelay: `${vIdx * 150}ms`,
                               "--fly-dx": "16px",
                               "--fly-dy": isLandscape ? "110px" : "150px",
@@ -293,15 +293,37 @@ export function ActionFlowScene({
                   );
                 })
               ) : (
-                movingPieces.map((mp) => (
+                movingPieces.map((mp, mIdx) => (
                   <div key={mp.key} className="relative">
                     <Piece
                       icon={primaryIcon}
                       locale={locale}
                       size="sm"
+                      dimmed
                       showBothFaces={mp.isFlip && Boolean(primaryIcon.faces)}
                       flipping={mp.isFlip}
                     />
+                    <div
+                      key={`fly-plain-${replayNonce}-${mIdx}`}
+                      style={
+                        {
+                          animation: "a2ui-fly 1.4s cubic-bezier(.22,.8,.32,1) forwards",
+                          animationDelay: `${mp.delayMs}ms`,
+                          "--fly-dx": "16px",
+                          "--fly-dy": isLandscape ? "110px" : "150px",
+                        } as React.CSSProperties
+                      }
+                      className="pointer-events-none absolute inset-0"
+                    >
+                      <Piece
+                        icon={primaryIcon}
+                        locale={locale}
+                        size="sm"
+                        ringTone="amber"
+                        showBothFaces={mp.isFlip && Boolean(primaryIcon.faces)}
+                        flipping={mp.isFlip}
+                      />
+                    </div>
                   </div>
                 ))
               )}
@@ -324,7 +346,7 @@ export function ActionFlowScene({
                 strokeWidth="3"
                 strokeDasharray="8 8"
                 strokeLinecap="round"
-                style={{ animation: "a2ui-dash 1s linear infinite" }}
+                style={{ animation: "a2ui-dash 1s linear 2" }}
               />
               <path
                 d="M15 51 L24 62 L33 51"
@@ -343,7 +365,7 @@ export function ActionFlowScene({
           {/* Bottom destination box + scene.before pieces */}
           <div
             className="relative flex min-h-[86px] flex-col justify-between rounded-[14px] border-2 border-dashed border-[#CFE0D6]/45 bg-black/20 p-3"
-            style={{ animation: "a2ui-glow 3.8s ease-in-out infinite" }}
+            style={{ animation: "a2ui-glow 1.6s ease-in-out 1" }}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[#CFE0D6]">{destLabel}</span>

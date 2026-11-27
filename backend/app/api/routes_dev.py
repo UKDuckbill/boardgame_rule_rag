@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.agent.queue import validate_safe_id
 from app.api.dependencies import ContainerDep
 from app.core.qa_reset import reset_qa_container_state
-from app.ingestion.expansion_merger import merge_expansions
+from app.ingestion.expansion_merger import evaluate_patch_status, merge_expansions
 from app.schemas.graph import GameOntologyBundle
 from app.schemas.recipe import DevRecipeSaveResponse, GameRecipe
 
@@ -151,10 +151,24 @@ async def list_dev_expansions(container: ContainerDep) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for recipe in container.recipes.list_recipes():
         patches = container.recipes.list_patches(recipe.game_id)
+        ont_path = container.settings.ontology_dir / f"{recipe.game_id}.json"
+        ontology = (
+            GameOntologyBundle.model_validate_json(ont_path.read_text(encoding="utf-8"))
+            if ont_path.is_file()
+            else container.graph_repo.export_game_bundle(recipe.game_id)
+        )
         seen_ids: set[str] = set()
         for exp in recipe.expansions:
             seen_ids.add(exp.expansion_id)
             patch = patches.get(exp.expansion_id)
+            if patch is not None:
+                live_status = (
+                    "pending"
+                    if patch.status == "pending"
+                    else evaluate_patch_status(recipe, ontology, patch)
+                )
+            else:
+                live_status = exp.status
             items.append(
                 {
                     "base_game_id": recipe.game_id,
@@ -162,13 +176,18 @@ async def list_dev_expansions(container: ContainerDep) -> list[dict[str, Any]]:
                     "expansion_id": exp.expansion_id,
                     "title_ko": exp.title_ko,
                     "kind": exp.kind,
-                    "status": (patch.status or "ready") if patch is not None else exp.status,
+                    "status": live_status,
                     "has_patch": patch is not None,
                 }
             )
         for exp_id, patch in patches.items():
             if exp_id in seen_ids:
                 continue
+            live_status = (
+                "pending"
+                if patch.status == "pending"
+                else evaluate_patch_status(recipe, ontology, patch)
+            )
             items.append(
                 {
                     "base_game_id": recipe.game_id,
@@ -176,7 +195,7 @@ async def list_dev_expansions(container: ContainerDep) -> list[dict[str, Any]]:
                     "expansion_id": exp_id,
                     "title_ko": patch.title_ko,
                     "kind": patch.kind,
-                    "status": patch.status or "ready",
+                    "status": live_status,
                     "has_patch": True,
                 }
             )

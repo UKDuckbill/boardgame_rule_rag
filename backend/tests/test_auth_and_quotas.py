@@ -320,12 +320,40 @@ async def test_upload_duplicate_confirm_priority_queue_and_restart_recovery(
         upload_proc = LocalUploadProcessor(settings=settings)
         assert upload_proc.list_pending_upload_ids()[:2] == [sup_gid, mem_gid]
 
+        # Non-admin uploader must NOT see queue_position/ETA (Y-1) and cannot read others' jobs
+        sup_job_viewer = (await client.get(f"/api/v1/rulebooks/jobs/{sup_gid}")).json()
+        assert sup_job_viewer["queue_position"] is None
+        assert sup_job_viewer["estimated_wait_minutes"] is None
+        assert (await client.get(f"/api/v1/rulebooks/jobs/{mem_gid}")).status_code == 403
+
+        # Admin viewer in D2 sees exact priority queue rank & ETA
+        app.state.container.settings = settings.model_copy(
+            update={"admin_emails": ["admin@example.com"]}
+        )
+        await client.post(
+            "/api/v1/auth/dev-login",
+            json={
+                "email": "admin@example.com",
+                "display_name": "Admin",
+                "tier": "supporter_2",
+            },
+        )
         sup_job = (await client.get(f"/api/v1/rulebooks/jobs/{sup_gid}")).json()
         mem_job = (await client.get(f"/api/v1/rulebooks/jobs/{mem_gid}")).json()
         assert sup_job["queue_position"] == 1
         assert sup_job["estimated_wait_minutes"] == 5
         assert mem_job["queue_position"] == 2
         assert mem_job["estimated_wait_minutes"] == 10
+
+        # Restore supporter session before calibrating sup_gid
+        await client.post(
+            "/api/v1/auth/dev-login",
+            json={
+                "email": "sup2@example.com",
+                "display_name": "Sup2",
+                "tier": "supporter_2",
+            },
+        )
 
         # 3. Calibrate supporter upload, then restart app -> must still be registered in /games
         paths = CheckpointPaths.for_game(settings.queue_dir / "uploads" / sup_gid, sup_gid)

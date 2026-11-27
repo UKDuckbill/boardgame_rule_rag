@@ -50,6 +50,20 @@ interface AssistantContextValue extends AssistantState {
 
 const AssistantContext = createContext<AssistantContextValue | null>(null);
 
+function mergePlayedGames(
+  localEntries: PlayedGameEntry[],
+  remoteEntries: PlayedGameEntry[],
+): PlayedGameEntry[] {
+  const mergedMap = new Map<string, PlayedGameEntry>();
+  for (const entry of localEntries) {
+    mergedMap.set(entry.game_id, entry);
+  }
+  for (const entry of remoteEntries) {
+    mergedMap.set(entry.game_id, entry);
+  }
+  return Array.from(mergedMap.values());
+}
+
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [gameId, setGameId] = useState<string>("splendor");
   const [edition, setEdition] = useState<string>("base");
@@ -63,6 +77,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [tiers, setTiers] = useState<TierSpecItem[]>([]);
   const hasMutatedProfileRef = useRef(false);
+  const playerProfileRef = useRef<PlayedGameEntry[]>([]);
+  playerProfileRef.current = playerProfile;
 
   const refreshMe = useCallback(async (): Promise<MeResponse | null> => {
     const snapshot = await fetchMe();
@@ -96,10 +112,19 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       setMe(snapshot);
       if (snapshot?.authenticated) {
-        const remote = await getMyPlayedGames();
-        if (!cancelled && !hasMutatedProfileRef.current && remote.length > 0) {
-          setPlayerProfileState(remote);
-          void savePlayerProfile(remote);
+        const [localEntries, remote] = await Promise.all([
+          loadPlayerProfile().catch(() => [] as PlayedGameEntry[]),
+          getMyPlayedGames(),
+        ]);
+        const remoteIds = new Set(remote.map((r) => r.game_id));
+        const hasGuestOnly = localEntries.some((l) => !remoteIds.has(l.game_id));
+        const merged = mergePlayedGames(localEntries, remote);
+        if (!cancelled && !hasMutatedProfileRef.current && merged.length > 0) {
+          setPlayerProfileState(merged);
+          void savePlayerProfile(merged);
+          if (hasGuestOnly) {
+            void putMyPlayedGames(merged).catch(() => {});
+          }
         }
       }
     });
@@ -135,26 +160,29 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const togglePlayedGame = useCallback(
     (targetGameId: string, title: string, skillLevel: SkillLevel = "mastered") => {
       hasMutatedProfileRef.current = true;
-      setPlayerProfileState((prev) => {
-        const exists = prev.find((item) => item.game_id === targetGameId);
-        let next: PlayedGameEntry[];
-        if (!exists) {
-          next = [
-            ...prev,
-            { game_id: targetGameId, title, skill_level: skillLevel, play_count: 3 },
-          ];
-        } else if (exists.skill_level !== skillLevel) {
-          next = prev.map((item) =>
-            item.game_id === targetGameId ? { ...item, skill_level: skillLevel } : item,
-          );
-        } else {
-          next = prev.filter((item) => item.game_id !== targetGameId);
-        }
-        void savePlayerProfile(next);
-        return next;
-      });
+      const prev = playerProfileRef.current;
+      const exists = prev.find((item) => item.game_id === targetGameId);
+      let next: PlayedGameEntry[];
+      if (!exists) {
+        next = [
+          ...prev,
+          { game_id: targetGameId, title, skill_level: skillLevel, play_count: 3 },
+        ];
+      } else if (exists.skill_level !== skillLevel) {
+        next = prev.map((item) =>
+          item.game_id === targetGameId ? { ...item, skill_level: skillLevel } : item,
+        );
+      } else {
+        next = prev.filter((item) => item.game_id !== targetGameId);
+      }
+      playerProfileRef.current = next;
+      setPlayerProfileState(next);
+      void savePlayerProfile(next);
+      if (me?.authenticated) {
+        void putMyPlayedGames(next).catch(() => {});
+      }
     },
-    [],
+    [me?.authenticated],
   );
 
   const setPlayerProfile = useCallback(
@@ -178,6 +206,23 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     const verified = await fetchMe();
     const resolved = verified ?? nextMe;
     setMe(resolved);
+    if (resolved?.authenticated) {
+      const [localEntries, remote] = await Promise.all([
+        loadPlayerProfile().catch(() => [] as PlayedGameEntry[]),
+        getMyPlayedGames(),
+      ]);
+      const remoteIds = new Set(remote.map((r) => r.game_id));
+      const hasGuestOnly = localEntries.some((l) => !remoteIds.has(l.game_id));
+      const merged = mergePlayedGames(localEntries, remote);
+      if (merged.length > 0) {
+        playerProfileRef.current = merged;
+        setPlayerProfileState(merged);
+        void savePlayerProfile(merged);
+        if (hasGuestOnly) {
+          void putMyPlayedGames(merged).catch(() => {});
+        }
+      }
+    }
     return resolved;
   }, []);
 

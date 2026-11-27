@@ -17,6 +17,8 @@ interface PreStartSheetProps {
   expansionMode: ExpansionExplainMode;
   guideMode: GuideMode;
   selectedFactionId?: string | null;
+  prerollCompleted?: boolean;
+  onPrerollComplete?: () => void;
   onChangePlayerCount: (count: number) => void;
   onChangeExpansions: (expIds: string[]) => void;
   onChangeExpansionMode: (mode: ExpansionExplainMode) => void;
@@ -33,6 +35,8 @@ export function PreStartSheet({
   expansionMode,
   guideMode,
   selectedFactionId = null,
+  prerollCompleted: controlledPrerollCompleted,
+  onPrerollComplete,
   onChangePlayerCount,
   onChangeExpansions,
   onChangeExpansionMode,
@@ -43,7 +47,8 @@ export function PreStartSheet({
 }: PreStartSheetProps) {
   const { locale, me, player_profile } = useAssistant();
   const [expOpen, setExpOpen] = useState(false);
-  const [prerollCompleted, setPrerollCompleted] = useState(false);
+  const [localPrerollCompleted, setLocalPrerollCompleted] = useState(false);
+  const prerollCompleted = controlledPrerollCompleted ?? localPrerollCompleted;
   const prerollBlocking = !prerollCompleted && Boolean(me?.ads.preroll_enabled);
 
   const expansions: ExpansionSummary[] = useMemo(() => recipe.expansions ?? [], [recipe.expansions]);
@@ -91,7 +96,12 @@ export function PreStartSheet({
   if (prerollBlocking) {
     return (
       <div className="mx-auto flex min-h-[80vh] w-full max-w-lg flex-col justify-center bg-[#0F1012] p-4 text-[#F4F2EE]">
-        <AdPreroll onComplete={() => setPrerollCompleted(true)} />
+        <AdPreroll
+          onComplete={() => {
+            setLocalPrerollCompleted(true);
+            onPrerollComplete?.();
+          }}
+        />
       </div>
     );
   }
@@ -150,6 +160,7 @@ export function PreStartSheet({
               <div className="flex flex-col gap-2 border-t border-[#2A2C31] px-4 pb-4 pt-1">
                 {expansions.map((exp) => {
                   const isReady = exp.status === "ready";
+                  const isPending = exp.status === "pending";
                   const needsRebase = exp.status === "needs_rebase";
                   const checked = selectedExpansionIds.includes(exp.expansion_id);
                   const expName =
@@ -171,9 +182,11 @@ export function PreStartSheet({
                           role="checkbox"
                           aria-checked={checked}
                           onClick={() => {
-                            const next = checked ? [] : [exp.expansion_id];
+                            const next = checked
+                              ? selectedExpansionIds.filter((id) => id !== exp.expansion_id)
+                              : [...selectedExpansionIds, exp.expansion_id];
                             onChangeExpansions(next);
-                            if (next.length > 0) {
+                            if (next.length > 0 && selectedExpansionIds.length === 0) {
                               onChangeExpansionMode(hasKnownBaseGame ? "delta" : "merged");
                             }
                           }}
@@ -186,7 +199,10 @@ export function PreStartSheet({
                           {checked ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : null}
                         </button>
                       ) : (
-                        <span className="h-6 w-6 shrink-0 rounded-md border-[1.5px] border-dashed border-[#3A3D44]" />
+                        <span
+                          aria-disabled="true"
+                          className="h-6 w-6 shrink-0 rounded-md border-[1.5px] border-dashed border-[#3A3D44]"
+                        />
                       )}
                       <div className="min-w-0 flex-1">
                         <div className={`flex flex-wrap items-center gap-1.5 text-sm font-bold ${isReady ? "text-[#F4F2EE]" : "text-[#A3A6AD]"}`}>
@@ -196,16 +212,23 @@ export function PreStartSheet({
                               {kindBadge}
                             </span>
                           ) : null}
+                          {isPending ? (
+                            <span className="rounded-full border border-[#F2B33D]/40 bg-[#2A2418] px-2 py-0.5 text-[10px] font-semibold text-[#F2B33D]">
+                              {locale === "en" ? "Preparing" : "준비 중"}
+                            </span>
+                          ) : null}
                         </div>
                         <div className="text-xs text-[#8B8F97]">
                           {isReady
                             ? t(locale, "preStart.readyExpNote")
-                            : needsRebase
-                              ? t(locale, "preStart.needsRebaseNote")
-                              : t(locale, "preStart.missingExpNote")}
+                            : isPending
+                              ? t(locale, "preStart.pendingExpNote")
+                              : needsRebase
+                                ? t(locale, "preStart.needsRebaseNote")
+                                : t(locale, "preStart.missingExpNote")}
                         </div>
                       </div>
-                      {!isReady && !needsRebase && onOpenUploadExpansion ? (
+                      {!isReady && !needsRebase && !isPending && onOpenUploadExpansion ? (
                         <button
                           type="button"
                           onClick={onOpenUploadExpansion}

@@ -41,7 +41,7 @@ const CARD_DIMS: Record<string, { w: number; h: number; rotate?: boolean }> = {
 
 const SIZE_SCALE: Record<NonNullable<PieceProps["size"]>, number> = {
   xs: 0.65,
-  sm: 0.8,
+  sm: 0.88,
   md: 1,
   lg: 1.28,
 };
@@ -179,7 +179,7 @@ function SinglePieceFace({
           >
             <span
               style={{ transform: dim.rotate ? "rotate(-45deg)" : undefined }}
-              className="truncate text-[10px] font-extrabold leading-none"
+              className="truncate text-[11px] font-extrabold leading-none"
             >
               {label.slice(0, 6)}
             </span>
@@ -288,7 +288,7 @@ function SinglePieceFace({
             border: `1.5px solid ${shadeHex(colorHex, 0.3)}`,
             color: faceSide === "back" ? "#C9CBD0" : ink,
           }}
-          className="flex items-center justify-center px-0.5 text-[10px] font-black tracking-tight leading-none box-border"
+          className="flex items-center justify-center px-0.5 text-[11px] font-black tracking-tight leading-none box-border"
         >
           <span className="truncate">{label.slice(0, 4)}</span>
         </span>
@@ -311,7 +311,7 @@ function SinglePieceFace({
           filter: ringTone === "amber" ? "drop-shadow(0 0 3px #F2B33D)" : undefined,
           ...flipStyle,
         }}
-        className="flex shrink-0 items-center justify-center px-1 text-[10px] font-extrabold leading-none"
+        className="flex shrink-0 items-center justify-center px-1 text-[11px] font-extrabold leading-none"
       >
         <span className="truncate">{label.slice(0, 5)}</span>
       </div>
@@ -336,7 +336,7 @@ function SinglePieceFace({
             .join(", "),
           ...flipStyle,
         }}
-        className="flex shrink-0 items-center justify-center px-1 text-[10px] font-extrabold leading-tight"
+        className="flex shrink-0 items-center justify-center px-1 text-[11px] font-extrabold leading-tight"
       >
         <span className="truncate">{label.slice(0, 6)}</span>
       </div>
@@ -396,7 +396,7 @@ function SinglePieceFace({
         <svg width={Math.round(sizePx * 0.36)} height={Math.round(sizePx * 0.36)} viewBox="0 0 24 24" fill="#F2B33D" aria-hidden="true">
           <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" />
         </svg>
-        <span className="text-[10px] font-black leading-none text-[#F2B33D]">
+        <span className="text-[11px] font-black leading-none text-[#F2B33D]">
           {label.slice(0, 3) || "선"}
         </span>
       </div>
@@ -418,7 +418,7 @@ function SinglePieceFace({
         color: ink,
         ...flipStyle,
       }}
-      className="flex shrink-0 items-center justify-center p-1 text-center text-[10px] font-bold box-border"
+      className="flex shrink-0 items-center justify-center p-1 text-center text-[11px] font-bold box-border"
     >
       <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-white/30 px-1">
         <span className="truncate">{label.slice(0, 8)}</span>
@@ -530,7 +530,7 @@ export function Piece({
         ) : null}
       </div>
       {caption ? (
-        <span className="max-w-[84px] break-keep text-center text-[11px] font-semibold leading-tight text-[#C9CBD0] [word-break:keep-all]">
+        <span className="max-w-[84px] break-keep text-center text-[12px] font-semibold leading-tight text-[#C9CBD0] [word-break:keep-all]">
           {caption}
         </span>
       ) : null}
@@ -559,8 +559,8 @@ export function PieceMarketGrid({
     return v?.color_hex ?? fallbackColor;
   });
   const totalCols = layout.cols + (layout.with_deck ? 1 : 0);
-  const cellW = compact ? 32 : 44;
-  const cellH = compact ? 44 : 60;
+  const cellW = compact ? 36 : 44;
+  const cellH = compact ? 48 : 60;
 
   return (
     <figure

@@ -17,8 +17,10 @@ export interface QaTurnRecord {
 
 export interface PerGameSessionState {
   preStartDone: boolean;
+  prerollCompleted: boolean;
   guideMode: GuideMode;
   expansionMode: ExpansionExplainMode;
+  expansionIds: string[];
   selectedFactionId: string | null;
   activeStepId: string;
   isLandscapeFullscreen: boolean;
@@ -31,8 +33,10 @@ export interface PerGameSessionState {
 
 const DEFAULT_GAME_SESSION: PerGameSessionState = {
   preStartDone: false,
+  prerollCompleted: false,
   guideMode: "full",
   expansionMode: "merged",
+  expansionIds: [],
   selectedFactionId: null,
   activeStepId: "",
   isLandscapeFullscreen: false,

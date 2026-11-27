@@ -25,13 +25,34 @@ export interface AnatomySceneProps {
 
 const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
 
-function formatZoneExample(example: unknown): string | null {
+function formatZoneExample(
+  example: unknown,
+  iconLegend: IconLegendEntry[] = [],
+  locale: Locale = "ko",
+): string | null {
   if (example === null || example === undefined) return null;
   if (typeof example === "string" || typeof example === "number") return String(example);
   if (typeof example === "boolean") return example ? "○" : "—";
-  if (Array.isArray(example)) return example.slice(0, 3).map(String).join(" · ");
+  if (Array.isArray(example)) {
+    const formatted = example
+      .slice(0, 3)
+      .map((item) => formatZoneExample(item, iconLegend, locale))
+      .filter((v): v is string => Boolean(v));
+    return formatted.length > 0 ? formatted.join(" · ") : null;
+  }
   if (typeof example === "object") {
-    return Object.entries(example as Record<string, unknown>)
+    const obj = example as Record<string, unknown>;
+    if (typeof obj.icon_id === "string" && obj.icon_id.trim()) {
+      const iconId = obj.icon_id.trim();
+      const entry = iconLegend.find((e) => e.icon_id === iconId);
+      const sym = entry ? pickText(entry.label, entry.label_en, locale) || iconId : iconId;
+      const amt = obj.amount;
+      if (amt !== null && amt !== undefined && amt !== "") {
+        return `${sym} ×${String(amt)}`;
+      }
+      return sym;
+    }
+    return Object.entries(obj)
       .slice(0, 3)
       .map(([k, v]) => `${k} ${String(v)}`)
       .join(" ");
@@ -51,14 +72,26 @@ export function AnatomyScene({
   const isEn = locale === "en";
   const zones = useMemo<ComponentZone[]>(() => {
     const raw = [...(layout.zones ?? [])];
-    const focusZoneIds = scene?.focus_zone_ids ?? [];
+    const sceneZoneIds = (scene as (StepScene & { zone_ids?: string[] }) | null | undefined)?.zone_ids ?? [];
+    const focusZoneIds = [...(scene?.focus_zone_ids ?? []), ...sceneZoneIds];
+    const activeComponentId = component?.component_id ?? layout.component_id;
+    const normalizedIds = focusZoneIds
+      .map((fid) => {
+        if (!fid.includes("#")) return fid;
+        const [compPrefix, zonePart] = fid.split("#", 2);
+        if (activeComponentId && compPrefix && compPrefix !== activeComponentId) {
+          return "";
+        }
+        return zonePart;
+      })
+      .filter(Boolean);
     const filtered =
-      focusZoneIds.length > 0
-        ? raw.filter((z) => focusZoneIds.includes(z.zone_id))
+      normalizedIds.length > 0
+        ? raw.filter((z) => normalizedIds.includes(z.zone_id))
         : raw;
     const base = filtered.length > 0 ? filtered : raw;
     return base.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-  }, [layout.zones, scene?.focus_zone_ids]);
+  }, [layout.zones, layout.component_id, component?.component_id, scene]);
 
   const [selectedIdx, setSelectedIdx] = useState(0);
   const clampedIdx = Math.min(selectedIdx, Math.max(0, zones.length - 1));
@@ -133,6 +166,8 @@ export function AnatomyScene({
             const isDecor = zone.role === "decor";
             const exText = formatZoneExample(
               isEn && zone.example_en !== undefined ? zone.example_en : zone.example,
+              iconLegend,
+              locale,
             );
             // Place tag on outer edge opposite center so neighbor zones stay legible
             const tagHorizontal = rx > 0.5 ? "left-1" : "right-1";
@@ -225,6 +260,11 @@ export function AnatomyScene({
             <span className="text-sm font-bold text-[#F2B33D]">
               {CIRCLED_NUMS[clampedIdx] ?? `${clampedIdx + 1}.`}{" "}
               {pickText(activeZone.label, activeZone.label_en, locale)}
+              {(() => {
+                const fullName = pickText(activeZone.label, activeZone.label_en, locale);
+                const shortName = localizedZoneLabel(activeZone, locale, true);
+                return shortName && shortName !== fullName ? ` · ${shortName}` : "";
+              })()}
             </span>
             {zones.length > 1 ? (
               <div className="flex items-center gap-1">

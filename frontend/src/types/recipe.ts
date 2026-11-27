@@ -662,7 +662,7 @@ export interface GameRecipe extends GameSummary {
   icon_legend?: IconLegendEntry[];
   tracks?: TrackSpec[];
   review_notes?: (ReviewNote | string)[];
-  coverage?: string[];
+  coverage?: Array<string | Record<string, string>>;
   active_expansions?: string[];
   expansion_changes?: ExpansionChangeSummaryItem[];
   recipe_version: string;

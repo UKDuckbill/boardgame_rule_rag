@@ -332,9 +332,9 @@ def audit_recipe_completeness(
                     warnings.append(f"missing_icon_variants:{st.step_id}")
 
     for cid, layout in layout_map.items():
-        explain_zones = [z for z in layout.zones if z.role == "explain"]
+        explain_zones = [z for z in layout.zones if z.explain]
         if explain_zones:
-            filled = sum(1 for z in explain_zones if z.note.strip())
+            filled = sum(1 for z in explain_zones if (z.note or "").strip())
             if filled / len(explain_zones) < 0.7:
                 warnings.append(f"sparse_explain_zone_notes:{cid}:{filled}/{len(explain_zones)}")
     return warnings
@@ -458,6 +458,10 @@ def verify_recipe_and_ontology(
                     z.zone_id
                     for cid in st.scene.focus_component_ids
                     for z in (layout_map[cid].zones if cid in layout_map else [])
+                } | {
+                    f"{cid}#{z.zone_id}"
+                    for cid in st.scene.focus_component_ids
+                    for z in (layout_map[cid].zones if cid in layout_map else [])
                 }
                 for zid in st.scene.focus_zone_ids:
                     if zid not in focus_zones:
@@ -467,11 +471,13 @@ def verify_recipe_and_ontology(
                         errors.append(
                             f"unknown_before_component_id:{st.step_id}:{piece.component_id}"
                         )
-                    if ":" in piece.at and piece.component_id in layout_map:
-                        zone_part = piece.at.rsplit(":", 1)[1]
-                        p_zones = {z.zone_id for z in layout_map[piece.component_id].zones}
-                        if zone_part and zone_part not in p_zones:
-                            errors.append(f"unknown_before_zone_id:{st.step_id}:{zone_part}")
+                    if "#" in piece.at:
+                        at_cid, zone_part = piece.at.split("#", 1)
+                        target_cid = at_cid if at_cid in layout_map else piece.component_id
+                        if target_cid in layout_map:
+                            p_zones = {z.zone_id for z in layout_map[target_cid].zones}
+                            if zone_part and zone_part not in p_zones:
+                                errors.append(f"unknown_before_zone_id:{st.step_id}:{zone_part}")
                 if st.scene.track_id and st.scene.track_id not in track_ids:
                     errors.append(f"unknown_scene_track_id:{st.step_id}:{st.scene.track_id}")
 
@@ -765,6 +771,45 @@ def run_checkpoint_pipeline(
 
     from app.ingestion.llm_ingest import sanitize_recipe_payload
 
+    component_layouts: dict[str, dict[str, object]] = {}
+    icon_legend: list[dict[str, object]] = []
+    if paths.layouts_path.is_file():
+        loaded_layouts = json.loads(paths.layouts_path.read_text(encoding="utf-8"))
+        if isinstance(loaded_layouts, dict):
+            component_layouts = dict(loaded_layouts.get("component_layouts") or {})
+            icon_legend = list(loaded_layouts.get("icon_legend") or [])
+    elif active_runner is not None and parsed is not None:
+        component_layouts, icon_legend = active_runner.run_component_layout_stage(
+            game_id=safe_game_id,
+            parsed=parsed,
+            glossary_data=glossary_stub,
+            catalog_data=catalog_data,
+            ontology=ontology,
+            pdf_path=pdf_path,
+        )
+        atomic_write_json(
+            paths.layouts_path,
+            json.dumps(
+                {"component_layouts": component_layouts, "icon_legend": icon_legend},
+                ensure_ascii=False,
+                indent=2,
+            ),
+        )
+
+    anatomy_zones_by_comp: dict[str, list[dict[str, object]]] = {
+        cid: [
+            {
+                "zone_id": str(z.get("zone_id") or ""),
+                "short": str(z.get("short") or z.get("label") or ""),
+                "role": str(z.get("role") or "info"),
+            }
+            for z in (lay.get("zones") or [])
+            if isinstance(lay, dict) and isinstance(z, dict)
+        ]
+        for cid, lay in component_layouts.items()
+        if isinstance(lay, dict)
+    }
+
     components_list: list[dict[str, object]] = []
     if paths.components_path.is_file():
         loaded_comps = json.loads(paths.components_path.read_text(encoding="utf-8"))
@@ -775,35 +820,12 @@ def run_checkpoint_pipeline(
             game_id=safe_game_id,
             parsed=parsed,
             glossary_data=glossary_stub,
+            catalog_data=catalog_data,
+            anatomy_zones=anatomy_zones_by_comp,
             pdf_path=pdf_path,
         )
         atomic_write_json(
             paths.components_path, json.dumps(components_list, ensure_ascii=False, indent=2)
-        )
-
-    component_layouts: dict[str, dict[str, object]] = {}
-    icon_legend: list[dict[str, object]] = []
-    if paths.layouts_path.is_file():
-        loaded_layouts = json.loads(paths.layouts_path.read_text(encoding="utf-8"))
-        if isinstance(loaded_layouts, dict):
-            component_layouts = dict(loaded_layouts.get("component_layouts") or {})
-            icon_legend = list(loaded_layouts.get("icon_legend") or [])
-    elif active_runner is not None and parsed is not None and components_list:
-        component_layouts, icon_legend = active_runner.run_component_layout_stage(
-            game_id=safe_game_id,
-            parsed=parsed,
-            glossary_data=glossary_stub,
-            components=components_list,
-            catalog_data=catalog_data,
-            pdf_path=pdf_path,
-        )
-        atomic_write_json(
-            paths.layouts_path,
-            json.dumps(
-                {"component_layouts": component_layouts, "icon_legend": icon_legend},
-                ensure_ascii=False,
-                indent=2,
-            ),
         )
 
     if paths.recipe_raw_path.is_file():

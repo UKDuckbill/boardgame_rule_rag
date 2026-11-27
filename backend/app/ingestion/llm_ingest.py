@@ -4,12 +4,14 @@ import io
 import json
 import logging
 import re
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-from app.agent.llm_client import LlmUsageLogger, _extract_json_block
+from app.agent.llm_client import LlmUsageLogger, LlmUsageRecord, _extract_json_block
 from app.core.config import Settings
 from app.ingestion.component_layout import draw_grid, render_region
 from app.ingestion.pdf_parser import ParsedRulebook
@@ -35,7 +37,7 @@ _KIND_DEFAULT_SHAPE: dict[str, str] = {
     "tile": "tile_square",
     "card": "card_std",
     "deck": "card_std",
-    "token": "token_chip",
+    "token": "chip",
     "cube": "cube",
     "meeple": "meeple",
     "marker": "disc",
@@ -228,16 +230,36 @@ def sanitize_recipe_payload(raw: dict[str, Any]) -> dict[str, Any]:
                     for c in (sc.get("focus_component_ids") or [])
                     for z in zones_by_comp.get(c, set())
                 }
+                focus_qualified = {
+                    f"{c}#{z}"
+                    for c in (sc.get("focus_component_ids") or [])
+                    for z in zones_by_comp.get(c, set())
+                } | {
+                    f"{c}#{z}"
+                    for c, zs in zones_by_comp.items()
+                    for z in zs
+                }
                 if sc.get("focus_zone_ids"):
                     sc["focus_zone_ids"] = [
-                        z for z in sc["focus_zone_ids"] if z in focus_z_pool
+                        z
+                        for z in sc["focus_zone_ids"]
+                        if z in focus_z_pool or z in focus_qualified
                     ]
                 if sc.get("before") and comp_ids:
-                    sc["before"] = [
-                        p
-                        for p in sc["before"]
-                        if isinstance(p, dict) and p.get("component_id") in comp_ids
-                    ]
+                    cleaned_before: list[dict[str, Any]] = []
+                    for p in sc["before"]:
+                        if not isinstance(p, dict) or p.get("component_id") not in comp_ids:
+                            continue
+                        at_val = str(p.get("at") or "")
+                        if "#" in at_val:
+                            target_cid, target_zid = at_val.split("#", 1)
+                            if (
+                                target_cid in zones_by_comp
+                                and target_zid not in zones_by_comp[target_cid]
+                            ):
+                                p = {**p, "at": target_cid}
+                        cleaned_before.append(p)
+                    sc["before"] = cleaned_before
                 if sc.get("track_id") and sc["track_id"] not in track_ids:
                     sc["track_id"] = None
 
@@ -261,12 +283,22 @@ class IngestionLlmRunner:
         settings: Settings,
         *,
         transport: httpx.BaseTransport | None = None,
-        base_url: str = "https://api.anthropic.com",
+        base_url: str | None = None,
+        usage_sink: Callable[[LlmUsageRecord], None] | None = None,
     ) -> None:
         self.settings = settings
         self.transport = transport
-        self.base_url = base_url.rstrip("/")
-        self.usage_logger = LlmUsageLogger(settings.queue_dir / "llm_usage.jsonl")
+        resolved_base = (
+            base_url
+            if base_url is not None
+            else (settings.anthropic_base_url or "https://api.anthropic.com")
+        )
+        self.base_url = resolved_base.rstrip("/")
+        self.usage_logger = LlmUsageLogger(
+            settings.queue_dir / "llm_usage.jsonl",
+            usd_to_krw=settings.llm_usd_to_krw,
+            sink=usage_sink,
+        )
 
     @property
     def enabled(self) -> bool:
@@ -286,6 +318,7 @@ class IngestionLlmRunner:
         if not api_key:
             raise RuntimeError("ANTHROPIC_API_KEY is required for API-backed ingestion")
 
+        capped_tokens = min(max(1, max_tokens), self.settings.llm_ingest_max_output_tokens)
         headers = {
             "x-api-key": api_key,
             "anthropic-version": "2023-06-01",
@@ -293,7 +326,7 @@ class IngestionLlmRunner:
         }
         payload = {
             "model": model,
-            "max_tokens": max_tokens,
+            "max_tokens": capped_tokens,
             "temperature": 0.0,
             "system": [
                 {
@@ -304,14 +337,28 @@ class IngestionLlmRunner:
             ],
             "messages": [{"role": "user", "content": user_content}],
         }
-        with httpx.Client(
-            timeout=60.0,
-            transport=self.transport,
-            trust_env=False,
-        ) as client:
-            resp = client.post(f"{self.base_url}/v1/messages", headers=headers, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+        retryable_codes = {429, 500, 502, 503, 504, 529}
+        data: dict[str, Any] = {}
+        for attempt in range(3):
+            try:
+                with httpx.Client(
+                    timeout=60.0,
+                    transport=self.transport,
+                    trust_env=False,
+                ) as client:
+                    resp = client.post(
+                        f"{self.base_url}/v1/messages", headers=headers, json=payload
+                    )
+                    if resp.status_code in retryable_codes and attempt < 2:
+                        time.sleep(0.5 * (2**attempt))
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    break
+            except (httpx.TimeoutException, httpx.TransportError):
+                if attempt >= 2:
+                    raise
+                time.sleep(0.5 * (2**attempt))
 
         blocks = data.get("content") or []
         text = "\n".join(
@@ -426,6 +473,7 @@ class IngestionLlmRunner:
             glossary_json=json.dumps(glossary_data, ensure_ascii=False)[:4000],
             page_summaries_or_som_images=f"{len(region_summary)} Set-of-Mark pages attached",
             detected_visual_regions=json.dumps(region_summary, ensure_ascii=False),
+            icon_shape_vocab=", ".join(ICON_SHAPE_VOCAB),
         )
         user_content: list[dict[str, Any]] = [
             *image_blocks,
@@ -462,9 +510,9 @@ class IngestionLlmRunner:
         chunks_text = "\n".join(
             f"[p.{c.page_number}] {c.text[:500]}" for c in parsed.text_chunks[:40]
         )
-        canonical_path = self.settings.ontology_dir / "_canonical_mechanics.json"
+        canonical_path = self.settings.ontology_dir / "00_canonical_mechanics.json"
         canonical_ids = (
-            "cm:hand_management, cm:set_collection, cm:worker_placement, cm:deck_bag_building"
+            "cm:engine_building, cm:set_collection, cm:hand_management, cm:worker_placement"
         )
         if canonical_path.is_file():
             try:
@@ -522,25 +570,22 @@ class IngestionLlmRunner:
         game_id: str,
         parsed: ParsedRulebook,
         glossary_data: dict[str, object],
+        catalog_data: dict[str, object] | None = None,
+        anatomy_zones: dict[str, list[dict[str, object]]] | None = None,
         pdf_path: Path | None = None,
     ) -> list[dict[str, Any]]:
         """Execute Stage 4a (`ingest_components` v1.0) returning normalized `components[]` dicts."""
         tpl = load_prompt_template("ingest_components")
         supported_pcs = glossary_data.get("supported_player_counts") or [2, 3, 4]
-        modes = glossary_data.get("modes") or []
-        factions = glossary_data.get("factions") or []
-        chunks_text = "\n\n".join(
-            f"[p.{c.page_number}] {c.text}" for c in parsed.text_chunks[:40]
-        )
+        catalog_json = json.dumps(catalog_data or {"catalog": []}, ensure_ascii=False)
+        anatomy_json = json.dumps(anatomy_zones or {}, ensure_ascii=False)
         system_prompt = tpl.render(
             game_id=game_id,
             glossary_json=json.dumps(glossary_data, ensure_ascii=False),
+            component_catalog_json=catalog_json,
+            anatomy_zones_json=anatomy_json,
             icon_shape_vocab=", ".join(ICON_SHAPE_VOCAB),
             supported_player_counts=json.dumps(supported_pcs),
-            modes_json=json.dumps(modes, ensure_ascii=False),
-            factions=json.dumps(factions, ensure_ascii=False),
-            total_pages=parsed.total_pages,
-            rulebook_chunks_text=chunks_text,
         )
         image_blocks: list[dict[str, Any]] = []
         if pdf_path is not None and pdf_path.is_file():
@@ -588,26 +633,58 @@ class IngestionLlmRunner:
         game_id: str,
         parsed: ParsedRulebook,
         glossary_data: dict[str, object],
-        components: list[dict[str, Any]],
+        components: list[dict[str, Any]] | None = None,
         catalog_data: dict[str, object] | None = None,
+        ontology: GameOntologyBundle | None = None,
         pdf_path: Path | None = None,
     ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
-        """Run Stage 2.5 (`ingest_component_layout` v2.2) across `has_anatomy` items."""
+        """Run Stage 2.5 (`ingest_component_layout` v2.2) across `has_anatomy`/`needs_anatomy`."""
         tpl = load_prompt_template("ingest_component_layout")
-        targets = [
+        source_pool: list[dict[str, Any]] = list(components or [])
+        if not source_pool and isinstance(catalog_data, dict):
+            source_pool = [
+                c
+                for c in (catalog_data.get("catalog") or [])
+                if isinstance(c, dict)
+            ]
+        raw_targets = [
             c
-            for c in components
+            for c in source_pool
             if isinstance(c, dict) and (c.get("has_anatomy") or c.get("needs_anatomy"))
         ]
-        # Process cards before boards/player_boards so shared icon_legend accumulates cleanly
+        # Process cards before boards/player_boards so shared icon_legend accumulates cleanly;
+        # cap to <=3 boards and <=5 cards/tiles per a2ui_spec §5.
         class_priority = {"card": 0, "deck": 0, "tile": 1, "player_board": 2, "board": 3}
-        targets.sort(key=lambda c: class_priority.get(str(c.get("kind") or "board"), 2))
+        raw_targets.sort(
+            key=lambda c: class_priority.get(
+                str(c.get("kind") or c.get("anatomy_class") or "board"), 2
+            )
+        )
+        targets: list[dict[str, Any]] = []
+        board_cnt = 0
+        card_cnt = 0
+        for comp in raw_targets:
+            aclass = str(comp.get("anatomy_class") or comp.get("kind") or "board")
+            if aclass in {"board", "player_board", "track_board"}:
+                if board_cnt >= 3:
+                    continue
+                board_cnt += 1
+            else:
+                if card_cnt >= 5:
+                    continue
+                card_cnt += 1
+            targets.append(comp)
 
         catalog_items = {
             str(item.get("ref_id")): item
             for item in (catalog_data or {}).get("catalog", [])
             if isinstance(item, dict) and item.get("ref_id")
         }
+        onto_nodes_json = (
+            json.dumps([n.model_dump(mode="json") for n in ontology.nodes[:30]], ensure_ascii=False)
+            if ontology is not None
+            else "[]"
+        )
 
         layouts: dict[str, dict[str, Any]] = {}
         icon_legend: list[dict[str, Any]] = []
@@ -620,17 +697,21 @@ class IngestionLlmRunner:
             cid = str(comp.get("component_id") or "")
             if not cid:
                 continue
-            kind = str(comp.get("kind") or "board")
-            anatomy_class = (
-                "card"
-                if kind in {"card", "deck"}
-                else "player_board"
-                if kind == "player_board"
-                else "board"
+            kind = str(comp.get("kind") or comp.get("anatomy_class") or "board")
+            anatomy_class = str(
+                comp.get("anatomy_class")
+                or (
+                    "card"
+                    if kind in {"card", "deck"}
+                    else "player_board"
+                    if kind == "player_board"
+                    else "board"
+                )
             )
             user_blocks: list[dict[str, Any]] = []
-            ref_id = str(comp.get("ref_id") or "")
-            cat_item = catalog_items.get(ref_id)
+            ref_id = str(comp.get("ref_id") or cid)
+            cat_item = catalog_items.get(ref_id, comp if comp.get("source_bbox") else None)
+            has_crop = False
             if pdf_path is not None and pdf_path.is_file() and isinstance(cat_item, dict):
                 bbox = cat_item.get("source_bbox")
                 if isinstance(bbox, dict):
@@ -649,6 +730,7 @@ class IngestionLlmRunner:
                         buf = io.BytesIO()
                         grid_img.save(buf, format="PNG")
                         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                        has_crop = True
                         user_blocks.append(
                             {
                                 "type": "image",
@@ -662,15 +744,47 @@ class IngestionLlmRunner:
                     except Exception as exc:
                         logger.warning("Component crop render failed for %s: %s", cid, exc)
 
+            explaining_pages = comp.get("explaining_pages") or []
+            if isinstance(explaining_pages, list) and explaining_pages:
+                exp_chunks = [
+                    f"[p.{c.page_number}] {c.text[:900]}"
+                    for c in parsed.text_chunks
+                    if c.page_number in explaining_pages
+                ]
+                explaining_text = "\n".join(exp_chunks) or rule_chunks_text
+            else:
+                explaining_text = rule_chunks_text
+
+            source_page = comp.get("source_page")
+            if source_page is None and isinstance(cat_item, dict):
+                bbox = cat_item.get("source_bbox")
+                if isinstance(bbox, dict) and bbox.get("page_index") is not None:
+                    source_page = int(bbox["page_index"]) + 1
+
             system_prompt = tpl.render(
                 game_id=game_id,
-                component_id=cid,
+                ref_id=ref_id,
                 component_label=str(comp.get("label") or cid),
-                anatomy_class=anatomy_class,
-                rule_chunks=rule_chunks_text,
                 glossary_json=json.dumps(glossary_data, ensure_ascii=False),
+                grid_crop_image="attached" if has_crop else "none",
+                component_kind=kind,
+                explaining_pages_text=explaining_text,
                 icon_legend_so_far_json=json.dumps(icon_legend, ensure_ascii=False),
-                track_hints="[]",
+                ontology_nodes_json=onto_nodes_json,
+                source_page=source_page or 1,
+                anatomy_class=anatomy_class,
+                faces_and_variants_json=json.dumps(
+                    {
+                        "faces": comp.get("faces"),
+                        "variants": (comp.get("icon") or {}).get("variants")
+                        if isinstance(comp.get("icon"), dict)
+                        else None,
+                    },
+                    ensure_ascii=False,
+                ),
+                known_tracks_json="[]",
+                icon_shape_vocab=", ".join(ICON_SHAPE_VOCAB),
+                max_depth=1,
             )
             user_blocks.append(
                 {
@@ -692,7 +806,11 @@ class IngestionLlmRunner:
             parsed_json = _extract_json_block(raw)
             if not isinstance(parsed_json, dict):
                 continue
-            for entry in parsed_json.get("icon_legend") or []:
+            for entry in (
+                parsed_json.get("icon_legend_added")
+                or parsed_json.get("icon_legend")
+                or []
+            ):
                 if isinstance(entry, dict) and entry.get("icon_id"):
                     iid = str(entry["icon_id"])
                     if iid not in seen_icon_ids:
@@ -833,7 +951,7 @@ class IngestionLlmRunner:
                     if k != "chapters"
                 }
             else:
-                for key in ("review_notes", "glossary", "tracks"):
+                for key in ("review_notes", "glossary", "tracks", "coverage"):
                     if isinstance(parsed_chunk.get(key), list):
                         merged_recipe[key] = [
                             *(merged_recipe.get(key) or []),

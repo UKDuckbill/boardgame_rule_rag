@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Crosshair, Trash2 } from "lucide-react";
 
 import { AdBanner } from "@/components/Ads/AdSlots";
-import { HitlEditorPanel } from "@/components/HitlEditor/HitlEditorPanel";
 import { OnboardingPanel } from "@/components/Onboarding/OnboardingPanel";
 import { PreStartSheet } from "@/components/PreStartSheet";
 import { QaDrawer } from "@/components/QaDrawer/QaDrawer";
@@ -14,14 +14,17 @@ import { RulebookUploadEntry } from "@/components/RulebookUploadEntry";
 import { SlideViewer } from "@/components/SlideViewer/SlideViewer";
 import { useAssistant } from "@/context/AssistantContext";
 import { useGuideSession } from "@/context/GuideSessionStore";
-import { useByodPdf } from "@/hooks/useByodPdf";
 import {
   deleteUploadedGame,
   fetchRecipeWithOfflineCache,
   filterRecipeClientSide,
-  getApiBaseUrl,
 } from "@/lib/api";
 import type { GameRecipe, GameSummary, Locale } from "@/types/recipe";
+
+const HitlEditorLazy = dynamic(
+  () => import("@/components/HitlEditor/HitlEditorLazy").then((m) => m.HitlEditorLazy),
+  { ssr: false },
+);
 
 interface BoardgameWorkspaceProps {
   initialRecipe: GameRecipe;
@@ -111,6 +114,7 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
         ? player_count
         : initialRecipe.supported_player_counts[0],
     );
+    setExpansionIds(session.expansionIds);
     // Sync initial selection only when switching games
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRecipe.game_id]);
@@ -122,6 +126,7 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [hitlOpen, setHitlOpen] = useState(false);
   const [deletingDraft, setDeletingDraft] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isUploadedDraft =
     initialRecipe.recipe_version.includes("draft") || initialRecipe.official_pdf.publisher === "TBD";
@@ -129,31 +134,21 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
   const handleDeleteUploadedDraft = async () => {
     if (deletingDraft) return;
     setDeletingDraft(true);
+    setDeleteError(null);
     try {
       await deleteUploadedGame(initialRecipe.game_id);
       router.push("/");
-    } catch {
+    } catch (err) {
       setDeletingDraft(false);
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Failed to delete uploaded draft."
+            : "업로드된 초안을 삭제하지 못했습니다.",
+      );
     }
   };
-
-  const pdfController = useByodPdf();
-  const { loadCachedByodPdfForGame, loadPdfFromUrl } = pdfController;
-
-  useEffect(() => {
-    let active = true;
-    void loadCachedByodPdfForGame(initialRecipe.game_id).then((loadedFromIdb) => {
-      if (!active || loadedFromIdb) return;
-      void loadPdfFromUrl(
-        `${getApiBaseUrl()}/api/v1/dev/rulebooks/${initialRecipe.game_id}`,
-        `${initialRecipe.game_id}.pdf (로컬 자동 로드)`,
-        { silentIfMissing: true },
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, [initialRecipe.game_id, loadCachedByodPdfForGame, loadPdfFromUrl]);
 
   useEffect(() => {
     let active = true;
@@ -216,8 +211,24 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
           selectedFactionId={
             session.selectedFactionId ?? initialRecipe.factions?.[0]?.faction_id ?? null
           }
+          prerollCompleted={session.prerollCompleted}
+          onPrerollComplete={() => updateSession({ prerollCompleted: true })}
           onChangePlayerCount={(cnt) => setSelectedCount(cnt)}
-          onChangeExpansions={(ids) => setExpansionIds(ids)}
+          onChangeExpansions={(ids) => {
+            updateSession({ expansionIds: ids });
+            setExpansionIds(ids);
+            const nextCounts = new Set(initialRecipe.supported_player_counts);
+            for (const exp of initialRecipe.expansions ?? []) {
+              if (exp.status === "ready" && ids.includes(exp.expansion_id)) {
+                for (const pc of exp.player_counts_added ?? []) {
+                  nextCounts.add(pc);
+                }
+              }
+            }
+            if (!nextCounts.has(selectedCount)) {
+              setSelectedCount(initialRecipe.supported_player_counts[0]);
+            }
+          }}
           onChangeExpansionMode={(mode) => updateSession({ expansionMode: mode })}
           onChangeGuideMode={(mode) => updateSession({ guideMode: mode })}
           onChangeFaction={(fid) => updateSession({ selectedFactionId: fid })}
@@ -253,23 +264,25 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
     };
   })();
 
-  const landscapeQaNode =
-    session.isLandscapeFullscreen && session.qaOpen ? (
-      <QaDrawer
-        isOpen
-        onClose={() => updateSession({ qaOpen: false })}
-        gameTitle={isEn ? recipe.title_en : recipe.title_ko}
-        chapterTitle={currentSceneMeta.chapterTitle}
-        stepTitle={currentSceneMeta.stepTitle}
-        sampleQuestions={sampleQuestions}
-        showDevMeta={showHitlParam}
-        variant="side"
-      />
-    ) : null;
-
   return (
     <div className="mx-auto max-w-7xl px-2.5 py-2 sm:px-6 sm:py-4">
       <AdBanner />
+
+      {deleteError ? (
+        <div
+          role="alert"
+          className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs text-rose-200"
+        >
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="text-rose-300 underline"
+          >
+            {isEn ? "Dismiss" : "닫기"}
+          </button>
+        </div>
+      ) : null}
 
       <div className={`mb-2 flex-wrap items-center justify-between gap-2 ${showHitlParam ? "flex" : "hidden sm:flex"}`}>
         <Link
@@ -330,15 +343,10 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
         onOpenQa={() => updateSession({ qaOpen: true })}
         onOpenOnboarding={() => setOnboardingOpen(true)}
         showDevMeta={showHitlParam}
-        landscapeQaPanel={landscapeQaNode}
       />
 
       {showHitlParam && hitlOpen ? (
-        <HitlEditorPanel
-          recipe={recipe}
-          pdfController={pdfController}
-          onRecipeUpdated={setRecipe}
-        />
+        <HitlEditorLazy recipe={recipe} onRecipeUpdated={setRecipe} />
       ) : null}
 
       <OnboardingPanel
@@ -348,14 +356,14 @@ export function BoardgameWorkspace({ initialRecipe, allGames }: BoardgameWorkspa
       />
 
       <QaDrawer
-        isOpen={session.qaOpen && !session.isLandscapeFullscreen}
+        isOpen={session.qaOpen}
         onClose={() => updateSession({ qaOpen: false })}
         gameTitle={isEn ? recipe.title_en : recipe.title_ko}
         chapterTitle={currentSceneMeta.chapterTitle}
         stepTitle={currentSceneMeta.stepTitle}
         sampleQuestions={sampleQuestions}
         showDevMeta={showHitlParam}
-        variant="sheet"
+        variant={session.isLandscapeFullscreen ? "side" : "sheet"}
       />
     </div>
   );

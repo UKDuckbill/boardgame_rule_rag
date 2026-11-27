@@ -40,7 +40,7 @@ interface RulebookUploadSheetProps {
   onClose: () => void;
 }
 
-type UploadErrorCode = "QUOTA_EXCEEDED" | "INVALID_FILE" | "SYSTEM_ERROR";
+type UploadErrorCode = "QUOTA_EXCEEDED" | "INVALID_FILE" | "LOGIN_REQUIRED" | "SYSTEM_ERROR";
 
 type UploadPhase =
   | { kind: "confirm" }
@@ -269,7 +269,7 @@ export function RulebookUploadEntry({
     if (!me?.authenticated) {
       setPhase({
         kind: "error",
-        code: "SYSTEM_ERROR",
+        code: "LOGIN_REQUIRED",
         message: t(locale, "upload.loginRequiredUpload"),
       });
       return;
@@ -355,7 +355,7 @@ export function RulebookUploadEntry({
       if (err instanceof ApiError && err.code === "login_required") {
         setPhase({
           kind: "error",
-          code: "SYSTEM_ERROR",
+          code: "LOGIN_REQUIRED",
           message: t(locale, "upload.loginRequiredUpload"),
         });
         return;
@@ -648,9 +648,13 @@ export function RulebookUploadEntry({
                     ? locale === "en"
                       ? "Unsupported or Unreadable PDF"
                       : "읽을 수 없는 PDF 파일"
-                    : locale === "en"
-                      ? "Temporary Processing Error"
-                      : "일시적인 처리 오류"}
+                    : phase.code === "LOGIN_REQUIRED"
+                      ? locale === "en"
+                        ? "Sign In Required"
+                        : "로그인 필요"
+                      : locale === "en"
+                        ? "Temporary Processing Error"
+                        : "일시적인 처리 오류"}
               </div>
               <h2 className="text-xl font-bold">{phase.message}</h2>
               <p className="text-sm text-[#7FD1A8]">
@@ -658,7 +662,11 @@ export function RulebookUploadEntry({
                   ? locale === "en"
                     ? "Resets at midnight KST · Failed uploads are not deducted"
                     : "한국 시간 자정에 다시 채워집니다 · 미차감"
-                  : t(locale, "upload.failRefundNotice")}
+                  : phase.code === "LOGIN_REQUIRED"
+                    ? locale === "en"
+                      ? "Sign in with Google to generate and save your custom rulebook guide"
+                      : "Google 로그인 후 룰북을 올리면 내 계정에서 바로 이어볼 수 있어요"
+                    : t(locale, "upload.failRefundNotice")}
               </p>
             </div>
             {phase.code === "QUOTA_EXCEEDED" ? (
@@ -679,6 +687,22 @@ export function RulebookUploadEntry({
                   type="button"
                   onClick={onClose}
                   className="flex h-10 items-center justify-center text-sm text-[#A3A6AD]"
+                >
+                  {t(locale, "onboarding.close")}
+                </button>
+              </div>
+            ) : phase.code === "LOGIN_REQUIRED" ? (
+              <div className="mt-2 flex w-full flex-col gap-2.5">
+                <Link
+                  href="/login"
+                  className="flex h-[54px] items-center justify-center rounded-2xl bg-[#F2B33D] text-base font-bold text-[#1A1406]"
+                >
+                  {locale === "en" ? "Sign in" : "로그인하기"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex h-[48px] items-center justify-center rounded-2xl border border-[#2A2C31] text-sm font-medium text-[#F4F2EE]"
                 >
                   {t(locale, "onboarding.close")}
                 </button>

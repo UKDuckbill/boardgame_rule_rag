@@ -88,5 +88,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto;
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }
