@@ -9,7 +9,7 @@ import { pickText } from "@/lib/i18n";
 import {
   evaluateAmountFormula,
   resolveMutationDestinationLabel,
-} from "@/lib/tabletop-scene";
+} from "@/lib/recipe-eval";
 import type {
   ComponentLayout,
   ComponentMutation,

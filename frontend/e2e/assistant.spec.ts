@@ -450,4 +450,51 @@ test.describe("Redesigned Boardgame Assistant E2E", () => {
       await expect(page.getByRole("button", { name: "내리기 -> pending" }).first()).toBeVisible();
     }
   });
+
+  test("normal guide route emits zero /dev/rulebooks or /pdf.worker requests and pending expansion shows badge only", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name.includes("mobile")) {
+      test.skip();
+    }
+
+    const forbiddenRequests: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (url.includes("/api/v1/dev/rulebooks/") || url.includes("/pdf.worker.min.mjs")) {
+        forbiddenRequests.push(url);
+      }
+    });
+
+    await page.goto("/games/splendor?skip_gate=1");
+    await expect(page.getByRole("heading", { name: "스플렌더" })).toBeVisible();
+    expect(forbiddenRequests).toEqual([]);
+
+    // Mock recipe with a pending expansion -> renders Preparing badge with no upload button
+    await page.route(/\/api\/v1\/recipes\/splendor/, async (route) => {
+      const res = await route.fetch();
+      const json = (await res.json()) as Record<string, unknown>;
+      json.expansions = [
+        {
+          expansion_id: "cities_pending",
+          kind: "expansion",
+          title_ko: "스플렌더: 도시들",
+          title_en: "Cities of Splendor",
+          status: "pending",
+        },
+      ];
+      await route.fulfill({
+        status: 200,
+        headers: corsHeaders(route.request().headers()["origin"] ?? page.url()),
+        contentType: "application/json",
+        body: JSON.stringify(json),
+      });
+    });
+
+    await page.goto("/games/splendor");
+    await page.getByRole("button", { name: /확장/ }).click();
+    await expect(page.getByText("준비 중")).toBeVisible();
+    await expect(page.getByText(/생성 중이에요/)).toBeVisible();
+    await page.unroute(/\/api\/v1\/recipes\/splendor/);
+  });
 });

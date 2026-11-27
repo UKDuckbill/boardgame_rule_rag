@@ -6,7 +6,7 @@ import { Layers, X } from "lucide-react";
 import { Piece, PieceMarketGrid } from "@/components/A2UI/Piece";
 import { localizedZoneLabel, resolveComponentIcon, resolveVariantCount } from "@/lib/a2ui-helpers";
 import { pickText } from "@/lib/i18n";
-import { evaluateAmountFormula, resolveMutationDestinationLabel } from "@/lib/tabletop-scene";
+import { evaluateAmountFormula, resolveMutationDestinationLabel } from "@/lib/recipe-eval";
 import type {
   ComponentLayout,
   ComponentMutation,

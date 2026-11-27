@@ -409,4 +409,5 @@ GET /api/v1/me  →  "ads": {
 | 일반 화면 | 내부 노드 id(`spl:mech:…`), 좌표 보정 버튼, 작업자 로그 · 하트비트, 내부 명령어를 보여 주지 않습니다 |
 | 룰북 생성 작업자 | 운영은 **API 직접 호출**(8.2). CLI 에이전트(`--dangerously-skip-permissions`)는 개발 · 혼자 테스트에만. 룰북 본문은 신뢰하지 않는 입력이라 도구 권한이 있는 에이전트에 넘기지 않습니다 |
 | 업로드 임시 파일 | 6장의 즉시 삭제 + 1시간 청소 |
+| 미인증 업로드 · `pending` 확장 잠금 (결정 2026-11-27) | 미인증 업로드 시 `LOGIN_REQUIRED` branch로 `/login` 안내를 표시하고, `GET /jobs/{game_id}`·`GET /jobs`는 비관리자 `queue_position`/`estimated_wait_minutes`를 숨깁니다. `pending` 확장은 `GET /recipes/{id}` 및 `POST /qa/ask`에서 `409 expansion_pending`으로 잠급니다. |
 

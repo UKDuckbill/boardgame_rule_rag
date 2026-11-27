@@ -26,7 +26,7 @@ import {
   evaluateAmountFormula,
   resolveMutationDestinationLabel,
   resolveSubtitleQtyTokens,
-} from "@/lib/tabletop-scene";
+} from "@/lib/recipe-eval";
 import type { SlideAnchorItem } from "@/types/qa";
 import type { GameRecipe, GameSummary, MutationVerb, SlideStep } from "@/types/recipe";
 

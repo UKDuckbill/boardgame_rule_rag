@@ -21,8 +21,8 @@
      6. `end_game` (6. 잔룰 & 게임 종료)
    - 각 `step`은 `subtitle_dense`(꼼꼼하게)와 `subtitle_concise`(핵심만 빠르게)를 모두 작성
    - 인원수별 분기가 있는 스텝은 `player_counts: [2]` 또는 `[3, 4]` 지정 (전 인원 공통이면 생략/`null`)
-   - `overlay_refs`의 `source_bbox` / `placement`는 `0.0 ~ 1.0` 정규화 비율과 `0-based page_index` 사용
-   - PDF 미보유 사용자를 위한 `fallback_icon` (`shape`, `color_hex`, `short_label`) 필수 포함
+   - 시각 장면의 단일 진실 원천(SoT)은 `components[].icon` · `component_layouts` · `icon_legend` · `steps[].scene` ([`docs/specs/a2ui_spec.md`](specs/a2ui_spec.md))이며, 가이드 화면에는 `placement` 좌표나 실물 크롭을 사용하지 않는다.
+   - 생성 · HITL 검증용 근거 좌표(`source_bbox`, `rect`)에는 `0.0 ~ 1.0` 정규화 비율과 `0-based page_index`를 사용한다.
 3. **온톨로지 필수 항목 확인**
    - 노드 ID 접두사 규칙: `{약어}:{유형}:{식별자}` (예: `wings:mech:bird_play`)
    - 기존 `data/ontology/00_canonical_mechanics.json`에 없는 신규 표준 메커니즘이 필요할 때만 `cm:{name}` 추가
@@ -31,11 +31,11 @@
    - 모든 핵심 노드는 `GROUNDED_IN` 엣지로 `page_number`가 있는 `RuleChunk`에 연결
    - 타 게임과 비유 연결(`SIMILAR_TO`) 시 `similarity`와 `delta_note`를 함께 작성
 4. **상세 고도화(`recipe_version >= 2.0.0`) & QA 체크리스트 준수**
-   - 드래프트, 시작 자원, 초기 배치, 전 챕터 `overlay_refs`, `ko`/`en` 이중언어 필드, BBox 텍스트 혼입 방지 및 테이블탑 라벨 겹침 점검은 [`docs/RECIPE_QA_CHECKLIST.md`](RECIPE_QA_CHECKLIST.md) 를 따른다.
-   - `recipe_version >= 2.0.0` 레시피는 `test_recipes_and_ontology.py` 에서 한·영 누락 및 챕터별 `overlay_refs` 누락을 자동 차단한다.
+   - 드래프트, 시작 자원, 초기 배치, A2UI v0.2 장면 완전성, `ko`/`en` 이중언어 필드는 [`docs/RECIPE_QA_CHECKLIST.md`](RECIPE_QA_CHECKLIST.md) 및 [`docs/specs/a2ui_spec.md`](specs/a2ui_spec.md) 를 따른다.
+   - `recipe_version >= 2.0.0` 레시피는 `test_recipes_and_ontology.py` 에서 한·영 누락 및 A2UI/변이 계약을 자동 검증한다.
 5. **자동 검증 실행**
    ```bash
-   uv run pytest backend/tests/test_recipes_and_ontology.py -v
+   PYTHONPATH=backend uv run pytest backend/tests/test_recipes_and_ontology.py -v
    cd frontend && pnpm test
    ```
 
@@ -56,7 +56,7 @@
    - 수정 시 `version` 값 상향(예: `"1.0"` -> `"1.1"`)
 4. **코드 변경 후 검증**
    ```bash
-   make lint && make test
+   make lint && PYTHONPATH=backend uv run python backend/scripts/audit_checks.py && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/boardgame" uv run pytest -v
    ```
 
 ---

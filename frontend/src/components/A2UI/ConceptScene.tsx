@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Piece } from "@/components/A2UI/Piece";
 import { resolveComponentIcon } from "@/lib/a2ui-helpers";
 import { pickText } from "@/lib/i18n";
-import { evaluateAmountFormula } from "@/lib/tabletop-scene";
+import { evaluateAmountFormula } from "@/lib/recipe-eval";
 import type { GameComponentSpec, Locale, SlideStep, StepScene } from "@/types/recipe";
 
 export interface ConceptSceneProps {

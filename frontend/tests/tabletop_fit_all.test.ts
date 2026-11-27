@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import test from "node:test";
 
 import { filterRecipeClientSide } from "../src/lib/recipe-filter.ts";
@@ -10,98 +8,11 @@ import {
   parseBggCollectionCsv,
 } from "../src/lib/csv-import.ts";
 import {
-  buildTabletopScene,
-  computeFitAllCamera,
-  computeRectIoU,
-  computeSeatBadgeRects,
-  computeTabletopItemRect,
   evaluateAmountFormula,
   resolveMutationDestinationLabel,
-  resolveStepCamera,
   resolveSubtitleQtyTokens,
-  SEAT_BADGE_HEIGHT,
-  SEAT_BADGE_WIDTH,
-  TABLETOP_LOGICAL_HEIGHT,
-  TABLETOP_LOGICAL_WIDTH,
-} from "../src/lib/tabletop-scene.ts";
+} from "../src/lib/recipe-eval.ts";
 import type { GameRecipe, GameSummary } from "../src/types/recipe.ts";
-
-const RECIPES_DIR = path.resolve(process.cwd(), "..", "data", "recipes");
-
-function filterRecipeSteps(recipe: GameRecipe, playerCount: number) {
-  return recipe.chapters.flatMap((chapter) =>
-    chapter.steps.filter(
-      (step) =>
-        !step.player_counts ||
-        step.player_counts.length === 0 ||
-        step.player_counts.includes(playerCount),
-    ),
-  );
-}
-
-test("step 0 full-table camera never clips seats or items across all pilot games and player counts", () => {
-  const recipeFiles = fs
-    .readdirSync(RECIPES_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .sort();
-  assert.ok(recipeFiles.length >= 6);
-
-  for (const file of recipeFiles) {
-    const recipe = JSON.parse(
-      fs.readFileSync(path.join(RECIPES_DIR, file), "utf-8"),
-    ) as GameRecipe;
-
-    for (const playerCount of recipe.supported_player_counts) {
-      const steps = filterRecipeSteps(recipe, playerCount);
-      assert.ok(steps.length > 0, `${file} ${playerCount}P should have steps`);
-
-      const scene = buildTabletopScene(steps, 0, playerCount, "ko", recipe.components ?? []);
-      assert.equal(scene.seats.length, playerCount, `${file} should render ${playerCount} seats`);
-
-      const cam = resolveStepCamera(steps[0], scene, 0);
-      const fitCam = computeFitAllCamera(scene);
-      assert.equal(cam.zoom, fitCam.zoom);
-      assert.ok(cam.zoom <= 1.05, `${file} ${playerCount}P initial zoom=${cam.zoom} too zoomed`);
-
-      const halfW = 0.5 / cam.zoom;
-      const halfH = 0.5 / cam.zoom;
-      const viewLeft = cam.centerX - halfW;
-      const viewRight = cam.centerX + halfW;
-      const viewTop = cam.centerY - halfH;
-      const viewBottom = cam.centerY + halfH;
-
-      const badgeHalfW = SEAT_BADGE_WIDTH / TABLETOP_LOGICAL_WIDTH / 2;
-      const badgeHalfH = SEAT_BADGE_HEIGHT / TABLETOP_LOGICAL_HEIGHT / 2;
-      for (const seat of scene.seats) {
-        const sLeft = seat.x - badgeHalfW;
-        const sRight = seat.x + badgeHalfW;
-        const sTop = seat.y - badgeHalfH;
-        const sBottom = seat.y + badgeHalfH;
-        assert.ok(
-          sLeft >= viewLeft - 0.02 &&
-            sRight <= viewRight + 0.02 &&
-            sTop >= viewTop - 0.02 &&
-            sBottom <= viewBottom + 0.02,
-          `${file} ${playerCount}P seat ${seat.zone} clipped by step 0 camera`,
-        );
-      }
-
-      for (const item of scene.items) {
-        const iLeft = item.x - item.w / 2;
-        const iRight = item.x + item.w / 2;
-        const iTop = item.y - item.h / 2;
-        const iBottom = item.y + item.h / 2;
-        assert.ok(
-          iLeft >= viewLeft - 0.02 &&
-            iRight <= viewRight + 0.02 &&
-            iTop >= viewTop - 0.02 &&
-            iBottom <= viewBottom + 0.02,
-          `${file} ${playerCount}P item ${item.id} clipped by step 0 camera`,
-        );
-      }
-    }
-  }
-});
 
 test("evaluateAmountFormula resolves player-count expressions deterministically", () => {
   assert.equal(evaluateAmountFormula("player_count", 4), 4);
@@ -174,100 +85,7 @@ test("BGG CSV and BG Stats import preserve uncataloged titles and track excluded
   assert.equal(jsonRes.excludedReasons.expansion, 1);
 });
 
-test("A2UI cumulative components and place mutations draw 23-step 4P setup without crops", () => {
-  const components: NonNullable<GameRecipe["components"]> = [
-    {
-      component_id: "wor:comp:main_board",
-      label: "세계 지도 보드",
-      label_en: "World Map Board",
-      kind: "board",
-      role: "main_board",
-      default_zone: "center",
-      per_player: false,
-      quantity: 1,
-      ref_id: null,
-    },
-    {
-      component_id: "wor:comp:player_board",
-      label: "국가 개인판",
-      label_en: "Country Board",
-      kind: "player_board",
-      role: "player_board",
-      default_zone: "all_players",
-      per_player: true,
-      quantity: 1,
-      ref_id: null,
-    },
-    {
-      component_id: "wor:comp:oil_tokens",
-      label: "석유 토큰",
-      label_en: "Oil Tokens",
-      kind: "token",
-      role: "supply",
-      default_zone: "supply",
-      per_player: false,
-      quantity_formula: "player_count * 4",
-      ref_id: null,
-    },
-    {
-      component_id: "wor:comp:influence_cubes",
-      label: "영향력 큐브",
-      label_en: "Influence Cubes",
-      kind: "cube",
-      role: "supply",
-      default_zone: "supply",
-      per_player: false,
-      quantity: 40,
-      ref_id: null,
-    },
-  ];
-
-  const steps: GameRecipe["chapters"][number]["steps"] = Array.from({ length: 23 }, (_, idx) => ({
-    step_id: `wor_setup_${idx + 1}`,
-    title: `세팅 ${idx + 1}`,
-    subtitle_dense: "상세 설명",
-    subtitle_concise: "요약",
-    linked_node_ids: [],
-    overlay_refs: [],
-    mutations: [
-      {
-        verb: "place",
-        target_component_id: components[idx % components.length].component_id,
-        to_zone: components[idx % components.length].default_zone,
-        amount: idx === 2 ? undefined : 1,
-        amount_formula: idx === 2 ? "player_count * 4" : undefined,
-      },
-    ],
-  }));
-
-  for (let s = 0; s < steps.length; s++) {
-    const scene = buildTabletopScene(steps, s, 4, "ko", components);
-    assert.ok(scene.items.length >= 1, `Step ${s + 1} should render tabletop items without crops`);
-    for (const item of scene.items) {
-      assert.ok(Number.isFinite(item.x) && Number.isFinite(item.y));
-      assert.ok(item.label.length > 0);
-    }
-  }
-  const finalScene = buildTabletopScene(steps, 22, 4, "ko", components);
-  const seatBoards = finalScene.items.filter((i) => i.id.includes("wor:comp:player_board__seat_"));
-  assert.equal(seatBoards.length, 4, "per_player board should render at all 4 seats");
-
-  // Strict 3-zone check: shared center/supply pieces never overlap any player seat badge or seat board
-  const seatItems = finalScene.items.filter((i) => i.seatNumber);
-  const seatRects = [...computeSeatBadgeRects(finalScene.seats), ...seatItems.map(computeTabletopItemRect)];
-  const sharedItems = finalScene.items.filter((i) => !i.seatNumber && !i.attachedToParent);
-  for (const sItem of sharedItems) {
-    const sRect = computeTabletopItemRect(sItem);
-    for (const pRect of seatRects) {
-      assert.ok(
-        computeRectIoU(sRect, pRect) <= 0.01,
-        `Shared item ${sItem.id} overlaps player zone ${pRect.id}`,
-      );
-    }
-  }
-});
-
-test("subtitle {qty:...}, destination labels, zone marker, and standalone scope work cleanly", () => {
+test("subtitle {qty:...} and destination labels resolve cleanly", () => {
   const components: NonNullable<GameRecipe["components"]> = [
     {
       component_id: "g:comp:board",
@@ -382,23 +200,6 @@ test("subtitle {qty:...}, destination labels, zone marker, and standalone scope 
   assert.equal(
     resolveMutationDestinationLabel(steps[0].mutations![1], components, "ko", componentLayouts),
     "공급처",
-  );
-
-  const setupScene = buildTabletopScene(steps, 0, 4, "ko", components, componentLayouts);
-  const boardItem = setupScene.items.find((i) => i.ref.component_id === "g:comp:board");
-  const markerItem = setupScene.items.find((i) => i.attachedToParent);
-  assert.ok(boardItem && markerItem, "marker should attach inside component_layouts zones");
-  assert.ok(
-    markerItem.x >= boardItem.x - boardItem.w / 2 &&
-      markerItem.x <= boardItem.x + boardItem.w / 2 &&
-      markerItem.y >= boardItem.y - boardItem.h / 2 &&
-      markerItem.y <= boardItem.y + boardItem.h / 2,
-  );
-
-  const conceptScene = buildTabletopScene(steps, 1, 4, "ko", components);
-  assert.ok(
-    !conceptScene.items.some((i) => i.ref.component_id === "g:comp:board"),
-    "standalone step should not inherit setup board",
   );
 });
 
